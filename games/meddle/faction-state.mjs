@@ -12,3 +12,27 @@ export function chooseHostileFaction(state,self,populations,recentHostility={}){
 export function factionOutcome(populations,playerId="player",graceElapsed=true){if(!graceElapsed)return null;if((populations[playerId]||0)<=0)return false;return Object.entries(populations).every(([id,count])=>id===playerId||count<=0)?true:null}
 export function chooseReckoningLoss(populations,roll){const living=Object.entries(populations).filter(([,count])=>count>0);if(living.length<2)return null;const total=living.reduce((sum,[,count])=>sum+count,0),weights=living.map(([id,count])=>[id,total-count]),weightTotal=weights.reduce((sum,[,weight])=>sum+weight,0),ticket=Math.min(.999999999,Math.max(0,roll))*weightTotal;let cursor=0;for(const [id,weight] of weights){cursor+=weight;if(ticket<cursor)return id;}return weights.at(-1)[0];}
 export function validFactionState(state,definitions=FRONTIER_FACTIONS){if(!state||typeof state!=="object")return false;return definitions.every(def=>{const item=state[def.id];return item&&item.id===def.id&&Number.isFinite(item.mana)&&item.mana>=0&&["food","wood","stone"].every(key=>Number.isFinite(item.resources?.[key])&&item.resources[key]>=0);});}
+
+// Set the pace once at muster so the last few fighters don't slow to a crawl.
+// In lopsided battles the smaller armies usually fall well before the largest.
+export function reckoningClock(populations, saved, legacyMarch = 4) {
+  const sizes = Object.values(populations);
+  const total = sizes.reduce((sum,n)=>sum+n,0);
+  const opposition = total - Math.max(0,...sizes);
+  const expectedLosses = Math.min(total, opposition * 2);
+  const rate = Math.max(1/.22, expectedLosses / 12);
+  return {
+    march: Number.isFinite(saved?.march) ? Math.min(4,Math.max(0,saved.march)) : Math.min(4,Math.max(0,legacyMarch)),
+    rate: Number.isFinite(saved?.rate) && saved.rate>=1/.22 && saved.rate<=10000 ? saved.rate : rate,
+    fraction: saved?.fraction>=0 && saved.fraction<1 && Number.isFinite(saved.fraction) ? saved.fraction : 0
+  };
+}
+
+export function advanceReckoning(clock, seconds) {
+  const marching = Math.min(clock.march,seconds);
+  clock.march -= marching;
+  const losses = clock.fraction + (seconds-marching)*clock.rate;
+  const whole = Math.floor(losses);
+  clock.fraction = losses-whole;
+  return whole;
+}
