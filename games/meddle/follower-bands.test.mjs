@@ -4,7 +4,7 @@ import { advanceDwelling, applyFollowerCasualty, awardBandExperience, bandSize, 
 
 const target={faction:"player",members:2,hp:14,rank:2,experience:4},source={faction:"player",members:2,hp:13,rank:2,experience:5};
 const gameScript=readFileSync(new URL("./game.js",import.meta.url),"utf8");
-assert.match(gameScript,/drawFollowerShadow\(q,size,champion,leader\)[\s\S]+q\.y\+size\*\.145[\s\S]+createRadialGradient/,"every raster follower rank shares a soft shadow anchored at the atlas foot line");
+assert.match(gameScript,/drawFollowerShadow\(q,size,champion,leader\)[\s\S]+ctx\.translate\(q\.x,q\.y\)[\s\S]+createRadialGradient/,"every raster follower rank shares a soft shadow anchored at the atlas foot line");
 assert.match(gameScript,/order!=="reckoning"[\s\S]+recoverFollowerHealth\(p,dt,simElapsed\)/,"live recovery is withheld during Reckoning");
 assert.match(gameScript,/if\(hazard>0\)p\.lastHarmAt=simElapsed/,"flood, bog, and starvation reset the shared recovery cooldown");
 assert.match(gameScript,/type==="rank"[\s\S]+fx\.label/,"fighter and warrior promotion has a distinct readable battlefield cue");
