@@ -107,22 +107,28 @@ body .game-shell{height:100dvh;width:100%;min-height:0;padding:env(safe-area-ins
 .launch-copy .map-choice b{font:600 12px system-ui;letter-spacing:0}
 .launch-copy .map-choice small{font:11px system-ui;letter-spacing:0}
 .launch-card .launch-copy{max-height:calc(100dvh - 36px);overflow:auto;padding:24px}
-#realms:not([hidden]){display:flex;position:absolute;bottom:12px;left:12px;gap:5px;z-index:5}
-#realms button{background:#12161eee;font:bold 13px system-ui;border:1px solid currentColor;padding:8px;border-radius:5px}
 [data-realm=rival]{color:#ff887e}
 [data-realm=rival2]{color:#ffc85a}
 [data-realm=rival3]{color:#d4a8ff}
 #realms button:disabled{opacity:.52}
-.world-wrap:has(#realms:not([hidden])) .inspect-readout{bottom:58px}
 @media(max-width:620px){
  .launch-card .launch-copy{max-height:none;padding:16px}
  .launch-copy .map-choice b{font-size:11px}
- #realms:not([hidden]){left:5px;bottom:6px}
- #realms button{font-size:11px;padding:9px 6px}
 }
 .campaign-target:not([hidden]){display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:10px;color:#f3db9a;font-size:13px}
 #priority{padding:6px;background:#222631;color:#f7ead0;border:1px solid #716955;border-radius:4px}
 @media(max-width:650px) and (orientation:portrait){
  .orders-panel:has(.campaign-target:not([hidden])){gap:3px}
  .sidebar[data-panel=tribe]:has(.campaign-target:not([hidden])) #advice{display:none}
+}
+.command-deck #realms:not([hidden]){display:flex;align-items:center;gap:4px;justify-content:flex-end}
+#realms button{background:#12161e;font:600 12px system-ui;border:1px solid currentColor;padding:3px 1px;flex:1;min-width:0;letter-spacing:0;border-radius:4px}
+#realms button b{display:block;font:bold 17px/20px Georgia,serif;font-variant-numeric:tabular-nums}
+#realms:not([hidden])+.rival{display:none}
+.game-shell .command-deck:has(#realms:not([hidden])){grid-template-columns:1fr 1.6fr minmax(180px,1.2fr)}
+@media(max-width:700px){
+ .game-shell .command-deck:has(#realms:not([hidden])){grid-template-columns:19% 1fr 40%;gap:3px;padding-inline:4px}
+ #realms button{font-size:10px;padding:2px 0}
+ #realms button b{font-size:14px}
+ .command-deck:has(#realms:not([hidden])) #world-name{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 }

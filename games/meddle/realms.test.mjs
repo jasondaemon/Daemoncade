@@ -54,3 +54,31 @@ test("all active peoples count toward the final outcome",()=>{
   assert.equal(multiFactionOutcome({player:1,rival:0,rival2:0,rival3:0},30),true);
   assert.equal(multiFactionOutcome({player:0,rival:0,rival2:1,rival3:1},30),false);
 });
+
+test("settlers keep looking beyond nearby blocked sites and respect live reservations",()=>{
+  const h=Array.from({length:22},()=>Array(22).fill(3));
+  const wall=Array.from({length:21},(_,y)=>({x:3.5,y:y+.5}));
+  const plan=navigatorFor(h,1,wall,new Set(["1,4"]));
+  const free=new Set(["4,1","5,1","1,4","1,11","1,15"]);
+  const terrain=(x,y)=>free.has(x+","+y)?12:0;
+  const first=plan.survey(1.5,1.5,terrain);
+  assert.deepEqual(first.path.at(-1),{x:1.5,y:11.5});
+  free.delete("1,11");
+  assert.equal(plan.survey(1.5,1.5,terrain).y,15.5);
+  free.delete("1,15");
+  assert.equal(plan.survey(1.5,1.5,terrain),null);
+  free.add("1,1");
+  assert.deepEqual(plan.survey(1.5,1.5,terrain),{x:1.5,y:1.5,path:[],scouting:false});
+});
+
+test("a walker crosses a crowded district in stages without claiming the waypoint",()=>{
+  const h=Array.from({length:82},()=>Array(82).fill(3));
+  const plan=navigatorFor(h,1,[],[]);
+  const quality=(x,y)=>Math.hypot(x-40,y-40)>24?5:0;
+  const scout=plan.survey(40.5,40.5,quality);
+  assert.equal(scout.scouting,true);
+  assert.ok(scout.path.length);
+  const plot=plan.survey(scout.x,scout.y,quality);
+  assert.equal(plot.scouting,false);
+  assert.equal(quality(Math.floor(plot.x),Math.floor(plot.y)),5);
+});

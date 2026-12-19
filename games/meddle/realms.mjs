@@ -78,21 +78,34 @@ export function navigatorFor(heights,water,obstacles,bogs){
     return first;
   }
   const cache=new Map();
-  return function route(sx,sy,gx,gy,limit=1.6){
+  // Survey with the same movement rules as A*. A moving reservation or a
+  // new house changes the goal set, so survey results must never be cached.
+  function search(sx,sy,gx,gy,limit=1.6,quality=null){
+    const survey=quality!==null;
     const from=cell(sx,sy),goal=cell(gx,gy);
-    if(from===goal||blocked[goal])return [];
+    if(!survey&&(from===goal||blocked[goal]))return [];
     const key=from+':'+goal+':'+limit;
-    if(cache.has(key))return cache.get(key).slice();
+    if(!survey&&cache.has(key))return cache.get(key).slice();
     const targetX=goal%n,targetY=Math.floor(goal/n);
     pass++;length=0;
     cost[from]=score[from]=pos[from]=0;seen[from]=pass;queue(from);
     const path=[];
+    let best=-1,bestCost=Infinity,visited=0,scouting=false;
     while(length){
       const current=take(),cx=current%n,cy=Math.floor(current/n);
-      if(current===goal){
-        for(let p=goal;p!==from;p=parent[p])path.push({x:p%n+.5,y:Math.floor(p/n)+.5});
-        path.reverse();break;
-      }
+      if(survey){
+        // A full 5x5 terrace is worth a detour of up to 2.75 tiles.
+        if(cost[current]-2.75>=bestCost)break;
+        // Cross crowded towns in stages instead of walking back to the
+        // starting point when the search budget runs out.
+        if(++visited>1100){
+          if(best<0){best=current;scouting=true}
+          break;
+        }
+        const support=marsh[current]||blocked[current]?0:quality(cx,cy);
+        const value=cost[current]-.11*support;
+        if(support>0&&value<bestCost){best=current;bestCost=value}
+      }else if(current===goal){best=current;break}
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
         const x=cx+dx,y=cy+dy,i=y*n+x;
         if(x<0||y<0||x>=n||y>=n||blocked[i]||(seen[i]===pass&&pos[i]===-1))continue;
@@ -104,12 +117,19 @@ export function navigatorFor(heights,water,obstacles,bogs){
         if(seen[i]!==pass)pos[i]=0;
         seen[i]=pass;parent[i]=current;cost[i]=next;
         const ax=Math.abs(x-targetX),ay=Math.abs(y-targetY);
-        score[i]=next+Math.max(ax,ay)+.42*Math.min(ax,ay);
+        score[i]=survey?next:next+Math.max(ax,ay)+.42*Math.min(ax,ay);
         queue(i);
       }
     }
+    if(best>=0){
+      for(let p=best;p!==from;p=parent[p])path.push({x:p%n+.5,y:Math.floor(p/n)+.5});
+      path.reverse();
+    }
+    if(survey)return best<0?null:{x:best%n+.5,y:Math.floor(best/n)+.5,path,scouting};
     if(cache.size>=384)cache.delete(cache.keys().next().value);
     cache.set(key,path);
     return path.slice();
   };
+  search.survey=(x,y,quality)=>search(x,y,x,y,1.6,quality);
+  return search;
 }
