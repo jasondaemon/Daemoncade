@@ -34,14 +34,14 @@ export function paintPlot(ctx,iso,x,y,z,water,winter,bog,seed,tw){
     ctx.closePath();ctx.strokeStyle=ctx.fillStyle=ink;ctx.lineWidth=1.15;ctx.lineJoin='round';ctx.stroke();ctx.fill();
   }
   const noise=Math.sin(x*.85+y*.43+seed)+Math.cos(y*.77-x*.26);
-  const grass=bog?'#594456':winter?'hsl(203 38% '+(87+noise*2)+'%)':'hsl('+(89+avg*2+noise*3)+' 38% '+(44+noise*2+avg*1.4)+'%)';
+  const grass=bog?'#594456':winter?'hsl(203 38% '+(87+noise*2)+'%)':'hsl('+(117-avg*5+noise*2)+' 38% '+(34+noise*1.2+avg*3.5)+'%)';
   const sea='hsl(192 57% '+(31+noise*1.4+avg*2)+'%)';
   if(high<=water||high===low)color(corners,high<=water?sea:grass);
   else for(let i=0;i<4;i++){
     const face=[center,corners[i],corners[(i+1)%4]];
-    const light=noise*1.6+(z[0]+z[3]-z[1]-z[2])*3;
-    const stone=high>=5||winter;
-    const bank='hsl('+(stone?'213 13% ':'32 38% ')+(41+light)+'%)';
+    const light=noise+(z[0]+z[3]-z[1]-z[2])*4+(z[0]+z[1]-z[2]-z[3])*2;
+    const stone=high>=6||winter;
+    const bank='hsl('+(winter?'211 16% ':stone?'30 18% ':low<=water?'34 38% ':'86 34% ')+(31+avg*1.35+light)+'%)';
     if(low<water){
       color(face,sea);
       color(above(face,water+.018),'#96dcd2');
@@ -49,8 +49,8 @@ export function paintPlot(ctx,iso,x,y,z,water,winter,bog,seed,tw){
     }
     const edge=low<water?Math.min(high,water+.2):low;
     color(above(face,edge),bank);
-    color(above(face,Math.max(edge,high-.54)),winter?'#9badbf':'#688240');
-    color(above(face,Math.max(edge,high-.39)),grass);
+    color(above(face,Math.max(edge,high-.67)),winter?'#acbfd0':'hsl(83 35% '+(39+avg*1.7+light*.5)+'%)');
+    color(above(face,Math.max(edge,high-.5)),grass);
   }
   let state=(Math.imul(x+31,73856093)^Math.imul(y+17,19349663)^seed)>>>0;
   const rnd=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);

@@ -99,3 +99,30 @@ body .game-shell{height:100dvh;width:100%;min-height:0;padding:env(safe-area-ins
  .sidebar[data-panel=map] .chronicle{padding:0;min-height:0}
  .sidebar .speed-row button{min-height:35px}
 }
+.launch-copy .opponents{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:#ebd294;font-size:15px}
+#cpu-count{font:14px system-ui;color:#fff4d8;border:1px solid #937850;background:#201f24;padding:9px 12px;border-radius:4px;max-width:70%}
+.launch-copy .map-choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.launch-copy .map-choice label{min-width:0;padding:9px 2px;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.launch-copy .map-choice label:has(:disabled){opacity:.42}
+.launch-copy .map-choice b{font:600 12px system-ui;letter-spacing:0}
+.launch-copy .map-choice small{font:11px system-ui;letter-spacing:0}
+.launch-card .launch-copy{max-height:calc(100dvh - 36px);overflow:auto;padding:24px}
+#realms:not([hidden]){display:flex;position:absolute;bottom:12px;left:12px;gap:5px;z-index:5}
+#realms button{background:#12161eee;font:bold 13px system-ui;border:1px solid currentColor;padding:8px;border-radius:5px}
+[data-realm=rival]{color:#ff887e}
+[data-realm=rival2]{color:#ffc85a}
+[data-realm=rival3]{color:#d4a8ff}
+#realms button:disabled{opacity:.52}
+.world-wrap:has(#realms:not([hidden])) .inspect-readout{bottom:58px}
+@media(max-width:620px){
+ .launch-card .launch-copy{max-height:none;padding:16px}
+ .launch-copy .map-choice b{font-size:11px}
+ #realms:not([hidden]){left:5px;bottom:6px}
+ #realms button{font-size:11px;padding:9px 6px}
+}
+.campaign-target:not([hidden]){display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:10px;color:#f3db9a;font-size:13px}
+#priority{padding:6px;background:#222631;color:#f7ead0;border:1px solid #716955;border-radius:4px}
+@media(max-width:650px) and (orientation:portrait){
+ .orders-panel:has(.campaign-target:not([hidden])){gap:3px}
+ .sidebar[data-panel=tribe]:has(.campaign-target:not([hidden])) #advice{display:none}
+}
