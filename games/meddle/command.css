@@ -132,3 +132,15 @@ body .game-shell{height:100dvh;width:100%;min-height:0;padding:env(safe-area-ins
  #realms button b{font-size:14px}
  .command-deck:has(#realms:not([hidden])) #world-name{overflow:hidden;text-overflow:ellipsis;max-width:100%}
 }
+#resume-battle:not([hidden]){
+ position:absolute;z-index:6;top:clamp(118px,19%,180px);left:50%;transform:translate(-50%,-50%);
+ display:flex;align-items:center;gap:16px;padding:8px 9px 8px 18px;
+ color:#fff0c9;background:#10141bf5;border:1px solid #d9b961;border-radius:5px;
+ box-shadow:0 4px 20px #0006;white-space:nowrap;font:600 16px Georgia,serif;
+}
+#resume-battle b{padding:10px 14px;background:#efcd78;border-radius:3px;color:#181519;font:700 14px system-ui}
+#resume-battle:is(:hover,:focus-visible) b{background:#ffe6a7}
+.world-wrap:has(#resume-battle:not([hidden])) .toast{display:none}
+@media(max-width:1020px),(max-height:550px){
+ #resume-battle:not([hidden]){top:53%;font-size:14px;gap:10px;padding-left:12px}
+}

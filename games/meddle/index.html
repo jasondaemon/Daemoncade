@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="game.css?v=20261106-7">
   <link rel="stylesheet" href="refinements.css?v=20261106-9">
   <link rel="stylesheet" href="controls.css?v=20261109-22">
-  <link rel="stylesheet" href="command.css?v=towns2">
+  <link rel="stylesheet" href="command.css?v=battle1">
 </head>
 <body>
   <main class="game-shell">
@@ -32,6 +32,9 @@
           <div class="camera-grid"><button data-pan="up" type="button" aria-label="Pan up">▲</button><button data-pan="left" type="button" aria-label="Pan left">◀</button><button id="home-view" type="button" aria-label="Return to your people">⌂</button><button data-pan="right" type="button" aria-label="Pan right">▶</button><button data-pan="down" type="button" aria-label="Pan down">▼</button><button id="rotate-left" type="button" title="Rotate view left" aria-label="Rotate view left">↺</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">＋</button><button id="rotate-right" type="button" title="Rotate view right" aria-label="Rotate view right">↻</button></div>
         </nav>
         <button id="toast" class="toast" type="button" aria-live="polite"></button>
+        <button id="resume-battle" type="button" hidden>
+          <span id="pause-reason">Battle paused</span><b>▶ Resume</b>
+        </button>
         <div id="focus-cue" class="focus-cue" role="status" aria-live="polite"></div>
         <p id="inspect-readout" class="inspect-readout" aria-live="polite"></p>
         <p id="save-warning" class="save-warning" role="alert" hidden></p>
@@ -134,6 +137,6 @@
   <dialog id="settings-dialog" class="modal" aria-labelledby="settings-title"><div class="modal-card settings-card"><p class="eyebrow">Settings</p><h2 id="settings-title">Sound and interface</h2><section><h3>Audio</h3><div class="settings-control"><button id="sound" type="button" aria-pressed="false">Sound off</button><label>SFX volume <input id="volume" type="range" min="0" max="100" step="5" value="65" aria-label="Sound effects volume"></label></div><div class="settings-control"><button id="music" type="button" aria-pressed="true">Music on</button><label>Music volume <input id="music-volume" type="range" min="0" max="100" step="5" value="55" aria-label="Music volume"></label></div></section><section><h3>Map interface</h3><button id="geometry-wireframe" class="geometry-wireframe" type="button" aria-pressed="true" hidden>◇ Geometry overlay <small>On</small></button><label class="settings-select">Navigation position <select id="navigation-position"><option value="top-right">Top right</option><option value="top-left">Top left</option><option value="bottom-right">Bottom right</option><option value="bottom-left">Bottom left</option></select></label></section><button id="close-settings" type="button">Return to the world</button></div></dialog>
   <dialog id="world-dialog" class="modal"><div class="modal-card world-card"><p class="eyebrow">World rules</p><h2 id="world-details-title">Verdant Reach</h2><p id="world-details-meta" class="world-details-meta"></p><p id="world-details-copy"></p><button id="close-world-details" type="button">Return to the world</button></div></dialog>
   <dialog id="outcome" class="modal"><div class="modal-card"><p id="outcome-kicker" class="eyebrow">The world remembers</p><h2 id="outcome-title">Victory</h2><p id="tally"></p><p id="outcome-copy"></p><p id="outcome-save-warning" class="save-warning outcome-save-warning" hidden></p><button id="play-again" type="button">Shape another world</button><button id="outcome-continue-unsaved" type="button" hidden>Continue without saving</button><button id="outcome-reload" type="button" hidden>Reload newer saved world</button></div></dialog>
-  <script type="module" src="game.js?v=world-refresh1"></script>
+  <script type="module" src="game.js?v=battle1"></script>
 </body>
 </html>
