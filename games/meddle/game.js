@@ -470,21 +470,42 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   function drawHouseLabel(h,used=[]){const z=tileHeight(Math.floor(h.x),Math.floor(h.y));if(z<=water)return;const sprite=buildingSprite(h),base=iso(h.x,h.y,z),scale=BUILDING_SCALES[h.level-1],anchor=BUILDING_ANCHORS[h.level-1][camera.rotation],spriteHeight=sprite.complete&&sprite.naturalWidth?view.tw*scale*sprite.naturalHeight/sprite.naturalWidth:0,p=spriteHeight?{x:base.x,y:base.y-spriteHeight*anchor}:iso(h.x,h.y,z+[0,1.42,1.78,2.38,4.18][h.level]),label=camera.zoom<1.35?`${h.pop}/${h.cap}`:`${buildProgress(h)<1?HOUSE_NAMES[h.level]+" "+Math.floor(buildProgress(h)*100)+"%":HOUSE_NAMES[h.level]} · ${h.pop}/${h.cap}`;ctx.save();ctx.font="bold 10px ui-monospace,SFMono-Regular,monospace";ctx.textAlign="center";const width=Math.ceil(ctx.measureText(label).width)+10,x=clamp(p.x,width/2+4,view.w-width/2-4);let y=clamp(p.y-17,5,view.h-18),attempts=0;while(attempts++<5&&used.some(r=>x+width/2>r.x&&x-width/2<r.x+r.w&&y+13>r.y&&y<r.y+13))y=Math.max(5,y-15);used.push({x:x-width/2,y,w:width});ctx.fillStyle="#080b10d9";ctx.fillRect(x-width/2,y,width,13);ctx.strokeStyle=colors[h.faction];ctx.lineWidth=1;ctx.strokeRect(x-width/2,y,width,13);ctx.fillStyle="#f2ead2";ctx.fillText(label,x,y+10);ctx.restore();}
 
   function drawFollowerShadow(q,size,champion,leader){const rx=size*(champion?.26:leader?.24:.22),ry=size*.075;ctx.save();ctx.translate(q.x,q.y);ctx.scale(rx,ry);const fade=ctx.createRadialGradient(0,0,0,0,0,1);fade.addColorStop(0,"#07090c4d");fade.addColorStop(.48,"#07090c35");fade.addColorStop(1,"#07090c00");ctx.fillStyle=fade;ctx.beginPath();ctx.arc(0,0,1,0,Math.PI*2);ctx.fill();ctx.restore();}
+  // Tint only the red fabric, heraldry and plumes on the rival half of
+  // each atlas. Cache the result for every frame and unit on that team.
+  const teamSheets=new WeakMap();
+  function teamSheet(atlas,faction){
+    if(faction!=="rival2"&&faction!=="rival3")return atlas;
+    let sheets=teamSheets.get(atlas);
+    if(!sheets){sheets=new Map();teamSheets.set(atlas,sheets)}
+    if(sheets.has(faction))return sheets.get(faction);
+    const sheet=document.createElement("canvas");
+    const w=sheet.width=atlas.naturalWidth,h=sheet.height=atlas.naturalHeight/2;
+    const paint=sheet.getContext("2d");
+    paint.drawImage(atlas,0,-h);
+    const pixels=paint.getImageData(0,0,w,h),rgba=pixels.data;
+    const gold=faction==="rival2";
+    for(let i=0;i<rgba.length;i+=4){
+      const r=rgba[i],g=rgba[i+1],b=rgba[i+2],red=r-Math.max(g,b);
+      // Exclude warm browns (wood and skin) and neutral metal highlights.
+      if(!rgba[i+3]||red<Math.max(10,r*.22)||g-b>red*.38)continue;
+      const tone=Math.min(g,b),shade=r-tone;
+      rgba[i]=tone+shade*(gold ? 1.22 : .79);
+      rgba[i+1]=tone+shade*(gold ? .79 : .41);
+      rgba[i+2]=gold ? tone-shade*.24 : tone+shade*1.36;
+    }
+    paint.putImageData(pixels,0,0);
+    sheets.set(faction,sheet);
+    return sheet;
+  }
   function drawRasterFollower(p,q,c,walk,fight){const champion=p.champion,leader=p.leader&&!champion,atlas=champion?championAnimationSprites:followerAnimationSprites;if(!atlas.complete||!atlas.naturalWidth)return false;const tier=leader?3:bandTier(p),rows=champion?2:6,row=champion?(p.faction==="player"?0:1):(p.faction==="player"?0:3)+tier-1,frame=fight||p.working?3+Math.floor((elapsed+p.id*.03125)*(fight?9:6))%3:
         (p.movingUntil||0)>elapsed?[0,1,0,2][Math.floor((p.stride||0)*13)%4]:0,sw=atlas.naturalWidth/6,sh=atlas.naturalHeight/rows,size=view.tw*(champion?.74:leader?.7:.58+(tier-1)*.06),moving=(p.movingUntil||0)>elapsed,bob=moving&&!fight?Math.abs(walk)*-.2:0,dy=q.y-size*.968,bacing=p.facing===-1?-1:1;drawFollowerShadow(q,size,champion,leader);ctx.save();ctx.imageSmoothingEnabled=false;const turning=clamp((elapsed-(p.turned??-1))/.13,0,1);
     const lunge=fight&&frame===4?.085:0;
     ctx.translate(q.x,q.y);ctx.scale(bacing*(.58+.42*turning),1);
     ctx.transform(1,0,-lunge,1,0,0);
     const breath=moving||fight||p.working?0:Math.sin(elapsed*3+p.id)*size*.016;
-    if(p.faction==="rival2"||p.faction==="rival3"){
-      ctx.fillStyle=c;ctx.strokeStyle="#241c1d";ctx.lineWidth=1.2;
-      ctx.beginPath();ctx.moveTo(-size*.14,-size*.68);ctx.lineTo(-size*.32,-size*.22);
-      ctx.lineTo(-size*.03,-size*.33);ctx.closePath();ctx.fill();ctx.stroke();
-    }
-    ctx.drawImage(atlas,frame*sw,row*sh,sw,sh,-size/2,-size*.968-breath,size,size+breath);
-    if(p.faction==="rival2"||p.faction==="rival3"){
-      ctx.fillStyle=c;ctx.fillRect(-size*.16,-size*.68,size*.26,size*.078);
-    }
+    const sheet=teamSheet(atlas,p.faction);
+    const sourceRow=sheet===atlas?row:row-rows/2;
+    ctx.drawImage(sheet,frame*sw,sourceRow*sh,sw,sh,-size/2,-size*.968-breath,size,size+breath);
     if(p.working){
       ctx.strokeStyle="#ffd688";ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(size*.23,-size*.26);ctx.lineTo(size*.38,-size*.08);ctx.lineTo(size*.48,-size*.17);ctx.stroke();
