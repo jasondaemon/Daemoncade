@@ -56,7 +56,7 @@ async function test(browser, slug) {
   assert.equal(await h.textContent("#turn"), dots ? "A" : check || four ? "Red" : "X");
   stage = "opening";
   await h.goto(base);
-  if (dots) await h.check("#show-beta", { force: true });
+  if (dots) await h.uncheck("#show-beta", { force: true });
   await h.click("#multiplayer-filter");
   await h.click('[data-slug="' + slug + '"].game-tile');
   assert.match(await h.textContent("#stage-mode-note"), /2 players/);

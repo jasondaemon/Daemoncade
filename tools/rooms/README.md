@@ -157,7 +157,7 @@ slash selects another deployment. This uses Chrome touch emulation and
 checks portrait and landscape layouts, checker dragging, column taps
 between discs, and board state after rotation.
 
-Run `node tools/rooms/duels.cjs dots-and-boxes` separately for the beta game.
+Run `node tools/rooms/duels.cjs dots-and-boxes` separately for Dots and Boxes.
 The host picks a 3 × 3 board and shares an invitation. The test completes
 a double capture, reconnects, finishes the round, and verifies the guest
 opens the rematch with the same board size. The mobile suite also exercises

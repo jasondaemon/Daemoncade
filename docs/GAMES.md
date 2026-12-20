@@ -8,6 +8,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
+| <img src="../games/squigglekin/icon.png" width="48" height="48" alt=""> | [Squigglekin](../games/squigglekin/) | `1.0.0` | Yes | Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal. |
 | <img src="../games/meddle/icon.webp" width="48" height="48" alt=""> | [Meddle](../games/meddle/) | `1.0.0` | Yes | Raise mountains, split valleys and lead a growing civilization against up to three rival gods. Fight for the Crown, conquer four worlds or build freely in Sandbox. |
 | <img src="../games/circuit-rush/icon.webp" width="48" height="48" alt=""> | [Circuit Rush](../games/circuit-rush/) | `1.2.0` | Yes | Read the entire circuit, master momentum and sliding grip, collect wrenches, and outdrive three rivals across compact arcade championships. |
 | <img src="../games/neon-breaker/icon-1.0.0.png" width="48" height="48" alt=""> | [Neon Breaker](../games/neon-breaker/) | `1.1.1` | Yes | Break luminous formations, chain combos, and bend each run with modern power-ups in a kinetic brick-breaking tribute. |
@@ -21,6 +22,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | <img src="../games/checkers/icon.webp" width="48" height="48" alt=""> | [Checkers](../games/checkers/) | `1.1.1` | Yes | Play American checkers with forced jumps and kings against the computer or a friend locally or online. |
 | <img src="../games/connect-four/icon.webp" width="48" height="48" alt=""> | [Connect Four](../games/connect-four/) | `1.1.1` | Yes | Connect four discs against the computer, share a screen or invite a friend online. |
 | <img src="../games/tic-tac-toe/icon.webp" width="48" height="48" alt=""> | [Tic-Tac-Toe](../games/tic-tac-toe/) | `1.1.1` | Yes | Play quick rounds as X or O against the computer, a friend nearby or an online rival. |
+| <img src="../games/dots-and-boxes/icon.webp" width="48" height="48" alt=""> | [Dots and Boxes](../games/dots-and-boxes/) | `1.0.0` | Yes | Join neighboring dots and claim boxes to keep your turn. Play the computer, share a screen or invite a friend. |
 | <img src="../games/space-rocks/icon.webp" width="48" height="48" alt=""> | [Space Rocks!](../games/space-rocks/) | `1.0.0` | — | Pilot a vector ship through splitting asteroids, UFOs, hyperspace jumps, and escalating waves. |
 | <img src="../games/casey/icon.webp" width="48" height="48" alt=""> | [Casey](../games/casey/) | `1.0.0` | — | Keep Casey fueled and outmaneuver a pack of colorful off-road rivals across rugged 3D trails. |
 
@@ -28,10 +30,8 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
-| <img src="../games/squigglekin/icon.png" width="48" height="48" alt=""> | [Squigglekin](../games/squigglekin/) | `1.0.0-beta.3` | Yes | Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal. |
 | <img src="../games/the-names-we-own/icon.png" width="48" height="48" alt=""> | [The Names We Own](../games/the-names-we-own/) | `1.0.0-rc.3` | — | A village vanishes from a road sign. Follow the missing names through an animated text adventure where your choices shape who gets home. |
 | <img src="../games/racecar/icon.webp" width="48" height="48" alt=""> | [Racecar](../games/racecar/) | `1.0.0-beta.2` | — | Build a racing career across five circuits and twenty tracks. Earn cash, collect 25 vehicles, tune performance, and qualify for tougher championships. |
-| <img src="../games/dots-and-boxes/icon.webp" width="48" height="48" alt=""> | [Dots and Boxes](../games/dots-and-boxes/) | `1.1.0-beta.1` | Yes | Join neighboring dots and claim boxes to keep your turn. Play the computer, share a screen or invite a friend. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
 ## Alpha
