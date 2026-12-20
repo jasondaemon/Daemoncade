@@ -1,4 +1,5 @@
 import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
+import { isRoomOrigin } from "./arcade/rooms/environment.mjs?v=multiplayer-1";
 import {
   STORAGE_KEY,
   ART,
@@ -208,7 +209,7 @@ function select(
         ? `v${game.version}`
         : `${game.release_stage === "beta" ? "Beta" : "Early access"} · ${game.version}`;
     play.href = gameURL(game);
-    const rooms = game.multiplayer?.online === true && location.origin === "https://dev.jasondaemon.net";
+    const rooms = game.multiplayer?.online === true && isRoomOrigin(location.origin);
     $(".stage-actions").classList.toggle("has-rooms", rooms);
     $("#stage-mode-note").hidden = !rooms;
     $("#stage-mode-note").textContent = game.slug === "chess" ? "Private rooms · 2–3 players" : "Private rooms · 2–4 players";

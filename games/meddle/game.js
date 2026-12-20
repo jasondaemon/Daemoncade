@@ -192,7 +192,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     setStatus("You are "+name+" · Your people appear in cyan.",true);
   }
   function roomIntent(){
-    if(location.origin!=="https://dev.jasondaemon.net")return null;
+    if(!["https://dev.jasondaemon.net","https://arcade.jasondaemon.net"].includes(location.origin))return null;
     return /^\?room=(host|join)$/.exec(location.search)?.[1];
   }
   async function rooms(action){

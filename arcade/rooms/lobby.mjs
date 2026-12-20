@@ -48,7 +48,7 @@ export function openLobby(action,game){
     ended=true;game.stop();clearTimeout(pendingUpdate);
     field.remove();$("#room-rules").hidden=true;party.names.clear();input.value="";
     title.textContent=started?"Room closed":"Room unavailable";
-    note.textContent=({rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the code and development network, then try again.";
+    note.textContent=({rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the room code and your connection, then try again.";
     body.replaceChildren(...(started?[]:[button("Try again",()=>location.reload())]));
     $("#room-exit").onclick=exit;
     if(!dialog.open)dialog.showModal();
@@ -233,7 +233,7 @@ export function openLobby(action,game){
     render();
   }
   if(!enabled||game.compressed&&(!window.CompressionStream||!window.DecompressionStream)){
-    closed("unavailable");note.textContent="Rooms require the LAN arcade and a current browser.";return;
+    closed("unavailable");note.textContent="Open rooms from the arcade using a current browser.";return;
   }
   if(action==="host"){
     title.textContent="Opening a room…";net.connect();return;

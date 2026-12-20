@@ -1,9 +1,9 @@
-# Private rooms on the development arcade
+# Private rooms on the arcade
 
-Meddle is the first integration. The dev publisher serves the root launcher under
-/Daemoncade/ on dev.jasondaemon.net. Enable Beta and select Multiplayer, then
-select Meddle. The host uses Start Room, then Share room or Copy room link to invite
-a friend on the dev network. Opening a link requests approval directly.
+Production runs at https://arcade.jasondaemon.net/. The separate LAN build remains
+at https://dev.jasondaemon.net/Daemoncade/. Select Multiplayer, then Meddle or Chess.
+The host uses Start Room, then Share room or Copy room link to invite
+a friend. Opening a link requests approval directly.
 The host can still tap the eight-character code and send it for manual entry
 through Join Room. The host approves each request.
 
@@ -52,8 +52,8 @@ limit, subject to relay support. Meddle supports two to four players.
 Run npm ci and npm run build here with Node 22 to rebuild the locally bundled
 SDK and its attribution file. Commit both generated files in arcade/rooms/.
 The arcade and Solo Play do not import Colyseus. The browser talks only to the
-LAN /ws route. See Sol's DAEMONCADE-MULTIPLAYER-PROTOCOL.md for the relay contract.
-The relay compatibility ID is 1.1.0, independent of the game beta release tag.
+same-origin /ws route. See DAEMONCADE-MULTIPLAYER-PROTOCOL.md for the relay contract.
+The relay compatibility ID is 1.1.0, independent of the game release version.
 
 The lobby uses the application resume token in memory and disables SDK reconnect.
 Only the relay assigns slots. Each move wraps a numeric input tuple with its round number. The host
@@ -72,8 +72,8 @@ Playwright, Chrome and LAN access using node tools/rooms/smoke.cjs.
 It uses one dev room and two isolated contexts. Do not log room codes, tokens
 or raw WebSocket URLs. Repeated runs are subject to the relay's creation limit.
 
-Public use requires a separate relay rollout and review of CSP, the two
-development origin checks, edge logs, and authentication of forwarded IPs.
+Production uses a separate isolated relay behind the public arcade's WAF.
+Only the public arcade Origin is accepted there; LAN rooms accept only the dev Origin.
 The legacy flattened games site does not serve the root arcade SDK.
 
 ## Chess

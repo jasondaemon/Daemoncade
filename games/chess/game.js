@@ -4,7 +4,7 @@ import { Board } from "./board.mjs";
 const $ = (id) => document.getElementById(id);
 const board = new Board($("board"), choose);
 const action =
-  location.origin === "https://dev.jasondaemon.net" && /^\?room=(host|join)$/.exec(location.search)?.[1];
+  ["https://dev.jasondaemon.net", "https://arcade.jasondaemon.net"].includes(location.origin) && /^\?room=(host|join)$/.exec(location.search)?.[1];
 let game,
   room,
   worker,

@@ -1,7 +1,8 @@
 import {Client} from "./colyseus.js";
+import {isRoomOrigin} from "./environment.mjs?v=multiplayer-1";
 
 import {codePattern} from "./invite.mjs";
-export const enabled=location.origin==="https://dev.jasondaemon.net";
+export const enabled=isRoomOrigin(location.origin);
 
 const magic=0x44435231;
 
