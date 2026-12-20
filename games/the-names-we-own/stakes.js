@@ -92,6 +92,7 @@ addAction("ForceCrossing", "tollhouse", "force the crossing", "Force the crossin
 });
 
 storyCommand("CaseNotebook", /^(?:review evidence|inspect evidence|review clues)$/, () => {
+  if(player.resolution){for(const line of expeditionNotes())msg(line);msg(recapLead());return world.SUCCESS_NO_TURNSCRIPTS}
   if (!player.spokeUp) msg("Which account doesn’t fit? Compare what the money paid for with the name written in the ledger.");
   if (player.sawLedger) msg("Ledger: six coppers paid for a plank. Orra’s mark is scratched out under Bellwick.");
   if (player.heardSurveyor) msg("Fen: three return fares were prepaid. By morning the box was empty.");
@@ -102,10 +103,11 @@ storyCommand("CaseNotebook", /^(?:review evidence|inspect evidence|review clues)
 });
 storyCommand("ChallengeFen", /^(?:accuse fen|challenge (?:fen|the tally))$/, () => {
   if (player.loc !== "tollhouse") return failedmsg("Fen is at the tollhouse.");
+  player.questionedFen=true;
   return failedmsg("Fen lays the sticks beside the ledger. “I counted what they paid. Who changed the name on the bill?”");
 });
 
-function recapLead() {
+function bellwickLead() {
   if (player.completed) return "Your last letter was delivered. You can revisit the valley or start a new game.";
   if (player.hearingDecision) return "The hearing is settled. Follow the road home and deliver the last letters.";
   if (player.loc === "hall" || player.loc === "records") {

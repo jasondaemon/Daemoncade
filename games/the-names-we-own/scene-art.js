@@ -94,7 +94,7 @@ function setSceneArt(room, stage, letters) {
         paintSceneEffects(ambientPhase);
       });
     }
-    plateReady = drawGlyphBackdrop(room);
+    plateReady = locations[room] ? drawWoodcut(room) : drawGlyphBackdrop(room);
     syncArtVisibility();
   }
   if (!plateReady) drawCells(bridge, terminalFrame(room, stage, letters));
@@ -144,6 +144,7 @@ function paintSceneEffects(tick) {
   if (sceneAtlas && plateRoom === "ridge" && plateStage === "signaled") {
     stamp(lamp[tick % lamp.length], .75, .46, "#ffd785", 19, .9);
   }
+  if (plateRoom === "village" && plateStage === "rill") stamp("RILL",.318,.39,"#ffe28d",34,1,true);
   const repaired = plateStage === "paid" || plateStage === "tolls";
   if (["tollhouse","riverbank","crossing"].includes(plateRoom) &&
       (repaired || plateStage === "debt")) {

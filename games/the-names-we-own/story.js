@@ -1,8 +1,9 @@
 "use strict";
 
 settings.title = "The Names We Own";
-settings.version = "1.0.0-rc.3";
+settings.version = "1.0.0-rc.4";
 settings.panes = "none";
+settings.autoscroll = false;
 settings.cmdEcho = false;
 settings.roomTemplate = ["#{cap:{hereName}}", "{hereDesc}", "{exitsHere:You can go {openExits}.}"];
 tp.text_processors.openExits = () => formatList(currentLocation.getExitDirs({excludeLocked:true}), {
@@ -10,7 +11,7 @@ tp.text_processors.openExits = () => formatList(currentLocation.getExitDirs({exc
 });
 settings.intro = [
   "By the time you reach the tollhouse, the sign across the river says WELCOME TO. Beneath it is enough bare wood for a whole village.",
-  "You're Bellwick's youngest courier. The farrier is waiting to hear whether his mare sold. You touch the brass pass on your coat. It promises you a crossing on any council road. The gate is shut anyway. If you can find out why Bellwick vanished, you might still get these letters home. Start with the open ledger.",
+  "You're Bellwick's youngest courier. The farrier is waiting to hear whether his mare sold. You touch the brass pass on your coat. It promises you a crossing on any council road. The gate is shut anyway. If you can find out why Bellwick vanished, you might still get these letters home. You carry a child’s invitation and a sealed letter for a baker. The third envelope is addressed to you, in your own hand. You have never seen it before.",
 ];
 
 createItem("me", PLAYER(), {
@@ -19,7 +20,7 @@ createItem("me", PLAYER(), {
   resolution: "",
 });
 
-const bridgeOpen = () => player.resolution === "paid" || player.daylight === true;
+const bridgeOpen = () => player.resolution === "paid" || player.daylight === true || player.ferryCrossing;
 const hasEvidence = () => player.sawLedger && player.heardSurveyor && player.heardWitness;
 
 createRoom("tollhouse", {
@@ -59,7 +60,7 @@ createItem("ledger", {
 });
 
 createItem("orra", NPC(), {alias:"Orra", synonyms:["troll", "keeper", "troll keeper"], loc:"tollhouse", scenery:true,
-  examine:"The troll holds the door against the storm. A brass ferry bell hangs at his belt.",
+  examine(){msg(player.resolution==="paid"?"His thumb keeps finding the empty loop where his mother’s bell hung.":player.resolution?"Orra is rolling his things into a coat. He has kept the bell.":"The troll holds the door against the storm. A brass ferry bell hangs at his belt.")},
   talkto() {
     orraSpeaks(player.spokeUp ? "Orra keeps a finger on the ledger. “I'm listening.”" : "Orra keeps his eyes on the rain. “The plank broke. I kept the bridge open. Ask anyone who got home.”");
     return world.SUCCESS;
@@ -69,7 +70,9 @@ createItem("orra", NPC(), {alias:"Orra", synonyms:["troll", "keeper", "troll kee
 createItem("fen", NPC(), {alias:"Fen", synonyms:["dwarf", "surveyor", "dwarf surveyor"], loc:"tollhouse", scenery:true,
   examine:"The dwarf has three pieces of notched wood laid out on the table.",
   talkto() {
+    if(player.resolution){characterSpeaks("fen","“You kept the accounts. I’ll keep the road.” Fen folds her map along the wet crease.");return world.SUCCESS}
     player.heardSurveyor = true;
+    if(player.questionedFen){characterSpeaks("fen","“Check my figures yourself. Three journeys, two coppers each. Next time ask before you point.”");return world.SUCCESS}
     characterSpeaks("fen", "“Two cuts on each stick,” Fen says. “One fare out, one fare home. Six coppers in the box when I left. By morning there was a new plank and an empty box.” She weighs Orra's bell in her hand. “Good brass. Worth six, easily.”");
     return world.SUCCESS;
   },
@@ -103,6 +106,7 @@ function orraTopic(name, regex, reply, pose) {
       return failedmsg(player.loc === "riverbank" ? "Orra is in the tollhouse to the north." : "Orra is in the tollhouse to the west.");
     }
     if (name === "OrraInvitation" && !w.invitation.isAtLoc(player.name)) return failedmsg("You aren't carrying the invitation.");
+
     orraSpeaks(reply(), pose);
     return world.SUCCESS;
   });
@@ -123,27 +127,12 @@ storyCommand("LeaveEncounter", /^(?:leave conversation|end conversation|leave)$/
 });
 
 storyCommand("StoryHelp", /^(?:help|commands)$/, () => {
-  msg("Type LOOK, EXAMINE something, TALK TO someone, or a direction like SOUTH. HINT gives a nudge. In a conversation, ASK about a topic or type LEAVE. Progress saves automatically on this device. Use SAVE followed by a name for an extra slot, and LOAD followed by that name to restore it. RESTART asks before starting over.");
+  msg("Try MAILBAG, MAP, EVIDENCE or JOURNAL. Type LOOK, EXAMINE something, TALK TO someone, or a direction like SOUTH. HINT gives a nudge. In a conversation, ASK about a topic or type LEAVE. Progress saves automatically on this device. Use SAVE followed by a name for an extra slot, and LOAD followed by that name to restore it. RESTART asks before starting over.");
   return world.SUCCESS_NO_TURNSCRIPTS;
 });
 
 storyCommand("StoryHint", /^hint$/, () => {
-  if (player.completed) msg("Your last delivery is made. You can revisit any place or save this ending.");
-  else if (player.loc === "ridge") msg("EXAMINE BASKET, or go EAST to return to Fen.");
-  else if (player.loc === "vestry") msg("EXAMINE NOTE, or go WEST to return to Iven.");
-  else if (player.loc === "records") msg("EXAMINE DRAWER, or go SOUTH to return to the hearing.");
-  else if (player.loc === "home") msg("Type DELIVER THE LETTERS when you're ready to go inside.");
-  else if (player.loc === "hall") msg(recapLead());
-  else if (player.loc === "orchard") msg(player.orchardDecision ? "The hall is NORTH." : "EXAMINE TAGS and TALK TO IVEN. Then READ PUBLIC TESTIMONY or SEAL TESTIMONY.");
-  else if (player.loc === "washout") msg(player.roadDecision ? "The orchard is EAST." : "EXAMINE MILEPOST and TALK TO FEN. Then OPEN THE ROAD or RECORD THE MILEPOSTS.");
-  else if (player.loc === "crossing") msg("Fen is waiting to the NORTH.");
-  else if (player.resolution) msg(bridgeOpen() ? "The bridge is east from the tollhouse. Fen is on its northern road." : "Bellwick has its name back. WAIT UNTIL DAWN at the tollhouse for Fen's inspection.");
-  else if (player.loc === "riverbank") msg(player.heardWitness ? "Return NORTH to the tollhouse and compare the accounts." : "TALK TO LETH while she is here at the hatch.");
-  else if (!player.sawLedger) msg("Start at the tollhouse desk. EXAMINE LEDGER.");
-  else if (!player.heardSurveyor) msg("The tally sticks might explain the missing money. TALK TO FEN at the tollhouse.");
-  else if (!player.heardWitness) msg("SOUTH goes to the riverbank. TALK TO LETH about what she witnessed.");
-  else if (!player.spokeUp) msg("Back at the tollhouse, you can type NAME ORRA if the evidence points to him.");
-  else msg("Type SELL THE BELL to repay everyone tonight, or SIGN OVER THE TOLLS to let Bellwick run the crossing.");
+  showHint();
   return world.SUCCESS_NO_TURNSCRIPTS;
 });
 
@@ -155,11 +144,15 @@ storyCommand("Accountability", /^(?:name orra|confront orra|tell orra the truth|
   msg("You lay the tally sticks beside the ledger. “These were their fares home. You took them and wrote Bellwick's name in the debt column.”");
   msg("Orra grips the bell. “I meant to put them back before fair day.”");
   if (w.invitation.isAtLoc(player.name)) {
+    player.invited=true;w.invitation.loc=false;
     msg("You set his invitation on the desk. He studies the little chair drawn beside the kitchen door. “They still expect me?”");
+  } else if(player.invited){
+    msg("Orra touches the invitation through his apron. “Do they still expect me?”");
   } else {
     msg("You tell him about the invitation and the chair they drew for him beside the kitchen door. “They still expect me?”");
   }
   msg("“They sent it yesterday. What happens today is up to you.”");
+  msg("Orra turns the bell over. On its rim, his mother’s name. Without it, no one can call the night ferry. Without the tollhouse, he will have to find somewhere else to sleep.");
   msg("Leth comes in as you explain the two ways to make it right. SELL THE BELL and repay everyone now, or SIGN OVER THE TOLLS and let Bellwick collect what it's owed.");
   return world.SUCCESS;
 });

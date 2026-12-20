@@ -25,15 +25,16 @@
     {
       "title": "The Names We Own",
       "slug": "the-names-we-own",
-      "version": "1.0.0-rc.3",
+      "version": "1.0.0-rc.4",
       "release_stage": "beta",
       "order": 29,
       "category": "Adventure",
       "source": "Daemoncade",
       "players": "Solo",
       "controls": "Type commands or select actions",
+      "mobile_ready": true,
       "orientation": "auto",
-      "summary": "A village vanishes from a road sign. Follow the missing names through an animated text adventure where your choices shape who gets home.",
+      "summary": "A village vanishes from a road sign. Carry letters through eight illustrated chapters, uncover a forged charter and decide who gets home in six possible endings.",
       "accent": "gold",
       "mark": "N",
       "icon": "icon.png"

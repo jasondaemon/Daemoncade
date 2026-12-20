@@ -8,8 +8,13 @@ const campaignDefaults = {
 };
 Object.assign(w.me, campaignDefaults, {
   afterLoad() {
+    if(this.routeLog===undefined){
+      this.legacyHall=["hall","records","home"].includes(this.loc);
+      this.legacyOrchard=this.legacyHall||["orchard","vestry"].includes(this.loc);
+      this.routeLog=this.loc;
+    }
     for (const [flag, value] of Object.entries(campaignDefaults)) this[flag] ??= value;
-    w.brass_pass.loc = this.hearingDecision === "shared" ? false : this.name;
+    w.brass_pass.loc = this.hearingDecision === "shared" || this.price==="name" ? false : this.name;
   },
 });
 w.tollhouse.east.isLocked = () => !bridgeOpen();
@@ -23,10 +28,10 @@ createRoom("washout", {
       player.roadDecision === "marked" ?
       "Fen's signed rubbing lies under a stone while the repair crew fills the washout. The cart’s lamp moves along the ridge detour." :
       "ABANDONED, says Fen's map. Someone has put a lamp in every window along the road. At the washout, the lamps stop.";
-    return opening + " An old milepost leans into the mud. The orchard is east, Bellwick is south, and the signal ridge lies west.";
+    return opening + " An old milepost leans into the mud. The drowned lane is east, Bellwick is south, and the signal ridge lies west.";
   },
   south:new Exit("crossing"),
-  east:new Exit("orchard", {isLocked:() => !player.roadDecision}),
+  east:new Exit("village", {isLocked:() => !player.roadDecision}),
 });
 createItem("milepost", {
   loc:"washout", scenery:true, synonyms:["stone", "post"],
@@ -49,16 +54,16 @@ createItem("road_surveyor", NPC(), {
       ? "“Orra's bell is in my pack. I told him I'd carry it until I could give it a job.”"
       : "“Bellwick's running its own tolls this morning. Orra brought the new keeper tea before he handed over the keys.”";
     msg(memory);
-    characterSpeaks("fen", "“There's a cart bringing fever medicine over the ridge. We can clear the washout before it turns back, or record the stones before the repair buries them. If we stay, I'll send a runner to guide the cart around.”");
+    characterSpeaks("fen", "“There's a cart bringing fever medicine over the ridge. We can clear the washout before it turns back, or record the stones before the repair buries them. A runner will take an hour to reach the detour. The ridge signal could get there in a breath.”");
     return world.SUCCESS;
   },
 });
 
 createRoom("orchard", {
   alias:"The Orchard of Witnesses",
-  desc:"Almost every tree has a tag tied to a branch. Most flutter. A few have been tied close to the trunk so the writing faces the bark. Iven, an elf archivist, keeps a box under the shelter of her coat. The council hall is north, the shed east, and the old road west.",
-  west:new Exit("washout"),
-  north:new Exit("hall", {isLocked:() => !player.orchardDecision}),
+  desc:"Almost every tree has a tag tied to a branch. Most flutter. A few have been tied close to the trunk so the writing faces the bark. Iven, an elf archivist, keeps a box under the shelter of her coat. The archive is north, the shed east, the belfry south and the drowned village west.",
+  west:new Exit("village"),
+  north:new Exit("archive", {isLocked:() => !player.orchardDecision}),
 });
 createItem("tags", {
   loc:"orchard", scenery:true, synonyms:["tag", "names", "records"],
@@ -90,15 +95,15 @@ createItem("iven", NPC(), {
 
 createRoom("hall", {
   alias:"The Hall of Tallies",
-  desc:"The council has laid the road charter on a table long enough to seat a family. Neris stands at the far end. Someone has set an oil lamp beside the charter. The orchard lies south, the copy room north, and the road home east.",
-  south:new Exit("orchard"),
+  desc:"The council has laid the road charter on a table long enough to seat a family. Neris stands at the far end. Someone has set an oil lamp beside the charter. The lockhouse lies south, the copy room north, and the road home east.",
+  south:new Exit("lockhouse"),
   east:new Exit("home", {isLocked:() => !player.hearingDecision}),
 });
 createItem("charter", {
   loc:"hall", scenery:true, synonyms:["ledger", "record", "clause"],
   examine() {
     player.charterClue = true;
-    msg("You hold the lamp close. Under the renewal ink, the old date shows through: this clause expired at the end of the famine. Another hand has moved the date forward every year since.");
+    msg("You hold the lamp close. Under the renewal ink, the old date shows through: the council can borrow a place’s name for the cost of its road. When no one can say the name, the debt dies with it. So does the road. The clause expired at the end of the famine. Another hand has moved the date forward every year since.");
   },
 });
 createItem("neris", NPC(), {
@@ -110,7 +115,8 @@ createItem("neris", NPC(), {
       return world.SUCCESS;
     }
     characterSpeaks("neris", "“I wrote the clause to keep the roads open through one winter,” Neris says. “The first time they renewed it, I told myself I'd object at the next meeting.” She pushes the lamp closer to the page. “Put my name down. They can ask me in front of everyone.”");
-    msg("A councilor eyes the brass pass on your coat. “We could restore your route tonight and leave the rest for committee.” With a pass you can make the ridge deliveries in a day. Without it, you pay each toll or take the footpath.");
+    if(player.price==="name")msg("The clerk pushes a pen toward the empty seat beside you. Neris moves it carefully into your hand.");
+    else msg("A councilor eyes the brass pass on your coat. “We could restore your route tonight and leave the rest for committee.” With a pass you can make the ridge deliveries in a day. Without it, you pay each toll or take the footpath.");
     return world.SUCCESS;
   },
 });
@@ -126,16 +132,14 @@ createItem("brass_pass", {
 createRoom("home", {
   alias:"The Road Home",
   desc() {
-    const routes = player.hearingDecision === "shared"
-      ? "At the ridge, a new toll board charges every traveler the same. You stop to count out your first fare. The repair fund will pay the households that kept the road clear."
-      : "At the first gate, the village has hung its own toll board. At the second, the council's seal is still in place. The first settlement has its road back. There is work left at the second.";
+    const routes = roadHome();
     return routes + " At Bellwick hall, someone props the kitchen door open with a shoe. Go inside when you're ready, or head west to the hall of tallies.";
   },
   west:new Exit("hall"),
 });
 
 const campaignChoices = [
-  {id:"dawn", room:"tollhouse", command:"wait until dawn", label:"Wait until dawn", ready:() => player.resolution === "tolls" && !player.daylight},
+  {id:"dawn", room:"tollhouse", command:"wait until dawn", label:"Wait until dawn", ready:() => player.resolution === "tolls" && !bridgeOpen()},
   {id:"roadOpen", room:"washout", command:"open the road", label:"Open the road", ready:() => player.roadWitness && player.roadClue && !player.roadDecision},
   {id:"roadRecord", room:"washout", command:"record the mileposts", label:"Record the mileposts", ready:() => player.roadWitness && player.roadClue && !player.roadDecision},
   {id:"read", room:"orchard", command:"read public testimony", label:"Read public testimony", ready:() => player.orchardClue && player.orchardWitness && !player.orchardDecision},
@@ -151,18 +155,22 @@ const campaignActions = {
     msg("Fen tests the mended plank from both directions. Leth brings out the village's new toll book. The gate opens east. The first six coppers taken here are already marked for repayment.");
   },
   roadOpen() {
+    msg("Fen slips a blue prescription under the strap of your bag. “For the ward behind the bakery. Give it straight to the nurse.”");
     player.roadDecision = "oral";
-    msg("A wheel sinks to its hub. Three people run to help. When the cart reaches dry ground, the driver asks how to spell your name. “For when they say nobody came this way.” The orchard road is open to the east.");
+    msg("A wheel sinks to its hub. Three people run to help. When the cart reaches dry ground, the driver asks how to spell your name. “For when they say nobody came this way.” The drowned lane is open to the east. Behind you, a shovel breaks the last dated stone in two.");
   },
   roadRecord() {
+    player.delayed=!player.ridgeSignal;
+    msg("Fen slips a blue prescription under the strap of your bag. “For the ward behind the bakery. Give it straight to the nurse.”");
     player.roadDecision = "marked";
-    msg("Fen traces the older date through the paper with her thumb and signs the copy. Across the ridge, a runner's lamp blinks twice. The cart has seen it. The families tell you to take the orchard road east while they mend the washout.");
+    msg(player.delayed?"A runner sets out on foot. The delay will cost the sick house its morning dose.":"Two lights are already burning above the detour. The carter turns without losing an hour.");
+    msg("Fen traces the older date through the paper with her thumb and signs the copy. Across the ridge, a runner's lamp blinks twice. The cart has seen it. The families point east to a village you cannot find on the map.");
   },
   read() {
     player.orchardDecision = "public";
     msg("Iven reads only the names she has permission to speak. " +
       (player.roadDecision === "oral" ? "A carter takes off his hat and asks to come to the hearing." :
-        "The woman who tends the milepost asks to bring her father’s repair receipts.") + " The hall is north.");
+        "The woman who tends the milepost asks to bring her father’s repair receipts.") + " The tide archive lies north.");
   },
   seal() {
     player.orchardDecision = "sealed";
@@ -183,6 +191,8 @@ const campaignActions = {
   },
   finish() {
     player.completed = true;
+    closeEncounter();
+    finishValley();
     msg("You deliver the last letter. The farrier calls from the table that the mare sold after all. Outside, a new courier asks if there's room by the kitchen door.");
     msg(player.roadDecision === "oral" ? "The medicine cart driver has left a wheel rut right up to the open door." :
       "Fen has hung a copy of the old milepost dates over the stove. Someone has added this morning’s repair.");
@@ -194,7 +204,7 @@ const campaignActions = {
       ? "Someone leaves Iven a bowl and a folded scrap beside it: Thank you for keeping it closed."
       : "The first witness whose name Iven read takes the seat beside her. Together they make room for another bowl.");
     msg("“Slide along a bit,” Orra says. “We'll make another.”");
-    msg(player.hearingDecision === "shared" ? "THE END · THE SHARED ROAD" : "THE END · ONE CROSSING AT A TIME");
+    msg("THE END · "+endingTitle().toUpperCase());
   },
 };
 
@@ -212,7 +222,7 @@ const chapterTitles = {
 
 storyCommand("CampaignJournal", /^(?:journal|objectives)$/, () => {
   const [number, title] = chapterTitles[player.loc];
-  msg("Chapter " + number + " of 5 · " + title);
+  msg("Chapter " + number + " of 8 · " + title);
   if (!player.resolution) {
     const clues = [player.sawLedger && "the ledger charges Bellwick for the plank",
       player.heardSurveyor && "Fen counted six prepaid coppers",
@@ -223,10 +233,11 @@ storyCommand("CampaignJournal", /^(?:journal|objectives)$/, () => {
   if (player.roadDecision) msg(player.roadDecision === "oral" ? "Old road: the medicine cart driver can testify." : "Old road: Fen preserved the signed milepost record.");
   if (player.trustBroken) msg("Orchard: Iven withdrew after you broke the seal.");
   else if (player.orchardDecision) msg(player.orchardDecision === "public" ? "Orchard: Iven brought consented public testimony." : "Orchard: Iven sealed the testimony.");
-  if (player.hearingDecision) msg(player.hearingDecision === "shared" ? "Hearing: you gave up your pass as part of a shared repair agreement." : "Hearing: individual settlements can reclaim their crossings.");
+  if (player.hearingDecision) msg("Hearing · "+endingTitle());
   if (player.ridgeSignal) msg("Ridge: you lit both wicks to guide the cart.");
   if (player.keptPromise) msg("Shed: the keeper’s account can be shared without a name.");
   if (player.clerkCopy) msg("Copy room: you found the order to change the charter date.");
+  for(const line of expeditionNotes())msg(line);
   if (player.completed) msg("The last letter is delivered.");
   else msg(recapLead());
   return world.SUCCESS_NO_TURNSCRIPTS;
