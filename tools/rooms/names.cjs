@@ -152,7 +152,12 @@ if (require.main === module)
         submit("tie stern");
       });
       await p.reload();
-      for (const [width, height] of [[1218, 1316], [1920, 1080], [2560, 1600], [1366, 768]]) {
+      for (const [width, height] of [
+        [1218, 1316],
+        [1920, 1080],
+        [2560, 1600],
+        [1366, 768],
+      ]) {
         await p.setViewportSize({ width, height });
         const gap = await p.evaluate(() => {
           const prompt = document.querySelector("#input").getBoundingClientRect();
@@ -160,10 +165,38 @@ if (require.main === module)
         });
         assert(gap >= 0 && gap <= 24, `Gap above prompt at ${width}×${height} was ${gap}px`);
       }
-      assert(await p.evaluate(() => {
-        for (let i = 0; i < 5; i++) submit("look");
-        return player.loc === "boathouse" && output.scrollTop > 0 && output.scrollHeight > output.clientHeight;
-      }), "Long transcripts should retain scrollback");
+      assert(
+        await p.evaluate(() => {
+          for (let i = 0; i < 5; i++) submit("look");
+          return (
+            player.loc === "boathouse" && output.scrollTop > 0 && output.scrollHeight > output.clientHeight
+          );
+        }),
+        "Long transcripts should retain scrollback",
+      );
+      const hint = async (...steps) =>
+        p.evaluate((commands) => {
+          for (const cmd of commands) submit(cmd);
+          submit("hint");
+          submit("hint");
+          return output.lastElementChild.innerText;
+        }, steps);
+      assert.match(await hint("examine chalk"), /East · Riverbank/i);
+      assert.match(await hint("east"), /Talk to Leth/i);
+      assert.match(await hint("talk to leth"), /North · tollhouse/i);
+      assert.match(
+        await hint(
+          "north",
+          "examine ledger",
+          "talk to fen",
+          "name orra",
+          "sign over the tolls",
+          "south",
+          "west",
+        ),
+        /Call the night ferry/,
+      );
+      assert.match(await hint("ring twice"), /North · Bellwick bridge/i);
       await p.setViewportSize({ width: 1340, height: 830 });
       for (const key of ["last", "keeper", "shared", "local", "nameless", "council"]) {
         await p.goto(base + "games/the-names-we-own/");
@@ -174,11 +207,68 @@ if (require.main === module)
         const result = await p.evaluate(
           ({ cmds, classic }) => {
             const issue = [];
+            let checks = 0;
+            // Explore every currently open path without changing any quest flags.
+            // From each reachable room, the recommended exits must lead to a
+            // playable action without crossing a locked door or looping.
+            function checkBacktracking() {
+              const here = player.loc;
+              const directions = ["north", "east", "south", "west"];
+              const rooms = new Set([here]);
+              const next = new Map();
+              try {
+                for (const room of rooms) {
+                  player.loc = room;
+                  for (const dir of directions) {
+                    const exit = w[room][dir];
+                    if (exit?.name && !exit.isLocked()) rooms.add(exit.name);
+                  }
+                  const [, ...options] = leads();
+                  if (!options.length) throw Error("No hint at " + room);
+                  for (const cmd of options) {
+                    const choice = campaignChoices.find((c) => c.room === room && c.command === cmd);
+                    const button = [...commandButtons].find(
+                      (b) => b.dataset.room === room && b.dataset.command === cmd,
+                    );
+                    if (directions.includes(cmd)) {
+                      const exit = w[room][cmd];
+                      if (!exit?.name || exit.isLocked()) throw Error("Locked path: " + room + " " + cmd);
+                      if (cmd === options[0]) next.set(room, exit.name);
+                    } else if (
+                      choice
+                        ? !choice.ready()
+                        : !button || (button.dataset.reveal && !commandConditions[button.dataset.reveal]())
+                    ) {
+                      throw Error("Unavailable: " + room + " " + cmd);
+                    }
+                  }
+                  checks++;
+                }
+                for (const start of rooms) {
+                  const visited = new Set();
+                  let room = start;
+                  while (next.has(room)) {
+                    if (visited.has(room)) throw Error("Hint loop from " + start + " via " + room);
+                    visited.add(room);
+                    room = next.get(room);
+                  }
+                }
+              } finally {
+                player.loc = here;
+              }
+            }
             for (const cmd of cmds) {
+              checkBacktracking();
               const start = player.loc;
               const visible = [
                 ...document.querySelectorAll("#commands button:not([hidden]):not([disabled])"),
               ].map((b) => b.dataset.command);
+              const hints = leads().slice(1);
+              if (!hints.length) issue.push(["no hint", start]);
+              for (const hint of hints) {
+                if (!visible.includes(hint) || normalizeCourier(hint.toUpperCase()) !== hint)
+                  issue.push(["invalid hint", hint, start, visible]);
+              }
               const normalized = normalizeCourier(cmd);
               const b = [...document.querySelectorAll("#commands button")].find(
                 (b) => b.dataset.command === normalized && !b.disabled && !b.hidden,
@@ -190,6 +280,7 @@ if (require.main === module)
             }
             return {
               issue,
+              checks,
               place: player.loc,
               end: player.hearingDecision,
               done: player.completed,
@@ -199,7 +290,7 @@ if (require.main === module)
           },
           { cmds: route(key), classic },
         );
-        console.log(key, classic ? "classic" : "guided", result.words, "words");
+        console.log(key, classic ? "classic" : "guided", result.checks, "room checks");
         assert.deepEqual(result.issue, []);
         assert(result.done && result.end === key, result.tail);
         assert.deepEqual(errors, []);

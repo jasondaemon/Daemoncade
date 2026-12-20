@@ -138,6 +138,9 @@ button { min-height: 44px; color: #83ddb4; background: transparent; border: 0; f
 #tools button,.reading button,#results button{font-size:.83rem;padding:0 .48rem}
 button:hover,#latest{color:#ffcf77}
 #inner{min-width:0}
+.reading #place{flex:1;min-width:6rem}
+.reading [data-command="hint"]{color:#83ddb4;text-decoration:underline;text-underline-offset:.2em}
+button.hinted{background:#294235;color:#ffe7a7;border-color:#f9ca72;box-shadow:inset 0 0 0 2px #f9ca72}
 .reading{justify-content:space-between;min-height:44px;color:#ffcf77;font-size:.82rem}
 #output{height:clamp(14rem,42dvh,40rem);padding-right:.75rem;overflow-anchor:none;scroll-margin-top:8px;line-height:1.64}
 #output h2{display:none}

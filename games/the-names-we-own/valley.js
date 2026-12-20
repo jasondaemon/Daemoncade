@@ -88,11 +88,15 @@ function letter(room, command, label, ready, run, aliases = []) {
   action(room, command, label, () => !player.completed && ready(), run, "Mail", aliases);
 }
 
-place("boathouse", "The chain ferry", () =>
-  player.ferryCrossing
-    ? "A wet line leads from the far bank to the cleat. Orra's bell has a new echo. The bank lies east."
-    : "A skiff hangs by its bow from the chain. The stern knocks on a stone sill, once for every wave. A coil of rope lies on the sill. Above it in chalk, a child's instructions for getting home. The riverbank is east.",
-);
+place("boathouse", "The chain ferry", () => {
+  if (player.ferryCrossing)
+    return "A wet line leads from the far bank to the cleat. Orra’s bell has a new echo. The ferry gate is north and the riverbank east.";
+  const boat = player.skiff
+    ? "The skiff floats quietly, its stern tied fast to the cleat."
+    : "A skiff hangs by its bow from the chain. The stern knocks on a stone sill, once for every wave." +
+      (player.rope ? " The wet rope rests on your arm." : " A coil of rope lies on the sill.");
+  return boat + " Above the sill in chalk, a child’s instructions for getting home. The riverbank is east.";
+});
 path("riverbank", "west", "boathouse");
 inspect(
   "boathouse",
@@ -147,9 +151,15 @@ say(
   () =>
     player.resolution === "paid"
       ? "Your voice won’t carry. The bell is in Fen’s pack, on its way north. The empty mooring rocks in the current. Go east, then north to the tollhouse."
-      : player.resolution
-        ? "He comes with his bell wrapped in his apron. “I can call if you can make her fast. Read the chalk.”"
-        : "“Settle the account first,” Orra calls. “The last boat that left here came back with no one in it.”",
+      : player.daylight
+        ? "“Fen has opened the bridge,” Orra calls. “Go back by the riverbank.”"
+        : player.resolution && player.skiff
+          ? player.arch
+            ? "Orra raises his bell. “The stern’s fast. Give me the signal for home.”"
+            : "“She’s tied fast,” says Orra. “Read the chalk for the signal.”"
+          : player.resolution
+            ? "He comes with his bell wrapped in his apron. “I can call if you can make her fast. Read the chalk.”"
+            : "“Settle the account first,” Orra calls. “The last boat that left here came back with no one in it.”",
 );
 say(
   "tollhouse",
@@ -1051,20 +1061,32 @@ function mailRows() {
     [
       "Three-spoked seal",
       player.bakerPaid,
-      "A baker with half an address. Read the address in the drowned lane.",
+      player.address
+        ? "For Sella in the bakery north of the lane."
+        : player.flour
+          ? "Finish the address in the drowned lane."
+          : player.letterRead
+            ? "Match the seal to the stamp in the bakery."
+            : "Study the address in the drowned lane.",
     ],
     ["Blue prescription", player.nurseMail, "For the nurse in the ward east of the bakery."],
     [
       "Dry envelope",
       player.ferryMail,
       player.ferryNote
-        ? "For Leth by the tollhouse. Orra’s bell could save the walk."
+        ? player.resolution === "tolls"
+          ? "Ring the bell at the quay or take the letter to Leth at the riverbank."
+          : "Carry this to Leth at the riverbank south of the tollhouse."
         : "The boatman at the quay has mail.",
     ],
     [
       "Folded receipt",
       player.harlMail,
-      player.loftLetter ? "Iven wants an answer from Harl." : "Look for a verse in the orchard loft.",
+      player.loftLetter
+        ? "Iven wants an answer from Harl."
+        : player.songSolved
+          ? "Show the receipt to Iven."
+          : "Look for a verse in the orchard loft.",
     ],
     [
       "Your own hand",
@@ -1076,7 +1098,11 @@ function mailRows() {
     [
       "Hundred returns",
       player.hearingDecision === "last",
-      player.counterseal ? "Each kitchen can hold a copy." : "The island office handles returns.",
+      player.hearingDecision || player.price === "name"
+        ? "This delivery closed with your decision."
+        : player.counterseal
+          ? "Each kitchen can hold a copy."
+          : "The island office handles returns.",
     ],
     ["Farrier’s news", player.completed, "For the long table in Bellwick."],
   ];
@@ -1161,146 +1187,318 @@ function specialVerdicts() {
   ];
   return missing.filter(([yes]) => !yes).map(([, name]) => name);
 }
+// First the clue, then the commands that can advance it in this room.
+// Keep later steps out of the hint until their prerequisites have been met.
 function leads() {
   const p = player;
+  if (runFailed) return ["The plank gave way. Your investigation is intact.", "retry"];
   if (p.completed)
-    return ["Your last delivery is made.", "Review your ending in the journal or start a new journey."];
-  const room = p.loc;
-  if (room === "home") return ["The kitchen door is open.", "DELIVER THE LETTERS."];
-  if (room === "hall") {
-    if (p.hearingDecision) return ["Walk home.", "EAST, then DELIVER THE LETTERS."];
-    if (!hearingOpen()) return ["Find the alteration and its author.", "EXAMINE CHARTER and TALK TO NERIS."];
-    if (!p.roadPresented)
+    return ["Your last delivery is made. Review your journey or start again.", "endings", "saves"];
+  const readyForKit = p.ribbon && (p.grave || p.boots);
+  const nightFerry = p.resolution === "tolls" && !bridgeOpen();
+  switch (p.loc) {
+    case "tollhouse":
+      if (crossingWarned && canRiskCrossing())
+        return ["The plank won't hold. Get back onto stone.", "step back"];
+      if (bridgeOpen()) return ["Bellwick’s name is back. The bridge is open.", "east"];
+      if (nightFerry)
+        return [
+          "Wait for Fen’s inspection or reach the night ferry by the riverbank.",
+          "wait until dawn",
+          "south",
+        ];
+      if (p.spokeUp)
+        return [
+          "Orra admitted what he did. Decide how Bellwick should be repaid.",
+          "sell the bell",
+          "sign over the tolls",
+        ];
+      if (!p.sawLedger) return ["Who paid for the plank? Check the account on the desk.", "examine ledger"];
+      if (!p.heardSurveyor) return ["Compare the ledger with the surveyor’s tally.", "talk to fen"];
+      if (!p.heardWitness) return ["Someone at the riverbank saw the entry change.", "south"];
+      return ["Whose mark was scratched out? Ask the keeper to explain.", "name orra"];
+    case "riverbank":
+      if (p.ferryNote && !p.ferryMail)
+        return ["Leth is waiting for news of her son.", "deliver ferry letter"];
+      if (!p.heardWitness && !p.resolution)
+        return ["The woman at the hatch saw the ledger change.", "talk to leth"];
+      if (nightFerry) return ["Orra still has the bell. Find the skiff west of here.", "west"];
       return [
-        "Which road evidence did you bring?",
-        p.roadDecision === "oral" ? "CALL THE CART DRIVER." : "PRESENT THE MILEPOST RECORD.",
+        bridgeOpen() ? "The open bridge is at the tollhouse." : "Take Leth’s account back to the tollhouse.",
+        "north",
       ];
-    if (!p.witnessesPresented)
+    case "boathouse":
+      if (p.ferryCrossing) return ["The crossing is clear. Follow Fen through the ferry gate.", "north"];
+      if (bridgeOpen())
+        return [
+          p.resolution === "paid"
+            ? "The bell was sold. Return through the riverbank to the open bridge."
+            : "Fen has opened the bridge. Head back to the riverbank.",
+          "east",
+        ];
+      if (!nightFerry)
+        return [
+          p.skiff
+            ? "The stern is secure. Orra must settle the account before he can ring. Return to the riverbank."
+            : "Orra cannot call the boat before the tollhouse account is settled. Return to the riverbank.",
+          "east",
+        ];
+      if (!p.arch) return ["The chalk marks tell you how to call the boat.", "examine chalk"];
+      if (!p.skiff)
+        return p.rope
+          ? ["Tie the rope to the stern, the back of the boat.", "tie stern"]
+          : ["Find a rope on the stone sill.", "take rope"];
+      return ["The stern is secure. Ask Orra for the signal that means home.", "ring twice"];
+    case "crossing":
+      return ["Follow the road beyond the bridge.", "north"];
+    case "washout":
+      if (p.roadDecision) return ["Follow the road to the drowned lane.", "east"];
+      if (!p.roadClue) return ["The old stone has a story the map left out.", "examine milepost"];
+      if (!p.roadWitness) return ["Fen knows what’s coming down the road.", "talk to fen"];
       return [
-        "Honor the terms of the orchard.",
-        p.orchardDecision === "public"
-          ? "OFFER PUBLIC TESTIMONY."
-          : "OFFER THE SEALED TALLY or DISCLOSE PRIVATE NAMES.",
+        p.ridgeSignal
+          ? "The cart has a safe detour. Decide what to do with the stones."
+          : "Clear the road or preserve the dates. Signaling from the western ridge first can prevent a delay.",
+        ...(!p.ridgeSignal ? ["west"] : []),
+        "open the road",
+        "record the mileposts",
       ];
-    if (!ownsName()) return ["The lock holds your name.", "RELEASE THE NAMES."];
-    return [
-      p.trustBroken && !independentSupport()
-        ? "Iven withdrew. The ridge signal and copyist’s note together can replace her evidence."
-        : "Decide whose hands should hold the roads.",
-      campaignChoices
-        .filter(
-          (c) =>
-            c.room === "hall" && c.ready() && (["shared", "local"].includes(c.id) || c.group === "Decide"),
-        )
-        .map((c) => c.command.toUpperCase())
-        .join(" or "),
-    ];
+    case "ridge":
+      if (p.ridgeSignal) return ["Both lights are burning. Return to the washout.", "east"];
+      if (!p.signalRead) return ["Find out what each wick means.", "examine basket"];
+      if (!p.ember || !p.safeRoute) return ["The watch hut has a fire and a view of the span.", "north"];
+      return ["The detour is safe. Send the two-light signal.", "light the beacon"];
+    case "hut":
+      if (!p.ember) return ["Carry some heat from the fire.", "take coal"];
+      if (!p.safeRoute) return ["Check the bridge through the brass sight.", "examine span"];
+      return ["You have what you need. Return to the ridge.", "south"];
+    case "village":
+      if (p.child || p.legacyOrchard || p.orchardDecision) return ["The way to the orchard is open.", "east"];
+      if (!p.address) {
+        if (!p.letterRead) return ["Study the seal on the baker’s envelope.", "read address"];
+        if (!p.flour) return ["Find a matching impression at the bakery.", "north"];
+        return ["The stamp gives you the missing address.", "address letter to rill"];
+      }
+      if (!p.bakerPaid || readyForKit)
+        return [
+          p.bakerPaid
+            ? "Take the ribbon to the bakery for the child, or spend the address on the street."
+            : "Follow the child’s trail at the bakery, or spend the address on the street.",
+          "north",
+          "name the street",
+        ];
+      return [
+        "Look for the swallow in the churchyard, or spend the address on the street.",
+        "south",
+        "name the street",
+      ];
+    case "bakery":
+      if (!p.address && !p.flour) return ["Look for a mark the baker leaves on every loaf.", "examine stamp"];
+      if (!p.address) return ["Return to the lane to finish the address.", "south"];
+      if (!p.bakerPaid) return ["The baker can open the letter now.", "deliver bread letter"];
+      if (p.child) return ["Return to the lane for the orchard road.", "south"];
+      if (readyForKit) return ["You know the child’s name and have something she knows.", "call kit"];
+      return ["Go back to the lane to reach the churchyard.", "south"];
+    case "graves":
+      if (!p.grave && !p.boots) return ["Look under the stone bird’s wing.", "examine swallow"];
+      if (!p.ribbon) return ["Bring the child something familiar from the bird’s beak.", "take ribbon"];
+      return p.ferryNote
+        ? ["Return to the lane with the ribbon.", "north"]
+        : ["Return to the lane or collect an extra letter at the quay.", "north", "east"];
+    case "ward":
+      if (!p.nurseMail) return ["The nurse needs Fen’s instructions.", "deliver prescription"];
+      if (!p.boots) return ["Look for the boy’s writing beside the bed.", "examine slate"];
+      return ["Return to the bakery.", "west"];
+    case "quay":
+      if (!p.ferryNote) return ["Ask about the letter the river keeps returning.", "talk to boatman"];
+      if (!p.ferryMail && p.resolution === "tolls")
+        return ["Orra can answer the little boat’s signal.", "ring ferry bell"];
+      return [
+        p.ferryMail
+          ? "Leth has her letter. Return through the churchyard."
+          : "The bell was sold. Carry the letter back through the churchyard to Leth at the riverbank.",
+        "west",
+      ];
+    case "orchard":
+      if (p.keptPromise && !p.vow && !p.trustBroken)
+        return ["Tell Iven what the keeper asked of you.", "repeat the promise"];
+      if (p.songSolved && !p.loftLetter)
+        return ["Iven may recognize the signature from the loft.", "show receipt to iven"];
+      if (p.orchardDecision) return ["Take the statements to the archive.", "north"];
+      if (!p.orchardClue) return ["Some branches hide their writing.", "examine tags"];
+      if (!p.orchardWitness) return ["Ask Iven who agreed to speak.", "talk to iven"];
+      if (!p.oath)
+        return ["You can account for the turned tags without exposing their owners.", "count turned tags"];
+      return ["Choose how to share what the witnesses told you.", "read public testimony", "seal testimony"];
+    case "vestry":
+      return p.keptPromise
+        ? ["Return to Iven in the orchard.", "west"]
+        : ["Read the keeper’s request under the stone.", "examine note"];
+    case "loft":
+      if (!p.song) return ["The apprentice left the order of the bells.", "examine verse"];
+      if (!p.songSolved) return ["Start with the bell that counts without speaking.", "ring root leaf wind"];
+      return ["Return to the orchard.", "north"];
+    case "archive":
+      if (p.legacyHall) return ["The lockhouse leads back to the hearing.", "north"];
+      if (!p.seenHarl) return ["Ask the councilor about the winter.", "talk to harl"];
+      if (p.loftLetter && !p.harlMail)
+        return ["Ask Harl to account for the receipt.", "give receipt to harl"];
+      if (!p.winter) return ["Look for the original expiry date in the stacks.", "west"];
+      if (!p.summer) return ["Find the newer wording at the press.", "east"];
+      if (!p.proof && !p.compared) return ["Hold the two versions together.", "compare charters"];
+      if (!p.proof) return ["Which word moves the deadline forward every winter?", "circle next"];
+      if (!p.bargain)
+        return [
+          "Continue to the lock, accept Harl’s terms or challenge him.",
+          "north",
+          "accept safe conduct",
+          "challenge harl",
+        ];
+      return ["The lockhouse door is open.", "north"];
+    case "stacks":
+      return p.winter
+        ? ["Return to the archive.", "east"]
+        : ["Check when the famine charter expires.", "examine winter roll"];
+    case "press":
+      if (p.summer) return ["Take the loose plate back to the archive.", "west"];
+      if (!p.print) return ["Feel the paper for the impression of the type.", "examine sheet"];
+      if (!p.ink) return ["Find a tool that can bring out the impression.", "take ink"];
+      return ["Leave the lettering white against black.", "ink sheet"];
+    case "lockhouse":
+      if (p.price || p.legacyHall || p.hearingDecision) return ["Face the council.", "north"];
+      if (!p.metNeris) return ["Ask Neris about the school satchel.", "ask neris about the satchel"];
+      if (!p.openedOwn) return ["Look for the lost memory at the mirror.", "west"];
+      if (!p.confessed) return ["Let Neris read what you found.", "show letter to neris"];
+      return [
+        "Keep your name to argue your case, or give it up forever to free the other names.",
+        "keep my name",
+        "sign my name",
+        ...(p.bargain === "safe" ? ["use safe conduct"] : []),
+      ];
+    case "mirror":
+      if (!p.mirrorRead) return ["Watch the clock in the reflection.", "examine mirror"];
+      if (!p.firstName) return ["Put the name from the dial on your envelope.", "write ada"];
+      if (!p.openedOwn) return ["Read what you sent yourself.", "open my letter"];
+      return ["Return to the lockhouse.", "east"];
+    case "island":
+      if (p.counterseal) return ["Carry the returns back to the lock.", "west"];
+      if (!p.foundOrder) return ["Look for an envelope stamped on both sides.", "examine returns"];
+      if (!p.openedOwn)
+        return ["You need your own letter open. Return to the lockhouse for the mirror path.", "west"];
+      return ["Match the stamp to the gap in Ada’s letter.", "stamp my letter"];
+    case "records":
+      return p.clerkCopy
+        ? ["Take the order back to the hearing.", "south"]
+        : ["Find the clerk’s instructions.", "examine drawer"];
+    case "hall":
+      if (p.hearingDecision) return ["Walk home.", "east"];
+      if (!p.charterClue)
+        return ["Check the charter by the lamp. A charter is a written agreement.", "examine charter"];
+      if (!p.nerisWitness) return ["Ask Neris who changed the date.", "talk to neris"];
+      if (!p.roadPresented)
+        return [
+          "Which road evidence did you bring?",
+          p.roadDecision === "oral" ? "call the cart driver" : "present the milepost record",
+        ];
+      if (!p.witnessesPresented) {
+        if (p.orchardDecision === "public")
+          return ["Use the testimony the witnesses volunteered.", "offer public testimony"];
+        return [
+          disclosureWarned
+            ? "Keep the seal intact or lose Iven’s support."
+            : "Consider your promise to the private witnesses.",
+          "offer the sealed tally",
+          disclosureWarned ? "insist on disclosure" : "disclose private names",
+        ];
+      }
+      return [
+        !ownsName()
+          ? "The lock holds your name."
+          : p.trustBroken && !independentSupport()
+            ? "Iven withdrew. The ridge signal and copyist’s note together can replace her evidence."
+            : "Decide whose hands should hold the roads.",
+        ...campaignChoices
+          .filter(
+            (c) =>
+              c.room === "hall" && c.ready() && (["shared", "local"].includes(c.id) || c.group === "Decide"),
+          )
+          .map((c) => c.command),
+      ];
+    case "home":
+      return ["The kitchen door is open.", "deliver the letters"];
   }
-  const fixed = {
-    riverbank: [
-      "A witness is keeping the hatch closed.",
-      "TALK TO LETH, then NORTH. WEST leads to the chain ferry.",
-    ],
-    boathouse: [
-      "The boat needs a keeper and a stern line.",
-      "READ CHALK, TAKE ROPE and TIE STERN. With the tolls signed over, RING TWICE.",
-    ],
-    crossing: ["Follow Fen and the blank mail.", "Go NORTH."],
-    ridge: [
-      "Read the wicks before signaling.",
-      "EXAMINE BASKET, go NORTH for a coal and check the span. Return SOUTH and LIGHT THE BEACON.",
-    ],
-    hut: ["A safe crossing needs a light.", "TAKE COAL and EXAMINE SPAN, then SOUTH."],
-    graves: [
-      "Look under the bird’s wing.",
-      "EXAMINE SWALLOW and TAKE RIBBON. EAST to the quay or NORTH to the lane.",
-    ],
-    ward: ["There’s writing under the drawing.", "READ SLATE and DELIVER PRESCRIPTION. Return WEST."],
-    quay: [
-      "The boatman has something for Leth.",
-      "TALK TO BOATMAN. RING FERRY BELL if Orra kept it, or DELIVER FERRY LETTER at the riverbank.",
-    ],
-    vestry: ["Listen to the keeper’s request.", "READ NOTE. Go WEST and REPEAT THE PROMISE."],
-    loft: [
-      "The verse tells you the order.",
-      "READ VERSE, RING ROOT LEAF WIND, go NORTH and SHOW RECEIPT TO IVEN.",
-    ],
-    stacks: ["Check the old terms.", "READ WINTER ROLL. Return EAST."],
-    press: ["Find what the press left behind.", "EXAMINE SHEET, TAKE INK, INK SHEET. Return WEST."],
-    mirror: ["Recover the name beneath the water.", "EXAMINE MIRROR, WRITE ADA, OPEN MY LETTER, then EAST."],
-    island: [
-      "Two copies can become many.",
-      "EXAMINE RETURNS and STAMP MY LETTER after opening it. Return WEST.",
-    ],
-    records: ["Find the clerk’s instructions.", "EXAMINE DRAWER and return SOUTH."],
-  };
-  if (fixed[room]) return fixed[room];
-  if (room === "washout")
-    return p.roadDecision
-      ? ["Follow the road into the missing village.", "Go EAST."]
-      : [
-          "Weigh medicine against a written record. The ridge can buy time.",
-          "EXAMINE MILEPOST, TALK TO FEN. Signal in the WEST before you RECORD THE MILEPOSTS or OPEN THE ROAD.",
-        ];
-  if (room === "village" || room === "bakery") {
-    if (p.child || p.legacyOrchard)
-      return ["Follow the orchard road.", (room === "bakery" ? "SOUTH then " : "") + "EAST from the lane."];
-    if (!p.address)
-      return [
-        "Match the seal to a baker’s mark.",
-        "READ ADDRESS in the village. Go NORTH, EXAMINE STAMP, SOUTH, ADDRESS LETTER TO RILL.",
-      ];
-    return [
-      "Spend the recovered address on the street or find the child.",
-      "NAME THE STREET in the village, or DELIVER BREAD LETTER at the bakery, EXAMINE SWALLOW and TAKE RIBBON in the churchyard, then CALL KIT in the bakery.",
-    ];
-  }
-  if (room === "orchard")
-    return p.orchardDecision
-      ? ["Take the statements to the archive.", "NORTH."]
-      : [
-          "Which witnesses agreed to be named?",
-          "EXAMINE TAGS, TALK TO IVEN, COUNT TURNED TAGS. Then READ PUBLIC TESTIMONY or SEAL TESTIMONY.",
-        ];
-  if (room === "archive")
-    return p.legacyHall || (p.proof && p.seenHarl)
-      ? [
-          "Choose whether to deal with Harl or continue to the lock.",
-          "ACCEPT SAFE CONDUCT or CHALLENGE HARL, or simply go NORTH.",
-        ]
-      : [
-          "Two editions of the same law disagree.",
-          "TALK TO HARL. Compare the WEST roll with the EAST sheet, then COMPARE CHARTERS and CIRCLE NEXT.",
-        ];
-  if (room === "lockhouse")
-    return p.price || p.legacyHall
-      ? ["Face the council.", "Go NORTH."]
-      : p.confessed
-        ? [
-            "Decide whose name will stand at the lock.",
-            "SIGN MY NAME or KEEP MY NAME" + (p.bargain === "safe" ? " or USE SAFE CONDUCT." : "."),
-          ]
-        : [
-            "The satchel belongs to you. The memory is older.",
-            "TALK TO NERIS. Read your letter at the mirror to the WEST, then SHOW LETTER TO NERIS.",
-          ];
-  return [
-    bellwickLead(),
-    p.resolution
-      ? bridgeOpen()
-        ? "EAST to the bridge."
-        : "WAIT UNTIL DAWN or take the ferry SOUTH then WEST."
-      : p.spokeUp
-        ? "SELL THE BELL or SIGN OVER THE TOLLS."
-        : hasEvidence()
-          ? "NAME ORRA."
-          : "EXAMINE LEDGER and TALK TO FEN. Go SOUTH, TALK TO LETH, then NORTH.",
-  ];
 }
 const recapLead = () => leads()[0];
+// At a fork, explain the consequences without making the choice for the player.
+const choiceNotes = {
+  "sell the bell": "Pay everyone now. The bridge opens, but the ferry loses its bell.",
+  "sign over the tolls": "Repay the village over time. Orra keeps the bell for the night ferry.",
+  "wait until dawn": "Wait for the bridge to open instead of taking the ferry.",
+  "open the road": "Let the cart through and use the driver’s story as evidence.",
+  "record the mileposts": "Save the dates as proof. The medicine will be late unless both lights are on.",
+  "name the street": "Bring the families home. You’ll spend the address you could use to call the child.",
+  "call kit": "Use the address to bring the child back to her mother.",
+  "read public testimony": "Read only the names people agreed to share.",
+  "seal testimony": "Keep the names secret and bring a count.",
+  "accept safe conduct": "Promise Harl the plate. You can change your mind at the lock.",
+  "challenge harl": "Question Harl and give up his offer of protection.",
+  "keep my name": "Keep your name and take the case to the council.",
+  "sign my name": "Give up your name forever. This closes the island and decides your ending.",
+  "use safe conduct": "Keep your pass under Harl’s protection.",
+  "offer the sealed tally": "Keep your promise to Iven.",
+  "disclose private names": "Ask about opening the seal. You can still back out.",
+  "insist on disclosure": "Break your promise. Iven will leave the hearing.",
+  "offer my pass": "Give up free travel so everyone shares the cost.",
+  "request local settlements": "Let each village make its own case.",
+  "take the orchard key": "Become the next keeper of the names.",
+  "return the plate": "Let Harl keep renewing the law.",
+  "deliver the returns": "Give every household a copy of the truth.",
+  "release the names": "Free the missing names, as you promised at the lock.",
+};
+function choiceNote(command) {
+  if (player.loc === "washout" && command === "west")
+    return "Light the signal first. You can still choose either plan afterward.";
+  if (player.loc === "village" && ["north", "south"].includes(command) && player.address && !player.child)
+    return "Keep looking for the missing child.";
+  if (player.loc === "archive" && command === "north" && !player.bargain)
+    return "Carry on without making a deal.";
+  if (command === "record the mileposts" && player.ridgeSignal)
+    return "Save the dates. The lights have shown the driver a safe way around.";
+  return choiceNotes[command];
+}
 let previousLead = "";
-function showHint() {
-  const [lead, solution] = leads();
-  msg(previousLead === lead ? solution : lead + " Type HINT again for specific commands.");
-  previousLead = lead;
+function clearHintMarks() {
+  for (const b of document.querySelectorAll(".hinted")) b.classList.remove("hinted");
+}
+function showHint(specific = false) {
+  const [lead, ...commands] = leads();
+  const key = [player.loc, lead, ...commands].join("|");
+  clearHintMarks();
+  if (!specific && previousLead !== key) {
+    previousLead = key;
+    msg(lead + " Use Hint again for the next step.");
+    return;
+  }
+  previousLead = key;
+  const guided = prefs.mode === "guided";
+  const buttons = [...commandButtons].filter((b) => !b.hidden && !b.disabled);
+  if (commands.length > 1 && !player.completed)
+    msg(
+      commands.some((c) => choiceNote(c))
+        ? "Choose one. You can save a copy in Saves before you decide."
+        : "Choose one.",
+    );
+  for (const command of commands) {
+    let button = buttons.find((b) => b.dataset.command === command);
+    if (command === "endings") button = document.querySelector("#results [data-page=Journey]");
+    if (command === "saves") button = document.querySelector("#tools [data-page=Saves]");
+    if (command === "retry") button = retry;
+    const note = choiceNote(command);
+    const label =
+      guided && button
+        ? "Select “" + button.textContent + "”"
+        : "Type " + command.toUpperCase() + " and press Enter";
+    if (guided && button) button.classList.add("hinted");
+    msg(label + "." + (note ? " " + note : ""));
+  }
 }

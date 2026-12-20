@@ -46,7 +46,13 @@ const game = "games/the-names-we-own/";
       }
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate(() => window.scrollTo(0, 0));
+    await click("Hint");
+    await click("Hint");
+    assert.equal(await p.locator("#commands .hinted").innerText(), "Examine ledger");
     await click("Examine ledger");
+    await click("Journal");
+    await click("Show next step");
+    assert.equal(await p.locator("#commands .hinted").innerText(), "Talk to Fen");
     await click("Examine gate");
     await click("Climb the barred gate");
     await click("Force the crossing");

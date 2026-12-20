@@ -106,28 +106,3 @@ storyCommand("ChallengeFen", /^(?:accuse fen|challenge (?:fen|the tally))$/, () 
   player.questionedFen=true;
   return failedmsg("Fen lays the sticks beside the ledger. “I counted what they paid. Who changed the name on the bill?”");
 });
-
-function bellwickLead() {
-  if (player.completed) return "Your last letter was delivered. You can revisit the valley or start a new game.";
-  if (player.hearingDecision) return "The hearing is settled. Follow the road home and deliver the last letters.";
-  if (player.loc === "hall" || player.loc === "records") {
-    if (!hearingOpen()) return "The council is waiting. Examine the charter and speak to Neris.";
-    if (!player.roadPresented) return "The council is waiting for your evidence about the old road.";
-    if (!player.witnessesPresented) return "The council has heard the road claim. Present Iven’s testimony as agreed.";
-    if (player.trustBroken && !independentSupport()) return "Iven withdrew. You can pursue local settlements, or seek the ridge signal and copyist’s note.";
-    return "The council has heard your case. Decide what kind of repair to ask for.";
-  }
-  if (player.orchardDecision) return "Iven’s testimony is ready. Bring it to the hearing.";
-  if (player.loc === "orchard" || player.loc === "vestry") return "Find out what the orchard witnesses gave Iven permission to share.";
-  if (player.roadDecision) return "You have evidence from the old road. Find Iven at the orchard.";
-  if (player.loc === "washout" || player.loc === "ridge") {
-    if (!player.roadClue || !player.roadWitness) return "The road is washed out. Compare the milepost with what Fen knows about the medicine cart.";
-    return "You know what the washout threatens. Decide whether to clear the road now or preserve the milepost record.";
-  }
-  if (player.resolution) return bridgeOpen() ? "Bellwick’s name is back. Take Neris’s letters north with Fen." : "Bellwick’s name is back. Wait at the tollhouse for the dawn inspection.";
-  if (player.spokeUp) return "Orra admitted what he did. Decide how Bellwick should be repaid.";
-  if (hasEvidence()) return "You have three Bellwick clues. Compare the ledger, tally sticks and Leth’s account.";
-  if (player.heardWitness) return "Leth saw the ledger changed. Compare her account with the tollhouse records.";
-  if (player.sawLedger || player.heardSurveyor) return "You have part of the tollhouse account. Talk to Leth at the riverbank, south of the tollhouse.";
-  return "Find out why Bellwick vanished from the sign and the crossing is barred.";
-}

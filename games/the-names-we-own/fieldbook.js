@@ -11,6 +11,7 @@ try {
   for (const key of Object.keys(prefs)) if (typeof old[key] === typeof prefs[key]) prefs[key] = old[key];
 } catch {}
 function prefSync() {
+  clearHintMarks();
   document.body.dataset.mode = prefs.mode;
   document.body.dataset.font = prefs.font;
   document.body.dataset.size = prefs.size;
@@ -25,6 +26,20 @@ function normalizeCourier(raw) {
     .toLowerCase()
     .replace(/\s+/g, " ")
     .replace(/[.?!]$/, "");
+  if (
+    raw.trim() === "?" ||
+    [
+      "hints",
+      "clue",
+      "stuck",
+      "i am stuck",
+      "i'm stuck",
+      "what next",
+      "what do i do",
+      "what do i do next",
+    ].includes(line)
+  )
+    return "hint";
   if (/^(save|load|delete|undo|restart|new game)\b/.test(line)) return raw;
   if (campaignChoices.some((c) => c.room === player.loc && c.command === line)) return line;
   const clean = line
@@ -87,6 +102,13 @@ function revealText(before) {
   // Anchor on the first unread line even when a passage is taller than the pane.
   output.scrollTop += first.getBoundingClientRect().top - output.getBoundingClientRect().top - 8;
   updateLatest();
+  // On a phone the matching action can be below the art and the transcript.
+  // Keep the hint and its controls together when revealing the exact step.
+  const target = commandBar.querySelector(".hinted");
+  if (target && target.getBoundingClientRect().bottom > innerHeight) {
+    document.querySelector(".reading").scrollIntoView({ block: "start" });
+    return;
+  }
   const box = output.getBoundingClientRect();
   if (box.top < 0 || box.top > innerHeight * 0.62) output.scrollIntoView({ block: "start" });
 }
@@ -115,9 +137,11 @@ function openBook(page) {
   if (page === "Journal") {
     el("h3", chapterTitles[player.loc].join(" · "));
     el("p", recapLead());
-    bookButton("Ask for a hint", () => {
+    bookButton("Show next step", () => {
       closeBook();
-      submit("hint");
+      const before = output.childElementCount;
+      showHint(true);
+      revealText(before);
     });
     el("h3", "Decisions");
     listNotes([
@@ -219,9 +243,12 @@ function openBook(page) {
         "You are a courier with three letters and a road that has forgotten where it goes. Choose how you’d like to play. You can switch in Options at any time.",
       );
       bookButton("Guided adventure", () => selectMode("guided"));
-      el("p", "Choose actions, follow leads or type freely.");
+      el(
+        "p",
+        "New to text adventures? Pick a button to act. Use Hint once for a clue and twice to highlight your next move. You can ask as often as you like.",
+      );
       bookButton("Classic adventure", () => selectMode("classic"));
-      el("p", "Type your own commands. LOOK, HINT and the field book are always available.");
+      el("p", "Type commands like LOOK or SOUTH. Type HINT twice to see exactly what to enter next.");
     } else {
       for (const [k, label, choices] of [
         ["mode", "Adventure", { guided: "Guided", classic: "Classic" }],
@@ -418,11 +445,15 @@ function initFieldbook() {
   for (const b of commandButtons) {
     const cmd = b.dataset.command,
       choice = campaignChoices.find((c) => c.command === cmd);
+    if (cmd === "hint") {
+      document.querySelector(".reading").append(b);
+      continue;
+    }
     const group =
       choice?.group ||
       (/^(north|east|south|west)$/.test(cmd)
         ? "Travel"
-        : /^(look|inventory|help|hint)$/.test(cmd)
+        : /^(look|inventory|help)$/.test(cmd)
           ? "Tools"
           : cmd.startsWith("talk")
             ? "Talk"

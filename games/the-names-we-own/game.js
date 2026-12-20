@@ -162,6 +162,8 @@ for (const room of Object.keys(chapterTitles)) {
 }
 
 settings.afterLoad = () => {
+  clearHintMarks();
+  previousLead = "";
   crossingWarned = false;
   disclosureWarned = false;
   closeEncounter();
@@ -189,6 +191,7 @@ io.msgInputText = function(command) {
 
 function submit(raw) {
   const command = raw.trim();
+  clearHintMarks();
   const before = output.childElementCount;
   const finished = player.completed;
   wakeAudio();
@@ -218,8 +221,9 @@ function submit(raw) {
     if(!parser.override&&["map","mailbag","evidence","options","saves","endings"].includes(line)){
       openBook(line==="endings"?"Journey":line[0].toUpperCase()+line.slice(1))
     }else runCmd(line);
-    if (parserFailed) metamsg("Try an available command below, or type LOOK to see what’s nearby and HINT for a lead.");
+    if (parserFailed) metamsg("Try LOOK to see what’s nearby. Use HINT once for a clue or twice for the next step.");
     if (location !== player.loc) {
+      previousLead = "";
       crossingWarned = false;
       disclosureWarned = false;
     }
