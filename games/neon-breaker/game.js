@@ -1372,6 +1372,8 @@
   function fitGame() {
     if (!scene) return;
     releaseSteering();
+    // Browser chrome can resize the container without a window resize event.
+    scene.scale.getParentBounds();
     scene.scale.refresh();
     positionTools();
   }

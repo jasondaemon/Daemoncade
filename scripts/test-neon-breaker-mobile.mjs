@@ -59,6 +59,20 @@ try {
   await p.tap("#start");
   await state(p, "playing");
   await p.waitForSelector("#steer");
+  // A toolbar-only transition changes the visual viewport, not window.innerHeight.
+  await p.evaluate(() => {
+    Object.defineProperty(visualViewport, "height", { value: 635, configurable: true });
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await p.waitForFunction(
+    () => Math.abs(document.querySelector("canvas").getBoundingClientRect().width - (635 * 9) / 16) < 1,
+  );
+  await p.evaluate(() => {
+    delete visualViewport.height;
+    visualViewport.dispatchEvent(new Event("resize"));
+  });
+  await p.waitForFunction(() => document.querySelector("canvas").getBoundingClientRect().width > 389);
+  await p.waitForSelector("#steer");
   const c = await p.context().newCDPSession(p);
   const touch = (type, ...touchPoints) => c.send("Input.dispatchTouchEvent", { type, touchPoints });
   const one = { x: 65, y: 815, id: 1 },
