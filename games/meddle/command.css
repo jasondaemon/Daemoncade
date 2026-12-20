@@ -22,7 +22,7 @@ body .game-shell{height:100dvh;width:100%;min-height:0;padding:env(safe-area-ins
 .sidebar .chronicle{order:-1}
 #overview{width:100%;height:auto;max-height:108px}
 .sidebar #rival-intent,#advice,#status,#tool-hint{font:12px/1.32 system-ui;letter-spacing:.01em;margin:5px 0;color:#dad7c9}
-#rival-intent{color:#ffaaa0!important}
+#rival-intent{color:var(--duel-ink,#ffaaa0)!important}
 #advice{color:#8ce1cf;order:3}
 .sidebar button,.top-actions button{border-radius:5px}
 .sidebar .speed-row{display:flex;margin:0;gap:4px;align-items:center}
@@ -144,3 +144,6 @@ body .game-shell{height:100dvh;width:100%;min-height:0;padding:env(safe-area-ins
 @media(max-width:1020px),(max-height:550px){
  #resume-battle:not([hidden]){top:53%;font-size:14px;gap:10px;padding-left:12px}
 }
+.game-shell[data-opponent="rival2"]{--red:#f5b740;--duel-ink:#ffc85a}
+.game-shell[data-opponent="rival3"]{--red:#c79aff;--duel-ink:#d4a8ff}
+.game-shell .faction.rival #rival-label{color:var(--duel-ink,#ffaaa0)}

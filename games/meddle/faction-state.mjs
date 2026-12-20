@@ -36,3 +36,27 @@ export function advanceReckoning(clock, seconds) {
   clock.fraction = losses-whole;
   return whole;
 }
+
+// Each new duel draws independently of the map generator. Old saves always
+// used Veyra. Multiplayer rosters retain their established order.
+export const RIVAL_PLANS = Object.freeze({
+  rival:  {style:"Raider",  summary:"Sends raiders and champions early.", raid:.12, champion:90, bog:.22, quake:.8},
+  rival2: {style:"Builder", summary:"Expands before committing to raids.", raid:-.12, champion:158, bog:.18, quake:.65},
+  rival3: {style:"Trickster", summary:"Disrupts settlements with bogs and quakes.", raid:0, champion:139, bog:.48, quake:1.6}
+});
+const rivals=Object.keys(RIVAL_PLANS);
+
+export function drawDuelOpponent(random=Math.random){
+  return rivals[Math.floor(random()*rivals.length)];
+}
+
+export function rosterIds(count,duelOpponent="rival"){
+  return count===1?["player",duelOpponent]:["player",...rivals.slice(0,count)];
+}
+
+export function savedRoster(snapshot){
+  const count=snapshot.rivals??1;
+  if(![1,2,3].includes(count))return null;
+  if(snapshot.duelOpponent!==undefined&&(count!==1||!rivals.includes(snapshot.duelOpponent)))return null;
+  return rosterIds(count,snapshot.duelOpponent);
+}
