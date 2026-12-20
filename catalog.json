@@ -302,53 +302,65 @@
     {
       "title": "Checkers",
       "slug": "checkers",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "release_stage": "stable",
       "order": 14,
       "category": "Board",
       "source": "OIAB",
-      "players": "Solo or local two-player",
+      "players": "Solo, local or online for two",
       "controls": "Mouse or touch",
-      "summary": "Play classic checkers against the computer or share the board with someone beside you.",
+      "summary": "Play American checkers with forced jumps and kings against the computer or a friend locally or online.",
       "accent": "gold",
       "mark": "●",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Connect Four",
       "slug": "connect-four",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "release_stage": "stable",
       "order": 13,
       "category": "Board",
       "source": "OIAB",
-      "players": "Solo or local two-player",
+      "players": "Solo, local or online for two",
       "controls": "Mouse or touch",
-      "summary": "Build a line of four against the computer or someone sharing your screen.",
+      "summary": "Connect four discs against the computer, share a screen or invite a friend online.",
       "accent": "gold",
       "mark": "●",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Tic-Tac-Toe",
       "slug": "tic-tac-toe",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "release_stage": "stable",
       "order": 12,
       "category": "Board",
       "source": "OIAB",
-      "players": "Solo or local two-player",
+      "players": "Solo, local or online for two",
       "controls": "Mouse or touch",
-      "summary": "Settle a quick round against three levels of computer play or a local opponent.",
+      "summary": "Play quick rounds as X or O against the computer, a friend nearby or an online rival.",
       "accent": "cyan",
       "mark": "×",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Dots and Boxes",

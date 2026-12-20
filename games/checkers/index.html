@@ -1,1 +1,57 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07130e"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; frame-ancestors 'self'"><title>Checkers</title><link rel="stylesheet" href="../shared/board-games.css?v=1.0.0"><link rel="stylesheet" href="game.css?v=1.0.0"></head><body><main class="shell"><header class="topbar"><div class="title"><h1>Checkers</h1><p>Classic American checkers with mandatory jumps and multi-captures.</p></div><div class="controls"><select id="mode"><option value="cpu">Play computer</option><option value="local">Two players</option></select><select id="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select><button id="new" class="primary">New game</button></div></header><section class="game-layout"><div class="panel"><div id="board" class="board" aria-label="Checkers board"></div></div><aside class="panel status"><div class="status-card"><span>Turn</span><strong id="turn">Red</strong></div><div class="status-card"><span>Pieces</span><strong id="counts">12 · 12</strong></div><div id="message" class="message">Red moves first. Choose a checker.</div><div id="stats" class="stats"></div></aside></section></main><script src="../shared/scores.js?v=1.0.0"></script><script src="game.js?v=1.0.0"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#07130e" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' wss://arcade.jasondaemon.net/ws/ wss://dev.jasondaemon.net/ws/; object-src 'none'; base-uri 'none'"
+    />
+    <title>Checkers</title>
+    <link rel="stylesheet" href="../shared/board-games.css?v=1.0.0" />
+    <link rel="stylesheet" href="game.css?v=1.0.0" />
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
+    <link rel="stylesheet" href="../shared/duel.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div class="title">
+          <h1>Checkers</h1>
+          <p>Classic American checkers with mandatory jumps and multi-captures.</p>
+        </div>
+        <div class="controls">
+          <select id="mode" aria-label="Game mode">
+            <option value="cpu">Play computer</option>
+            <option value="local">Two on this device</option></select
+          ><select id="difficulty" aria-label="Difficulty">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option></select
+          ><button id="resign" hidden>Resign</button><button id="new" class="primary">New game</button>
+        </div>
+      </header>
+      <strong id="identity"></strong>
+      <section class="game-layout">
+        <div class="panel"><div id="board" class="board" aria-label="Checkers board"></div></div>
+        <aside class="panel status">
+          <div class="status-card"><span>Turn</span><strong id="turn">Red</strong></div>
+          <div class="status-card"><span>Pieces</span><strong id="counts">12 · 12</strong></div>
+          <div role="status" id="message" class="message">Red moves first. Choose a checker.</div>
+          <div id="stats" class="stats"></div>
+        </aside>
+      </section>
+    </main>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>Checkers · PRIVATE ROOM</small>
+      <h2 id="room-title">Private match</h2>
+      <p id="room-rules">Two players. First move alternates on rematch. Keep this tab open.</p>
+      <div id="room-body"></div>
+      <p id="room-note" role="status"></p>
+      <button id="room-exit">Return to arcade</button>
+    </dialog>
+    <script src="../shared/scores.js?v=1.0.0"></script>
+    <script src="game.js?v=1.1.0"></script>
+  </body>
+</html>

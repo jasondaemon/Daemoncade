@@ -276,7 +276,7 @@ export function openLobby(action,game){
   }
   for(let i=0;i<8;i++){
     const input=document.createElement("input");inputs.push(input);fields.append(input);
-    input.maxLength=1;input.required=true;input.value=readName();input.autocomplete="off";input.spellcheck=false;
+    input.maxLength=1;input.required=true;input.autocomplete="off";input.spellcheck=false;
     input.setAttribute("aria-label","Character "+(i+1));input.onfocus=()=>input.select();
     input.onpaste=e=>{e.preventDefault();const s=e.clipboardData.getData("text").trim();fill(s,s.length>=8?0:i)};
     input.oninput=()=>{const s=input.value;input.value="";fill(s,i)};

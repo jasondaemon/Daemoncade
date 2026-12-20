@@ -1,17 +1,21 @@
 {
   "title": "Checkers",
   "slug": "checkers",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "release_stage": "stable",
   "order": 14,
   "category": "Board",
   "source": "OIAB",
-  "players": "Solo or local two-player",
+  "players": "Solo, local or online for two",
   "controls": "Mouse or touch",
-  "summary": "Play classic checkers against the computer or share the board with someone beside you.",
+  "summary": "Play American checkers with forced jumps and kings against the computer or a friend locally or online.",
   "accent": "gold",
   "mark": "●",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }

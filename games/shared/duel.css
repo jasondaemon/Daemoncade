@@ -1,0 +1,69 @@
+#identity:empty,
+[hidden] {
+  display: none !important;
+}
+.online .title p,
+.online .board.watch .selectable::after,
+.online .board.watch .target::after {
+  display: none;
+}
+.online .board.watch .selected {
+  box-shadow: none;
+}
+.online #identity {
+  color: var(--accent);
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.online .message.mine {
+  color: var(--good);
+  font-weight: 700;
+}
+.online .message {
+  min-height: 0;
+}
+.online .board.watch button {
+  cursor: default;
+}
+.online .topbar {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: 8px;
+}
+.online h1 {
+  font-size: clamp(21px, 4vw, 34px);
+}
+.online .controls button {
+  padding: 0 12px;
+}
+#room-body > div {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .online .shell,
+  .online .game-layout,
+  .online .status {
+    gap: 8px;
+  }
+  .online .topbar {
+    padding: 8px 10px;
+  }
+  .online .status-card {
+    padding: 8px 12px;
+  }
+  .online .status-card strong {
+    font-size: 16px;
+  }
+  .online #identity {
+    font-size: 14px;
+  }
+  .online .message {
+    grid-row: 1;
+    text-align: center;
+  }
+  .online .stats {
+    padding: 6px 0 0;
+    text-align: center;
+  }
+}
