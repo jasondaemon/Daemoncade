@@ -157,8 +157,10 @@ function select(slug, { focus = false, quiet = false, scroll = true } = {}) {
   const game = visible.find((g) => g.slug === slug);
   if (!game) return;
   const changed = state.selected !== slug || stage.dataset.game !== slug;
-  state = { ...state, selected: slug };
-  save();
+  if (state.selected !== slug) {
+    state = { ...state, selected: slug };
+    save();
+  }
   if (changed) {
     const art = ART[slug] || {};
     stage.dataset.game = slug;
