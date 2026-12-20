@@ -552,3 +552,44 @@ dialog p {
     display: none;
   }
 }
+#scoreboard .my-team::before {
+  content: "YOU";
+  display: inline-block;
+  padding: 3px 5px;
+  font-size: 10px;
+  border-radius: 6px;
+  color: white;
+  background: var(--ink);
+}
+@media (max-width: 370px) {
+  #scoreboard > div {
+    padding: 5px 6px;
+  }
+  #scoreboard .my-team::before {
+    padding: 2px;
+    font-size: 9px;
+  }
+}
+#room-dialog #room-body > div {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+#room-dialog #room-body > div span {
+  margin-left: auto;
+}
+#room-dialog #room-body > div button {
+  padding-inline: 10px;
+}
+#room-dialog #room-body > div b {
+  flex-shrink: 1;
+}
+@media (max-width: 380px) {
+  #room-body > div {
+    font-size: 13px;
+    gap: 5px;
+  }
+  #room-dialog #room-body > div button {
+    padding-inline: 7px;
+    font-size: 13px;
+  }
+}
