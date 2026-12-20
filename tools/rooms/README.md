@@ -226,3 +226,68 @@ Run `node tools/rooms/retro.cjs --pair` for Snake Battle and Orbit Run, includin
 The optional `--local` flag targets a separate Colyseus test relay on loopback
 port 18152 allowing origin http://127.0.0.1:18152 and the selected games on protocol
 1.1.0. Playwright serves the game files from port 18151 in that test only.
+
+## Circuit Rush
+
+The dev relay entry is `"circuit-rush":{"versions":["1.0.0"],"maxPlayers":4}`.
+Keep that entry when regenerating the dev allowlist. Production needs the same
+entry before the public card can open rooms. No new service is required.
+
+The host simulates all four cars. Empty seats use CPU drivers. Guests send
+steering and pedals, and render the host's snapshots with local steering
+prediction. Any driver can pause. The pausing driver or host can resume.
+After a disconnect, wait for rejoin or the relay's 60-second grace period.
+The host can then resume. If a guest leaves, a CPU takes that car.
+
+Quick Race uses three laps. Custom Race lets the host set laps, pace and
+hazards. Grand Prix visits all six tracks in order. Finishers earn 10, 6, 3
+and 1 points, with one bonus point for the fastest lap among finishers.
+The first human finish starts a 20-second grace period. Drivers who miss
+the finish get zero points. Total time breaks points ties. Between races,
+save wrenches or spend two on one upgrade before readying up.
+Choose Rematch lobby on the last results screen to vote for a new event.
+
+Run `node tools/rooms/circuit-rush.cjs 4` on the LAN to create one dev room,
+drive, reload the host, simulate finishes through the Grand Prix and check
+rematch. Use 2 or 3 to include CPU opponents. Run
+`node scripts/test-circuit-rush.mjs` for the offline mode and touch suite
+with the repository served on localhost port 4174 or CIRCUIT_URL pointing
+to the game directory.
+
+## Sinkhole City 1.4 beta
+
+The dev allowlist includes `"sinkhole-city":{"versions":["1.0.0"],"maxPlayers":4}`.
+Preserve this entry on relay configuration updates. Include it in production
+before promoting the game. The relay protocol version is independent of the
+game version. No additional services or accounts are required.
+
+From the arcade card, start a room or join via a private link or code.
+After the initial ready check, the host chooses Metro or Basecamp, rules,
+duration, difficulty and optional CPU seats. Guests confirm the settings
+before play. Hosts can shuffle teams or select two opposite players to swap
+them. An explicit guest departure hands the hole to a CPU. A disconnected
+seat has the standard one-minute recovery window. The host or pausing player
+can resume. Rematches return to event selection in the same room.
+
+* City Showdown ranks individual points. Chains multiply points up to 1.8×.
+* Team Takedown is always two versus two. Landmarks give both partners 500.
+* Predator is optional in both competitive modes. A 40% size advantage lets
+  you take 12% of an opponent's score. They return after 1.6 seconds with
+  reduced size and five seconds of protection.
+* Total Collapse shares growth. Clear all ordinary objects before time runs
+  out. Three-minute games with at least three holes have a second wave.
+  Gold meteors and the emergency convoy are optional.
+* New arena on the title screen runs local practice. The daily UTC challenge
+  uses a common district seed, three CPU rivals and 90 seconds. The collection
+  tracks match records and earned rims on this browser. Arena stats and daily
+  results are separate from expedition backups and never replace the solo run.
+
+The host owns physics, contest order, scoring, time and event changes. Peers
+send steering inputs. Clients regenerate the layout from the seed, then apply
+independent snapshots of removals, active transforms and players. These are
+casual private matches. Scores depend on the host and are not trusted rankings.
+
+Run `node tools/rooms/sinkhole-city.cjs 4` against dev with 2, 3 or 4 players.
+It uses real clients, reloads both roles and advances the timer near the end
+of each mode. Run `node scripts/test-sinkhole-showdown.mjs` locally against
+port 4174 or set SINKHOLE_BASE_URL to the arcade root without a trailing slash.

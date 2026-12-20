@@ -1364,3 +1364,33 @@ dialog::backdrop {
 .active-heading { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .active-game { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 8px; text-decoration: none; border-radius: 5px; background: #2c3421; }
 .active-time { font-size: 11px; color: var(--muted); white-space: nowrap; }
+
+#expand-game { flex: 0 0 44px; min-height: 44px; }
+#expand-game svg { fill: none; stroke: currentColor; stroke-width: 2; }
+#phone-tip, #game-host > div {
+  display: flex; gap: 8px; align-items: center; justify-content: space-between;
+  padding: 4px 10px; background: #191e18; color: #edeede; font-size: 14px;
+}
+#phone-tip a, #phone-tip button, #game-host button { color: var(--accent); }
+#phone-tip button, #game-host button { min-width: 44px; min-height: 44px; }
+#phone-tip button { font-size: 22px; }
+#game-view {
+  width: 100%; max-width: none; height: 100dvh; max-height: none;
+  margin: 0; padding: 0; border: 0; background: #080b12;
+}
+body:has(#game-view[open]) { overflow: hidden; }
+#game-host {
+  display: flex; flex-direction: column; height: 100%; background: #080b12;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#game-host:is(:fullscreen, :-webkit-full-screen) > div { display: none; }
+#game-host strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#game-host iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+@media (max-width: 500px) {
+  .stage-actions.has-rooms { gap: 4px; }
+  .has-rooms .room-link, .has-rooms .play-button { padding-inline: 2px; font-size: clamp(9px, 2.8vw, 12px); }
+}
+#phone-tip button, #game-host button {
+  background: #242a1a; border: 1px solid #4a503a; border-radius: 7px; padding: 0 12px;
+}
+#phone-tip { border-radius: 10px; margin-top: 12px; line-height: 1.5; }

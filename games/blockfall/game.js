@@ -406,6 +406,7 @@
     state.pauseStarted = 0;
     spawn();
     startGameplayMusic();
+    message("");
     document.body.classList.add("playing");
     $("lobby").hidden = true;
     $("gamePanel").hidden = false;
@@ -657,7 +658,7 @@
     state.scoreRecorded = true;
     window.GameScores?.record({ game: "blockfall", mode: state.mode, difficulty: state.mode, metric: "score", value: state.score, meta: { lines: state.lines, level: state.level, maxCombo: state.maxCombo, survival: elapsedSeconds() } });
     updateLobbyRecords();
-    message("Score saved on this device.");
+    $("overlayText").textContent += " Saved on this device.";
   }
 
   function updateStatus(extra = "") {
@@ -1149,6 +1150,7 @@
       ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => button.addEventListener(type, () => { stopRepeat();window.setTimeout(() => { delete button.dataset.touchHandled; }, 350); }));
     });
     document.addEventListener("keydown", (event) => {
+      if ($("rotateNotice").open) return;
       const key = event.key.toLowerCase();
       if (event.target.closest?.("button, select, input") && key !== "escape") return;
       if (["arrowleft", "arrowright", "arrowdown", "arrowup", " ", "x", "z", "c", "shift", "p", "escape"].includes(key)) event.preventDefault();
@@ -1166,7 +1168,67 @@
       activeEffects.forEach(audio=>audio.pause());activeEffects.clear();
       if(state.running&&!state.paused&&!state.over)pauseGame(true);
     };
+    const screenMode = $("screenMode");
+    if (window.top === window) {
+      document.body.classList.add("direct-browser");
+      const viewport = window.visualViewport;
+      if (viewport) {
+        // Some browser toolbars cover part of 100dvh. Never resize the game on pinch zoom.
+        const fit = () => {
+          if (viewport.scale === 1 && viewport.height > 0)
+            document.body.style.setProperty("--browser-height", viewport.height + "px");
+        };
+        viewport.addEventListener("resize", fit);
+        fit();
+      }
+    }
+    const root = document.documentElement;
+    const requestScreen = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (window.top === window && !navigator.standalone && !matchMedia("(display-mode: standalone)").matches &&
+        requestScreen && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+      screenMode.hidden = false;
+      const sync = () => {
+        const active = document.fullscreenElement || document.webkitFullscreenElement;
+        screenMode.setAttribute("aria-label", active ? "Exit fullscreen" : "Enter fullscreen");
+        screenMode.textContent = active ? "↙" : "⛶";
+      };
+      screenMode.onclick = async () => {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement)
+            await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+          else await requestScreen.call(root);
+        } catch { screenMode.hidden = true; }
+      };
+      for (const event of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(event, sync);
+    }
+
+    if (window.top === window && /iPhone/.test(navigator.userAgent) && screenMode.hidden &&
+        !navigator.standalone && !matchMedia("(display-mode: standalone)").matches) {
+      try { $("installTip").hidden = !!localStorage.getItem("daemoncade.hideInstallTip"); } catch {}
+      $("installTip").querySelector("button").onclick = () => {
+        $("installTip").hidden = true;
+        try { localStorage.setItem("daemoncade.hideInstallTip", "1"); } catch {}
+      };
+    }
+
+    const notice = $("rotateNotice");
+    const sideways = matchMedia("(pointer: coarse) and (orientation: landscape)");
+    notice.oncancel = event => event.preventDefault();
+    const orientation = () => {
+      if (sideways.matches) {
+        suspendApp();
+        if (!notice.open) notice.showModal();
+      } else if (notice.open) notice.close();
+    };
+    sideways.addEventListener("change", orientation);
+    orientation();
     window.addEventListener("resize", () => {cancelInput();resizeCanvases();});
+    // Browser bars can resize the board without a window resize event.
+    new ResizeObserver(() => {
+      if ($("gamePanel").hidden) return;
+      cancelInput();
+      resizeCanvases();
+    }).observe(boardCanvas);
     window.addEventListener('blur',suspendApp);
     window.addEventListener('pagehide',suspendApp);
     window.addEventListener('message',event=>{if(window.parent!==window&&event.source===window.parent&&event.origin===location.origin&&event.data?.type==='daemoncade:suspend')suspendApp();});

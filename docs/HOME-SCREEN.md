@@ -32,3 +32,17 @@ a separate-storage warning; automatic save migration is not claimed.
 The website owns its Games dialog and links to these app pages. It must allow
 iframe downloads and confirmation dialogs for game backup/restore. Native
 fullscreen should target the whole host, never just the game iframe.
+
+## Browser play
+
+The arcade's expand button starts the selected game in a same-origin frame during
+the tap that requests fullscreen. Exiting fullscreen keeps the game mounted.
+The Arcade button confirms before closing it. Ordinary Play and room links
+still navigate directly. On iPhone without native support, show the Home Screen
+guide only for games with an app page and manifest. Dismissing the tip is
+remembered in this browser. Rebuild the catalog after adding a launcher.
+
+Blockfall also supports direct fullscreen. Its portrait cabinet sizes itself
+to the smaller of 100dvh and the unzoomed visual viewport. Only the outermost
+page reserves safe areas. Prefer fitting secondary controls to the available
+space before reducing a game's playfield.

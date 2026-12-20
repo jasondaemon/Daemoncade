@@ -37,6 +37,8 @@ def main() -> None:
             raise SystemExit(f"{metadata_path}: icon {icon!r} does not exist")
         if not (metadata_path.parent / "index.html").is_file():
             raise SystemExit(f"{metadata_path}: index.html does not exist")
+        if (metadata_path.parent / "app.html").is_file() and (metadata_path.parent / "app-manifest.json").is_file():
+            game["home_screen"] = True
         games.append(game)
 
     games.sort(key=lambda game: game["order"], reverse=True)

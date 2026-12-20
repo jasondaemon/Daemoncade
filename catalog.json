@@ -54,7 +54,8 @@
       "accent": "cyan",
       "mark": "▲",
       "icon": "icon.webp",
-      "metric": "time"
+      "metric": "time",
+      "home_screen": true
     },
     {
       "title": "Meddle",
@@ -81,25 +82,30 @@
     {
       "title": "Circuit Rush",
       "slug": "circuit-rush",
-      "version": "1.2.0",
+      "version": "1.5.0",
       "release_stage": "stable",
       "order": 27,
       "category": "Racing",
       "source": "Daemoncade",
-      "players": "1–2 local",
-      "controls": "Keyboard or touch (1 player)",
+      "players": "1–2 local or 2–4 online",
+      "controls": "Keyboard or touch",
       "mobile_ready": true,
       "orientation": "landscape",
-      "summary": "Read the entire circuit, master momentum and sliding grip, collect wrenches, and outdrive three rivals across compact arcade championships.",
+      "summary": "Race friends across six circuits, spend wrenches on upgrades, or chase your best lap against a ghost.",
       "accent": "gold",
       "mark": "◎",
       "icon": "icon.webp",
-      "metric": "time"
+      "metric": "time",
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.0.0"
+      },
+      "home_screen": true
     },
     {
       "title": "Neon Breaker",
       "slug": "neon-breaker",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "release_stage": "stable",
       "order": 26,
       "category": "Arcade",
@@ -111,7 +117,9 @@
       "mark": "◈",
       "icon": "icon-1.0.0.png",
       "metric": "score",
-      "mobile_ready": true
+      "orientation": "portrait",
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "Blitz!",
@@ -128,7 +136,8 @@
       "mark": "ϟ",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "Racecar",
@@ -144,7 +153,8 @@
       "accent": "gold",
       "mark": "▰",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "home_screen": true
     },
     {
       "title": "Spacefighter",
@@ -165,24 +175,27 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Space Defender",
       "slug": "space-defender",
-      "version": "1.0.0",
+      "version": "1.1.1",
       "release_stage": "stable",
       "order": 22,
       "category": "Arcade",
       "source": "DaemonOS",
       "players": "Solo",
-      "controls": "Keyboard or mouse",
-      "orientation": "landscape",
+      "controls": "Slide to steer and fire, touch buttons, keyboard or mouse",
+      "orientation": "auto",
+      "mobile_ready": true,
       "summary": "Hold the line against marching alien formations, protect your shields, and survive escalating attack waves.",
       "accent": "cyan",
       "mark": "⌃",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "home_screen": true
     },
     {
       "title": "Maze Defense",
@@ -199,7 +212,8 @@
       "mark": "◆",
       "icon": "icon.png",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "iMines",
@@ -216,24 +230,31 @@
       "mark": "✦",
       "icon": "icon.webp",
       "metric": "time",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "Sinkhole City",
       "slug": "sinkhole-city",
-      "version": "1.0.0",
-      "release_stage": "stable",
+      "version": "1.4.0",
+      "release_stage": "beta",
       "order": 19,
       "category": "Arcade",
       "source": "OIAB",
-      "players": "Solo",
+      "players": "Solo or 2–4 online",
       "controls": "Keyboard or touch",
-      "summary": "Swallow six living worlds, collect creature rims, challenge AI rivals, and grow from atoms to galaxies in a continuous cosmic finale.",
+      "summary": "Swallow six worlds, tackle the daily challenge or compete and cooperate with friends in Metro and Basecamp.",
       "accent": "cyan",
       "mark": "●",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "orientation": "auto",
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.0.0"
+      },
+      "home_screen": true
     },
     {
       "title": "Canyon Crawler",
@@ -254,12 +275,13 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Blockfall",
       "slug": "blockfall",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "release_stage": "stable",
       "order": 17,
       "category": "Puzzle",
@@ -271,7 +293,9 @@
       "mark": "▦",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "orientation": "portrait",
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "Orbit Run",
@@ -292,7 +316,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Chess",
@@ -313,7 +338,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Checkers",
@@ -334,7 +360,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Connect Four",
@@ -355,7 +382,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Tic-Tac-Toe",
@@ -376,7 +404,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Dots and Boxes",
@@ -397,7 +426,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Snake",
@@ -418,7 +448,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Hangman",
@@ -439,7 +470,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Paddle Duel",
@@ -460,7 +492,8 @@
       "multiplayer": {
         "online": true,
         "protocol": "1.1.0"
-      }
+      },
+      "home_screen": true
     },
     {
       "title": "Space Rocks!",
@@ -477,7 +510,8 @@
       "accent": "cyan",
       "mark": "△",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "home_screen": true
     },
     {
       "title": "Pinball",
@@ -495,7 +529,8 @@
       "accent": "violet",
       "mark": "●",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "home_screen": true
     },
     {
       "title": "Casey",
@@ -511,7 +546,8 @@
       "accent": "lime",
       "mark": "◉",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "home_screen": true
     },
     {
       "title": "Missiles Away",
@@ -528,7 +564,8 @@
       "mark": "⌁",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "Chilopodophobia",
@@ -545,7 +582,8 @@
       "mark": "⌇",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "Road Hopper",
@@ -562,7 +600,8 @@
       "mark": "↑",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "home_screen": true
     },
     {
       "title": "Jungle Jumper",
@@ -578,7 +617,8 @@
       "accent": "gold",
       "mark": "↗",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "home_screen": true
     }
   ]
 }

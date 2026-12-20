@@ -187,7 +187,7 @@ float mineralNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return m
   }
  }
  async load(run,progress=()=>{}){
-  const loader=new GLTFLoader(),paths=modelPaths(run.world,run.arena);
+  const loader=new GLTFLoader(),paths=modelPaths(run.world,run.arena&&!run.party);
   const sources=new Map(),generation=(this.loadGeneration||0)+1;this.loadGeneration=generation;let done=0;
   const loadScene=path=>new Promise((resolve,reject)=>{
    let expired=false;const timer=setTimeout(()=>{expired=true;reject(Error('Model loading timed out. Check your connection and retry.'));},20000);
@@ -380,6 +380,12 @@ float mineralNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return m
    }
   }
   this.snapCamera(run);
+  this.highlightColors=[new THREE.Color(1.3,1.22,1),new THREE.Color(2.8,1.85,.26),new THREE.Color(.32,.49,.77),new THREE.Color(2.8,.4,.3),new THREE.Color(.38,1.6,2.5)];
+  for(const batch of this.batches){
+   const mesh=batch.mesh;
+   if(!mesh.instanceColor)for(let i=0;i<batch.objects.length;i++)mesh.setColorAt(i,new THREE.Color(1,1,1));
+   batch.original=mesh.instanceColor.array.slice();batch.glow=[];
+  }
  }
  impact(event){
   if(this.low)return;
@@ -410,11 +416,17 @@ float mineralNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return m
   this.well.children[2].scale.z=this.rimMaterial.vertexColors?p.radius:1;
   this.holeCount.value=1+(run.rivals?.length||0);
   this.rivalWells.forEach((well,i)=>{const rival=run.rivals?.[i];well.visible=Boolean(rival);if(rival){const p=rival.player;this.holes[i+1].set(p.x,p.z,p.radius);well.position.set(p.x,0,p.z);well.scale.set(p.radius,1,p.radius);}});
+  if(run.party){
+   this.well.visible=!run.actors.find(a=>a.player===p)?.out;
+   if(!this.well.visible)this.hole.z=0;
+   run.rivals.forEach((a,i)=>{if(a.out){this.rivalWells[i].visible=false;this.holes[i+1].z=0}});
+   this.sun.intensity=run.event===3?.48:3;
+  }
   for(const batch of this.batches){let changed=false,visible=0;for(let i=0;i<batch.objects.length;i++){
    if(batch.type==='pod'){batch.mesh.geometry.attributes.podOpening.setX(i,openingProgress(batch.objects[i],run.time,this.reduced));batch.mesh.geometry.attributes.podOpening.needsUpdate=true;}
    const o=batch.objects[i],displayRadius=o.radius/zoom,tiny=infinity?Math.max(0,Math.min(1,(displayRadius-.055)/.13)):1;
    const culled=infinity&&(tiny===0||displayRadius>14||Math.hypot(o.x/zoom-p.x,o.z/zoom-p.z)>infinityRange+displayRadius*2);
-   const state=culled||['consumed','buried'].includes(o.phase)?'hidden':o.phase==='sealed'?'sealed':!infinity&&o.phase==='idle'&&!o.body&&!o.swim&&!o.orbital&&!o.walker&&(!o.traffic||o.traffic.stopped)&&Math.abs(o.rockAngle||0)<.00001?'static':'active';
+   const state=culled||['consumed','buried'].includes(o.phase)?'hidden':o.phase==='sealed'?'sealed':!infinity&&!o.remoteMotion&&!(o.meteor&&run.time-o.drop<.8)&&o.phase==='idle'&&!o.body&&!o.swim&&!o.orbital&&!o.walker&&(!o.traffic||o.traffic.stopped)&&Math.abs(o.rockAngle||0)<.00001?'static':'active';
    if(state!=='hidden')visible++;
    if(infinity&&state==='hidden'){batch.states[i]=state;continue;}
    if(['person','deer','fox'].includes(batch.type)){
@@ -422,6 +434,14 @@ float mineralNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return m
     const hip=batch.type==='fox'?.4:.71,angle=Math.sin(phase)*.7*Math.min(pace,1.4),lift=batch.type==='person'?footLift(phase,pace):.02-(hip-(hip-.05)*Math.cos(angle)-.1*Math.abs(Math.sin(angle)));
     attributes.walkPace.setX(i,pace);attributes.walkPhase.setX(i,phase);attributes.walkLift.setX(i,lift*batch.mesh.userData.walkScale);
     attributes.walkPace.needsUpdate=attributes.walkPhase.needsUpdate=attributes.walkLift.needsUpdate=true;
+   }
+   if(!infinity&&run.world!=='alien'&&run.world!=='orbit'){
+    const highlight=o.rescue&&!this.reduced?3+Math.floor(run.time*3)%2:o.gold?1:run.event===3?2:o.phase==='idle'&&o.radius<=p.radius*.82&&Math.abs(o.x-p.x)<p.radius+5&&Math.abs(o.z-p.z)<p.radius+5?0:-1;
+    if(highlight!==batch.glow[i]){
+     batch.glow[i]=highlight;const attr=batch.mesh.instanceColor,base=batch.original,j=i*3;
+     if(highlight>=0)batch.mesh.setColorAt(i,this.highlightColors[highlight]);else attr.setXYZ(i,base[j],base[j+1],base[j+2]);
+     attr.needsUpdate=true;
+    }
    }
    if(state!=='active'&&batch.states[i]===state)continue;
    batch.states[i]=state;changed=true;this.transformsWritten++;
@@ -442,6 +462,8 @@ float mineralNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return m
     s.position.x-=this.offset.x;s.position.y+=Math.cos(s.rotation.x)*axis-this.offset.y;s.position.z+=Math.sin(s.rotation.x)*axis-this.offset.z;
    }
    if(o.type==='planet')s.rotation.y+=run.time*.07;
+   if(o.remoteRotation)s.quaternion.set(...o.remoteRotation).normalize();
+   if(o.meteor&&o.drop&&!this.reduced)s.position.y+=12*Math.pow(Math.max(0,1-(run.time-o.drop)*1.6),2);
    if(o.body){
     const b=o.body;s.quaternion.set(b.q.x,b.q.y,b.q.z,b.q.w);
     this.offset.set(0,b.shape.height/2,0).applyQuaternion(s.quaternion);
@@ -455,7 +477,8 @@ float mineralNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return m
   for(let i=0;i<24;i++){const d=this.dust[i],s=this.scratch;s.rotation.set(0,0,0);s.scale.setScalar(d?Math.min(1,d.life*6):0);if(d)s.position.set(d.x,d.y,d.z);s.updateMatrix();this.debris.setMatrixAt(i,s.matrix);}this.debris.instanceMatrix.needsUpdate=true;
   this.pulses.update(run.time,this.low||this.reduced);
   const blend=1-Math.exp(-7*Math.min(.1,Math.max(0,dt)));this.look.x+=(p.x-this.look.x)*blend;this.look.z+=(p.z-this.look.z)*blend;
-  this.growthCamera.update(run.world,p.radius,dt,this.reduced);const framing=this.growthCamera.framing(this.camera.aspect),focusZ=this.look.z-framing.lead;
+  const speed=infinity||this.reduced?0:Math.min(1,Math.hypot(p.vx||0,p.vz||0)/12);
+  this.growthCamera.update(run.world,p.radius+speed*.72,dt,this.reduced);const framing=this.growthCamera.framing(this.camera.aspect),focusZ=this.look.z-framing.lead;
   this.camera.position.set(this.look.x,framing.height,focusZ+framing.back);this.camera.lookAt(this.look.x,0,focusZ);
   this.scene.fog.near=framing.fogNear;this.scene.fog.far=framing.fogFar;
   this.signalTime.value=run.time;this.marineTime.value=this.reduced?0:run.time;this.waterTime.value=this.low||this.reduced?0:run.time;this.sun.position.set(p.x-35,60,p.z+15);this.sun.target.position.set(p.x,0,p.z);this.renderer.render(this.scene,this.camera);

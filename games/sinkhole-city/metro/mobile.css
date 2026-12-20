@@ -1,0 +1,141 @@
+.party-links {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px auto;
+  flex-wrap: wrap;
+}
+.party-links a {
+  display: grid;
+  place-content: center;
+  padding: 6px 11px;
+  min-height: 44px;
+  border-radius: 9px;
+  border: 1px solid #97ddcd70;
+  color: #9cebd0;
+  background: #102c34e0;
+  font-weight: 800;
+  font-size: 13px;
+  text-decoration: none;
+}
+.party-links a:hover,
+.party-links a:focus-visible {
+  border-color: #ffe19b;
+  color: #ffe19b;
+}
+dialog .locker-head button,
+dialog label,
+dialog select,
+#trophies summary {
+  min-height: 44px;
+  min-width: 44px;
+}
+dialog select {
+  color: #fff;
+  background: #16404a;
+  border: 1px solid #6ba396;
+  border-radius: 8px;
+  font: 600 16px system-ui;
+  padding: 6px;
+}
+dialog label,
+#trophies summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+#trophies summary {
+  font-weight: 800;
+  color: #ffdf8c;
+}
+#map {
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(26px + env(safe-area-inset-bottom));
+}
+#map.small-map {
+  width: 46px;
+  height: 46px;
+  opacity: 0.85;
+}
+@media (pointer: coarse), (max-height: 550px) {
+  #hud {
+    top: calc(73px + env(safe-area-inset-top));
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+  }
+  #hud > div {
+    padding: 6px 9px;
+    min-width: 0;
+    max-width: 48%;
+    border-radius: 10px;
+  }
+  #hud span {
+    font-size: 11px;
+  }
+  #hud strong {
+    font-size: 18px;
+  }
+  #map:not(.small-map) {
+    width: clamp(75px, 23vmin, 104px);
+    height: clamp(75px, 23vmin, 104px);
+  }
+  #hud #growthlabel {
+    max-width: 125px;
+  }
+}
+@media (max-height: 480px) {
+  #hud {
+    top: calc(64px + env(safe-area-inset-top));
+    right: auto;
+  }
+  #hud #stage,
+  #hud #coverage {
+    display: none;
+  }
+  #hud strong {
+    font-size: 16px;
+  }
+  .party-links {
+    margin: 3px auto;
+  }
+}
+#title-screen {
+  overflow-y: auto;
+}
+#title-screen .party-links {
+  justify-content: flex-start;
+}
+@media (max-height: 610px) {
+  #title-screen {
+    align-items: safe center;
+    padding-block: 12px;
+  }
+  #title-screen .title-content {
+    width: min(96%, 550px);
+  }
+  #title-screen .title-options {
+    margin-top: 4px;
+  }
+  .title-edition {
+    display: none;
+  }
+  #title-screen #game-logo {
+    font-size: clamp(36px, 11vh, 58px);
+    margin-bottom: 9px;
+  }
+  #title-screen #title-progress,
+  #title-screen .title-kicker {
+    margin: 6px 0;
+  }
+  #title-screen #title-play {
+    min-height: 46px;
+  }
+  #title-screen .party-links a {
+    padding: 6px 9px;
+  }
+}

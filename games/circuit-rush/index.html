@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data: blob:;connect-src 'self';object-src 'none';frame-ancestors 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data: blob:;connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net;object-src 'none';base-uri 'self'">
   <title>Circuit Rush</title>
   <link rel="stylesheet" href="game.css?v=0.1.0-alpha.2">
   <link rel="stylesheet" href="layout.css?v=0.1.0-alpha.1">
@@ -13,20 +13,33 @@
   <link rel="stylesheet" href="progression.css?v=1.2.0">
   <link rel="stylesheet" href="results.css?v=1.2.0">
   <link rel="stylesheet" href="title.css?v=1.2.0">
+  <link rel="stylesheet" href="../shared/play-input.css?v=1">
+  <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
+  <link rel="stylesheet" href="race.css?v=1.5.0-hud">
+  <meta name="theme-color" content="#030912">
 </head>
 <body>
   <main class="shell">
     <section class="cabinet">
-      <div id="game-host" role="application" aria-label="Circuit Rush game field"></div>
+      <div id="game-host" data-play="world" role="application" aria-label="Circuit Rush game field"></div>
       <div id="overlay" class="overlay title-overlay">
         <section id="title-card" class="card">
           <p id="eyebrow">Daemoncade Motorsports</p>
           <h1 id="title">Circuit Rush</h1>
           <p id="copy">Four cars. Five laps. The entire circuit is yours to read.</p>
+          <div id="grid-options">
+          <label class="difficulty">Event<select id="event"><option value="tour">Championship</option><option value="quick">Quick race</option><option value="custom">Custom race</option><option value="trial">Time trial</option><option value="practice">Practice</option></select></label>
+          <label class="difficulty" id="track-choice">Circuit<select id="circuit"></select></label>
+          <label class="difficulty" id="lap-choice">Laps<select id="laps"><option>1</option><option selected>3</option><option>5</option><option>7</option></select></label>
+          <label class="difficulty" id="hazard-choice">Hazards<select id="hazards"><option value="on">On</option><option value="off">Off</option></select></label>
           <label id="mode-control" class="difficulty">Drivers <select id="player-count"><option value="1" selected>1 player</option><option value="2">2 players</option></select></label>
-          <label id="difficulty-control" class="difficulty">Championship difficulty <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Arcade</option><option value="hard">Expert</option></select></label>
+          <label id="difficulty-control" class="difficulty">CPU pace <select id="difficulty"><option value="easy">Easy</option><option value="normal" selected>Arcade</option><option value="hard">Expert</option></select></label>
+          <label id="paint-label" class="difficulty">Your car<select id="paint"><option>Cyan</option><option>Red</option><option>Gold</option><option>Lime</option></select></label>
+          </div>
+          <div id="drivers"></div>
           <div class="title-actions">
-            <button id="start" class="primary" type="button">Start new game</button>
+            <button id="start" disabled class="primary" type="button">Start new game</button>
+            <button id="setup" type="button">Settings</button>
             <button id="continue-game" type="button" hidden>Continue championship</button>
           </div>
           <small id="control-help">Drive: WASD, arrows, or numpad 8/4/5/6 · Pause: P</small>
@@ -52,6 +65,8 @@
           <label class="setting-toggle"><span>Sound effects</span><input id="effects-enabled" type="checkbox" checked></label>
           <label class="setting-range" for="effects-volume"><span>Effects level</span><output id="effects-level">100%</output><input id="effects-volume" type="range" min="0" max="100" value="100"></label>
           <label class="setting-toggle"><span>Show track geometry</span><input id="geometry" type="checkbox"></label>
+          <label class="setting-toggle">Auto accelerate<input id="auto" type="checkbox"></label>
+          <button id="quit" type="button">Main menu</button>
           <button id="close-settings" class="primary" type="button">Done</button>
         </section>
       </div>
@@ -70,20 +85,30 @@
           <button id="result-action" class="primary" type="button">Continue</button>
         </section>
       </div>
+      <div id="finish" class="overlay" hidden><section class="card">
+        <p id="finish-type"></p><h2 id="finish-title"></h2><p id="finish-detail"></p>
+        <div id="standings"></div><div id="pit"></div>
+        <div class="title-actions"><button id="again" class="primary"></button><button id="menu">Main menu</button></div>
+      </section></div>
+      <div id="signals" hidden aria-label="Starting lights"><i></i><i></i><i></i></div>
+      <div id="notice" role="status" hidden></div>
       <div class="cabinet-actions" aria-label="Game controls">
         <button id="settings" class="hud-icon" type="button" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙</span></button>
         <button id="pause" class="hud-icon" type="button" aria-label="Pause" title="Pause"><span id="pause-icon" aria-hidden="true">Ⅱ</span></button>
         <button id="fullscreen" class="hud-icon" type="button" aria-label="Enter fullscreen" title="Fullscreen"><span aria-hidden="true">⛶</span></button>
       </div>
-      <div class="touch-controls" aria-label="Touch driving controls">
+      <div class="touch-controls" data-play="world" aria-label="Touch driving controls">
         <div class="touch-pedals"><button id="touch-brake" type="button" aria-label="Brake or reverse"><span>▼</span>Brake</button><button id="touch-throttle" class="gas" type="button" aria-label="Accelerate"><span>▲</span>Gas</button></div>
         <div class="touch-steering"><button id="touch-left" type="button" aria-label="Steer left">←</button><button id="touch-right" type="button" aria-label="Steer right">→</button></div>
       </div>
       <div id="rotate-device" class="rotate-device" aria-live="polite"><span>↻</span><strong>Rotate to landscape</strong><small>Circuit Rush requires a wide screen.</small></div>
     </section>
   </main>
+  <dialog id="room-dialog" aria-labelledby="room-title"><small>DAEMONCADE · CIRCUIT RUSH</small><h2 id="room-title"></h2><p id="room-rules">2–4 drivers · CPUs fill the grid. Choose your car after everyone joins.</p><div id="room-body"></div><p id="room-note" role="status"></p><button id="room-exit">Leave room</button></dialog>
+  <script src="../shared/play-input.js?v=1"></script>
   <script src="../shared/scores.js?v=0.1.0-alpha.1"></script>
   <script src="../vendor/phaser/phaser-arcade-physics.min.js?v=3.90.0"></script>
-  <script src="game.js?v=1.2.0"></script>
+  <script src="race.js?v=1.5.0"></script>
+  <script src="game.js?v=1.5.0"></script>
 </body>
 </html>

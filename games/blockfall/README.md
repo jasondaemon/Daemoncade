@@ -1,4 +1,4 @@
-# Blockfall 1.0.2
+# Blockfall 1.1.0
 
 Mobile performance pass: one capped 2D effects canvas replaces Pixi/WebGL and
 per-particle DOM animations. No full-cabinet white flash or shake/filter pass.
@@ -30,3 +30,9 @@ Checks: `node --test games/blockfall/gestures.test.mjs` and
 `scripts/test-blockfall-mobile.mjs` (set PLAYWRIGHT_MODULE to the local package).
 The browser test injects read-only state inspection into an isolated response;
 no test hook is shipped in the game.
+
+Version 1.1 adapts the portrait cabinet to browser bars, native fullscreen and
+Home Screen launches. Turning a touch device sideways pauses play until the
+player returns to portrait and resumes. Run scripts/test-blockfall-display.mjs
+with the same PLAYWRIGHT_MODULE and BLOCKFALL_URL as the mobile test, serving
+the whole repository so the test can also open the arcade.
