@@ -154,6 +154,7 @@ export function connect(action, ui) {
       if (
         (this.host && !restore) ||
         !validGrid(v?.cfg) ||
+        !Array.isArray(v.cfg.points) ||
         !v.cfg.slots.includes(this.slot) ||
         !Array.isArray(v.ready) ||
         v.ready.length > 8 ||

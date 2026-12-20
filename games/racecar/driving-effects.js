@@ -2,10 +2,25 @@ import * as THREE from "../vendor/three/three.module.min.js";
 export class DrivingEffects {
   constructor(group) {
     this.dust = new THREE.InstancedMesh(
-      new THREE.IcosahedronGeometry(1, 0),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false }),
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.24,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
       40,
     );
+    // A soft disc at each wheel, aligned with the road and angled toward the chase camera.
+    this.dust.material.forceSinglePass = true;
+    this.dust.material.defines = { USE_UV: "" };
+    this.dust.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <alphatest_fragment>",
+        "diffuseColor.a *= 1.0-smoothstep(0.0,0.5,length(vUv-0.5));",
+      );
+    };
     this.sparks = new THREE.InstancedMesh(
       new THREE.BoxGeometry(0.035, 0.035, 0.29),
       new THREE.MeshBasicMaterial({ color: 0xffcd62 }),
@@ -44,7 +59,7 @@ export class DrivingEffects {
       };
     }
     const t = now - this.hit;
-    this.sparks.count = t >= 0 && t < 0.34 ? Math.ceil(run.impactPower * 18) : 0;
+    this.sparks.count = t >= 0 && t < 0.34 ? Math.min(18, Math.max(0, Math.ceil(run.impactPower * 18))) : 0;
     for (let i = 0; i < this.sparks.count; i++) {
       const a = this.origin.angle + Math.sin(i * 17) * 0.52,
         d = t * (4 + i * 0.72);
@@ -64,8 +79,16 @@ export class DrivingEffects {
       const x = point.x - Math.cos(angle) * 1.7,
         z = point.y - Math.sin(angle) * 1.7;
       if (Math.abs(p.x) > 0.92 || p.slipping || run.weather === "rain") {
-        this.puffs.push({ x, z, t: now, dirt: Math.abs(p.x) > 0.92 });
-        if (this.puffs.length > 40) this.puffs.shift();
+        for (const side of [-1, 1]) {
+          this.puffs.push({
+            x: x - Math.sin(angle) * side * 0.74,
+            z: z + Math.cos(angle) * side * 0.74,
+            angle,
+            t: now,
+            dirt: Math.abs(p.x) > 0.92,
+          });
+          if (this.puffs.length > 40) this.puffs.shift();
+        }
       }
       if (p.slipping && Math.abs(p.steering) > 0.25)
         for (const side of [-1, 1]) {
@@ -83,8 +106,9 @@ export class DrivingEffects {
     this.puffs.forEach((p, i) => {
       const age = now - p.t;
       this.pose.position.set(p.x, age * 0.6 + 0.2, p.z);
-      this.pose.rotation.set(0, p.t, 0);
-      this.pose.scale.setScalar((0.25 + age * 0.75) * (1 - age / 1.2));
+      this.pose.rotation.set(-1.06, -Math.PI / 2 - p.angle, 0, "YXZ");
+      const radius = (0.36 + age * 1.7) * (1 - age / 1.2);
+      this.pose.scale.set(radius, radius * 2.7, 1);
       this.pose.updateMatrix();
       this.dust.setMatrixAt(i, this.pose.matrix);
       this.dust.setColorAt(i, new THREE.Color(p.dirt ? 0xf5ba76 : 0xffffff));

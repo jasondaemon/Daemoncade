@@ -36,6 +36,9 @@ test("invalid settings, forged positions and invalid controls are rejected", () 
   ])
     assert.equal(validDrive(a), false);
   const snap = grid.pack();
+  const invalidImpact = grid.pack();
+  invalidImpact[2][16] = 1.1;
+  assert.equal(grid.restore(invalidImpact), false);
   snap[2][1] = 999999;
   assert.equal(grid.restore(snap), false);
   assert.equal(grid.runs[0].player.z, 0);
