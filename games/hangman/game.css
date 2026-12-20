@@ -176,7 +176,7 @@
 #help::backdrop {
   background: #0b0b11e8;
 }
-#setup form,
+#secret-form,
 #setup label {
   display: grid;
   gap: 10px;
@@ -440,5 +440,43 @@
   }
   .word {
     row-gap: 2px;
+  }
+}
+/* Make space for the launcher's own toolbar in short landscape frames. */
+@media (orientation: landscape) and (max-height: 360px) and (min-width: 540px) {
+  .slate {
+    grid-template-columns: 21% minmax(0, 1fr);
+    align-items: center;
+    padding: 5px;
+    gap: 3px;
+    border-width: 5px;
+  }
+  .figure {
+    grid-column: 1;
+    grid-row: 1/3;
+    width: 100%;
+    height: 74px;
+  }
+  .word {
+    grid-column: 2;
+    row-gap: 2px;
+  }
+  .word.long {
+    font-size: 14px;
+  }
+  .play {
+    gap: 8px;
+  }
+  .status {
+    gap: 2px;
+  }
+  .stats {
+    padding-top: 1px;
+  }
+  .meter {
+    gap: 3px;
+  }
+  .shell {
+    gap: 5px 10px;
   }
 }

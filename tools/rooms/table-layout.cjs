@@ -43,7 +43,8 @@ const base = process.argv[2] || "http://127.0.0.1:4174/";
             side = rect(".status"),
             field = rect("#board,#letters,#viewport");
           if (document.documentElement.scrollWidth > innerWidth) bad.push("width");
-          if (Math.abs(main.left + main.right - innerWidth) > 2) bad.push("centering "+[main.left, main.right, innerWidth]);
+          if (Math.abs(main.left + main.right - innerWidth) > 2)
+            bad.push("centering " + [main.left, main.right, innerWidth]);
           if (
             innerWidth >= 1200 &&
             (main.bottom > innerHeight + 1 ||
@@ -84,6 +85,23 @@ const base = process.argv[2] || "http://127.0.0.1:4174/";
         await p.tap("#send");
         for (const ch of "abc") await p.keyboard.press(ch);
         assert.equal(await p.textContent("#result"), "Solved!");
+        // The standalone launcher forbids form submissions in its iframe.
+        await p.setViewportSize({ width: 320, height: 568 });
+        await p.goto(base + "games/hangman/app.html");
+        const app = p.frameLocator("#app-game");
+        await app.locator("#mode").selectOption("local");
+        await app.locator("#phrase").fill("Long-tail words don't hide the punctuation marks");
+        await app.locator("#send").tap();
+        await app.locator("#setup").waitFor({ state: "hidden" });
+        await p.keyboard.type("xxz");
+        assert.equal(await app.locator("#misses").textContent(), "2 of 6");
+        assert.equal(await app.locator(".word .free").count(), 2);
+        await p.setViewportSize({ width: 568, height: 320 });
+        await app.locator("#letters").evaluate(async (el) => {
+          const w = el.ownerDocument.defaultView;
+          await new Promise((r) => w.requestAnimationFrame(() => w.requestAnimationFrame(r)));
+          if (el.getBoundingClientRect().bottom > w.innerHeight) throw Error("Letter keys clipped");
+        });
       } else if (game === "mines") {
         await p.tap("#flag-mode");
         await p.tap("#board canvas");

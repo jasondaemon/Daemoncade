@@ -147,8 +147,14 @@ $("suggest").onclick = () => {
   $("phrase").value = phrase;
   $("theme").value = theme;
 };
-$("secret-form").onsubmit = (e) => {
-  e.preventDefault();
+// The installed launcher deliberately sandboxes HTML form submissions.
+$("phrase").onkeydown = (event) => {
+  if (event.key === "Enter" && !event.isComposing) {
+    event.preventDefault();
+    $("send").click();
+  }
+};
+$("send").onclick = () => {
   const phrase = normalize($("phrase").value),
     theme = $("theme").value;
   if (!phrase) {
