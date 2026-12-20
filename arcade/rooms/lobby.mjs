@@ -21,7 +21,7 @@ export function openLobby(action,game){
     frame:b=>{if(started&&!ended&&!party.finished&&!host())game.frame(b)},status,closed});
   const leave=()=>{net.leave();exit()};
   const field=node("label","Display name · optional"),input=document.createElement("input");
-  const hint=node("span","Saved in this browser at kickoff and shared with players. Blank uses a player number.");
+  const hint=node("span","");hint.hidden=true;
   field.id="room-profile";input.id="room-name";input.placeholder="Up to 12 characters";
   input.value=readName();input.autocomplete="off";input.spellcheck=false;input.maxLength=24;
   hint.id="name-hint";hint.setAttribute("role","status");input.setAttribute("aria-describedby",hint.id);
@@ -29,7 +29,8 @@ export function openLobby(action,game){
   function valid(){
     const ok=nickname(input.value)!==null;
     input.setAttribute("aria-invalid",String(!ok));
-    hint.textContent=ok?"Saved here and shared at kickoff. Blank uses a player number.":
+    hint.hidden=ok;
+    hint.textContent=ok?"":
       "Use 1–12 letters or digits with single spaces, hyphens or apostrophes. Role names are reserved.";
     if(!ok)input.focus();
     return ok;
@@ -183,7 +184,7 @@ export function openLobby(action,game){
       case "room.created":case "room.joined":case "session.resumed":
         self=m;disconnected=false;
         if(started)announce();
-        else note.textContent=host()?"Share privately with friends. Approve only guests you expect.":"Ready up when you want to play.";
+        else note.textContent=host()?"":"Ready up when you want to play.";
         break;
       case "room.request":{
         const token={};requests.set(m.requestId,token);
