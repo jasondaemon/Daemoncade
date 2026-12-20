@@ -166,7 +166,7 @@ body[data-font="book"][data-size="larger"] #output{font-size:1.5rem}
  body{width:min(100%,98rem)}
  main{grid-template-columns: minmax(0,1fr) minmax(30rem,1.06fr);grid-template-rows:auto;gap:2rem;padding-top:1rem}
  figure{position:sticky;top:1rem;align-self:start}
- #output{height:clamp(18rem,47dvh,47rem)}
+ #output{height:auto;max-height:clamp(18rem,47dvh,34rem)}
  #scene-plate{width:100%}
  .scene-footer span{width:100%}
 }

@@ -142,6 +142,29 @@ if (require.main === module)
       const errors = [];
       p.on("pageerror", (e) => errors.push(e.message));
       p.setDefaultTimeout(12000);
+      // Resuming a short scene on a tall desktop should leave the prompt beside the art.
+      await p.goto(base + "games/the-names-we-own/");
+      await p.getByText("Guided adventure", { exact: true }).click();
+      await p.evaluate(() => {
+        submit("south");
+        submit("west");
+        submit("take rope");
+        submit("tie stern");
+      });
+      await p.reload();
+      for (const [width, height] of [[1218, 1316], [1920, 1080], [2560, 1600], [1366, 768]]) {
+        await p.setViewportSize({ width, height });
+        const gap = await p.evaluate(() => {
+          const prompt = document.querySelector("#input").getBoundingClientRect();
+          return prompt.top - output.lastElementChild.getBoundingClientRect().bottom;
+        });
+        assert(gap >= 0 && gap <= 24, `Gap above prompt at ${width}×${height} was ${gap}px`);
+      }
+      assert(await p.evaluate(() => {
+        for (let i = 0; i < 5; i++) submit("look");
+        return player.loc === "boathouse" && output.scrollTop > 0 && output.scrollHeight > output.clientHeight;
+      }), "Long transcripts should retain scrollback");
+      await p.setViewportSize({ width: 1340, height: 830 });
       for (const key of ["last", "keeper", "shared", "local", "nameless", "council"]) {
         await p.goto(base + "games/the-names-we-own/");
         await p.evaluate(() => localStorage.removeItem("daemoncade:the-names-we-own:checkpoint:v1"));
