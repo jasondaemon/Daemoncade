@@ -16,7 +16,7 @@ import {
   goal,
   winner,
   validState,
-} from "./rules.mjs";
+} from "./rules.mjs?v=resume-1";
 import { Paper, encodePaper, decodePaper, W, H, palette } from "./ink.mjs";
 const $ = (id) => document.getElementById(id);
 const show = (id, on) => ($(id).hidden = !on);
