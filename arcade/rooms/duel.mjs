@@ -13,9 +13,10 @@ export function duel(action, game) {
     ended,
     positions;
   const label = (seat) => match.net.display(match.slots[seat]);
-  const myTurn = () => !!match && !waiting && pending === null && !ended && match.me === game.turn();
+  const ready = () => !!match && (!game.sizes || match.size !== undefined);
+  const myTurn = () => ready() && !waiting && pending === null && !ended && match.me === game.turn();
   function update() {
-    if (!match) return;
+    if (!ready()) return;
     const { me, net } = match;
     const mine = myTurn();
     $("board").inert = !mine;
@@ -46,7 +47,7 @@ export function duel(action, game) {
       " draws";
   }
   function sync() {
-    if (match?.host && !waiting) match.net.state(moves);
+    if (match?.host && !waiting) match.net.state(game.sizes ? [match.size, moves] : moves);
   }
   function finish(winner, reason) {
     if (ended) return;
@@ -78,7 +79,7 @@ export function duel(action, game) {
     return true;
   }
   function send(code) {
-    if (!match || ended || waiting || pending !== null) return;
+    if (!ready() || ended || waiting || pending !== null) return;
     if (match.host) apply(match.me, code);
     else {
       pending = code;
@@ -110,7 +111,14 @@ export function duel(action, game) {
       pending = null;
       waiting = "";
       ended = false;
-      game.reset(match.me);
+      if (game.sizes && !match.host) {
+        $("board").inert = true;
+        $("resign").disabled = true;
+        $("message").textContent = "Waiting for the board…";
+        return;
+      }
+      if (game.sizes) match.size = game.chooseSize();
+      game.reset(match.me, match.size);
       positions = new Map();
       if (game.position) positions.set(game.position(), 1);
       update();
@@ -137,6 +145,24 @@ export function duel(action, game) {
       if (cmd[0] !== moves.length || !apply(match.slots.indexOf(slot), cmd[1])) sync();
     },
     state(history) {
+      // A size belongs to the entire round, including reconnect snapshots.
+      if (game.sizes) {
+        if (
+          !Array.isArray(history) ||
+          history.length !== 2 ||
+          !game.sizes.includes(history[0]) ||
+          !Array.isArray(history[1]) ||
+          history[1].length > 512
+        )
+          return;
+        const [size, actions] = history;
+        if (match.size === undefined) {
+          match.size = size;
+          game.reset(match.me, size);
+        }
+        if (match.size !== size) return;
+        history = actions;
+      }
       if (
         !Array.isArray(history) ||
         history.length > 512 ||
