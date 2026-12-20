@@ -26,7 +26,7 @@ async function fit(p, width, height) {
     const cdp = await p.context().newCDPSession(p);
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.name));
-    for (const slug of ["checkers", "connect-four", "tic-tac-toe"]) {
+    for (const slug of ["dots-and-boxes", "checkers", "connect-four", "tic-tac-toe"]) {
       await p.goto(base + "games/" + slug + "/");
       for (const [w, h] of [
         [320, 568],
@@ -42,8 +42,9 @@ async function fit(p, width, height) {
       }
       await fit(p, 390, 844);
       await p.selectOption("#mode", "local");
-      const square = (i) => p.locator('[data-index="' + i + '"]');
-      if (slug === "checkers") {
+      const dots = slug === "dots-and-boxes";
+      const square = (i) => p.locator(dots ? '[data-dot="' + i + '"]' : '[data-index="' + i + '"]');
+      if (slug === "checkers" || slug === "dots-and-boxes") {
         const drag = async (a, b) => {
           const center = async (i) => {
             const r = await square(i).boundingBox();
@@ -57,14 +58,29 @@ async function fit(p, width, height) {
           await touch("touchMove", to);
           await touch("touchEnd");
         };
-        await drag(21, 13);
-        assert.equal(await p.textContent("#turn"), "Red");
-        await drag(21, 17);
-        assert.equal(await p.textContent("#turn"), "Black");
-        await fit(p, 844, 390);
-        await square(11).tap();
-        await square(15).tap();
-        assert.equal(await p.textContent("#turn"), "Red");
+        if (dots) {
+          for (const size of ["3", "4", "5"]) {
+            await p.selectOption("#size", size);
+            await fit(p, 320, 568);
+            await drag(0, 2);
+            assert.equal(await p.locator(".edge[data-owner]").count(), 0);
+            await drag(0, 1);
+            assert.equal(await p.textContent("#turn"), "B");
+            await fit(p, 568, 320);
+            await drag(0, Number(size) + 1);
+            assert.equal(await p.textContent("#turn"), "A");
+            assert.equal(await p.locator(".edge[data-owner]").count(), 2);
+          }
+        } else {
+          await drag(21, 13);
+          assert.equal(await p.textContent("#turn"), "Red");
+          await drag(21, 17);
+          assert.equal(await p.textContent("#turn"), "Black");
+          await fit(p, 844, 390);
+          await square(11).tap();
+          await square(15).tap();
+          assert.equal(await p.textContent("#turn"), "Red");
+        }
       } else if (slug === "connect-four") {
         const cells = p.locator("#board button");
         const a = await cells.nth(0).boundingBox(),

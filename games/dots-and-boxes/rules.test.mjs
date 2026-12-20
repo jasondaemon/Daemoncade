@@ -61,3 +61,14 @@ test("complete matches count every box once and reject late moves", () => {
       assert.equal(b.play(0), false);
     }
 });
+
+test("a tied 4 by 4 board is a draw", () => {
+  const b = new Board(4);
+  const moves = [
+    1, 14, 15, 31, 37, 24, 9, 5, 0, 17, 29, 25, 8, 16, 35, 23, 39, 28, 10, 20, 2, 34, 18, 38, 19, 3, 7, 11,
+    33, 32, 13, 36, 12, 30, 27, 26, 4, 21, 22, 6,
+  ];
+  for (const id of moves) assert.ok(b.play(id));
+  assert.deepEqual(b.score, [8, 8]);
+  assert.equal(b.winner, -1);
+});

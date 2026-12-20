@@ -155,3 +155,10 @@ For touch and rotation coverage, serve the repository root locally with
 slash selects another deployment. This uses Chrome touch emulation and
 checks portrait and landscape layouts, checker dragging, column taps
 between discs, and board state after rotation.
+
+Run `node tools/rooms/duels.cjs dots-and-boxes` separately for the beta game.
+The host picks a 3 × 3 board and shares an invitation. The test completes
+a double capture, reconnects, finishes the round, and verifies the guest
+opens the rematch with the same board size. The mobile suite also exercises
+dot-to-dot strokes on all three sizes. Run the rules tests with
+`node --test games/dots-and-boxes/rules.test.mjs`.
