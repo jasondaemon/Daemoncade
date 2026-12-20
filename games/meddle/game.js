@@ -1629,19 +1629,22 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   $("#sound").addEventListener("click",()=>{soundEnabled=!soundEnabled;saveProfile({sound:soundEnabled});$("#sound").textContent=soundEnabled?"Sound on":"Sound off";$("#sound").setAttribute("aria-pressed",String(soundEnabled));if(soundEnabled){playSfx("sword1");nextAmbientReal=0;}else{stopSfx();if(audioCtx?.state==="running")audioCtx.suspend().catch(()=>{});}});
   $("#volume").addEventListener("input",e=>{soundVolume=Number(e.target.value)/100;saveProfile({volume:soundVolume});for(const audio of activeSfx)audio.volume=Math.min(1,soundVolume*1.25);if(soundEnabled&&soundVolume>0)playSfx("sword1");else if(soundVolume<=0)stopSfx();});
   $("#music").addEventListener("click",toggleMusic);$("#launch-music").addEventListener("click",toggleMusic);$("#music-volume").addEventListener("input",e=>setMusicVolume(Number(e.target.value)/100));$("#launch-music-volume").addEventListener("input",e=>setMusicVolume(Number(e.target.value)/100));
+  function enterRoom(roomAction){
+    rooms(roomAction).catch(()=>{
+      const dialog=$("#room-dialog");
+      $("#room-title").textContent="Rooms unavailable";
+      $("#room-note").textContent="Unable to load multiplayer. Solo Play is still available.";
+      $("#room-exit").onclick=()=>location.replace("../../");
+      if(!dialog.open)dialog.showModal();
+    });
+  }
   $("#studio-continue").addEventListener("click",()=>{
     unlockCombatSfx();
     $("#studio-intro").close();
     const roomAction=roomIntent();
     if(roomAction&&!testMode){
       playMusic();
-      rooms(roomAction).catch(()=>{
-        const dialog=$("#room-dialog");
-        $("#room-title").textContent="Rooms unavailable";
-        $("#room-note").textContent="Unable to load multiplayer. Solo Play is still available.";
-        $("#room-exit").onclick=()=>location.replace("../../");
-        if(!dialog.open)dialog.showModal();
-      });
+      enterRoom(roomAction);
       return;
     }
     if($("#launch").open)return;
@@ -2180,8 +2183,15 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       $("#studio-continue").textContent=actionName==="host"?"Start Room":"Join Room";
       $("#studio-note").textContent="Meddle · Private Dominion · 2–4 players";
     }
-    loadMusic("title");
-    $("#studio-intro").showModal();
-    $("#studio-continue").focus();
+    if(actionName==="join"&&location.hash.startsWith("#invite=")){
+      // A direct invitation requests approval immediately. Unlock audio on
+      // the first lobby interaction, since there was no splash-screen tap.
+      $("#room-dialog").addEventListener("click",()=>{unlockCombatSfx();playMusic()},{once:true});
+      enterRoom(actionName);
+    }else{
+      loadMusic("title");
+      $("#studio-intro").showModal();
+      $("#studio-continue").focus();
+    }
   }if(landmarkTestMode)sessionStarted=false;if(previewTestMode){sessionStarted=true;paused=previewTestState==="paused";mana=previewTestState==="insufficient"?120:999;$("#pause").textContent=paused?"Resume":"Pause";pointerView={x:view.w*.48,y:view.h*.48,inside:true};if(previewTestMode==="terrain"){power=null;setTool("raise");hoverCorner=previewTestState==="outside"?{x:24,y:24}:{x:10,y:16};const p=iso(hoverCorner.x,hoverCorner.y,at(hoverCorner.x,hoverCorner.y));pointerView={x:p.x,y:p.y,inside:true};}else{setTool("inspect");selectPower(previewTestMode);}updateUI();updateWorldState();}lastTime=performance.now();requestAnimationFrame(frame);
 })();

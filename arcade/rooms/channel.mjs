@@ -1,6 +1,6 @@
 import {Client} from "./colyseus.js";
 
-export const codePattern=/^[A-HJ-NP-Z2-9]{8}$/;
+import {codePattern} from "./invite.mjs";
 export const enabled=location.origin==="https://dev.jasondaemon.net";
 
 const magic=0x44435231;

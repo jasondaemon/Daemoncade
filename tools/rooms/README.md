@@ -2,8 +2,15 @@
 
 Meddle is the first integration. The dev publisher serves the root launcher under
 /Daemoncade/ on dev.jasondaemon.net. Enable Beta and select Multiplayer, then
-select Meddle. The host uses Start Room and shares the eight-character code
-privately. Another browser uses Join Room. The host approves each request.
+select Meddle. The host uses Start Room, then Share room or Copy room link to invite
+a friend on the dev network. Opening a link requests approval directly.
+The host can still tap the eight-character code and send it for manual entry
+through Join Room. The host approves each request.
+
+Treat the link as private. The code travels in the URL fragment and the
+guest page clears it before requesting entry. Messaging apps and anyone
+receiving a forwarded link can still see the invitation. It contains no
+resume token or display name. Links work only while the lobby is open.
 Guests mark themselves ready and the host starts the match.
 
 Use separate foreground browser windows or devices for testing. Each player

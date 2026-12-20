@@ -21,3 +21,7 @@
 #room-name[aria-invalid=true]{border-color:#ff9688}
 #room-name[aria-invalid=true]+span{color:#ffab99}
 #room-title,#room-body>div b{overflow-wrap:anywhere;unicode-bidi:isolate}
+#room-sharing{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+#room-sharing button{flex:1;min-height:44px;font:600 14px system-ui}
+#room-sharing #room-share{background:#203737;color:#91f1de;border:1px solid #509589}
+#room-sharing input{width:100%;min-width:0;padding:10px;background:#0b0f16;color:#fff4dd;border:1px solid #787360;border-radius:4px;font:16px system-ui;user-select:text}

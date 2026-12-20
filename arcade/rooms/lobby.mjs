@@ -1,5 +1,6 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
-import {channel,codePattern,enabled} from "./channel.mjs";
+import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
+import {channel,enabled} from "./channel.mjs";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -8,6 +9,7 @@ function button(text,action){
 }
 
 export function openLobby(action,game){
+  const invited=enabled&&action==="join"&&consumeInvite(location,history);
   const dialog=$("#room-dialog"),title=$("#room-title"),body=$("#room-body"),note=$("#room-note");
   const exit=()=>location.replace("../../");
   let self,started=false,ended=false,disconnected=false,optedIn=false,pendingUpdate;
@@ -82,6 +84,28 @@ export function openLobby(action,game){
       "Start another game when everyone is ready. Same room and code.":optedIn?
       "Ready for another round. Waiting for the host.":"Choose Rematch to stay with this group.";
   }
+  function shareControls(){
+    const url=inviteURL(location,self.room);
+    const group=node("section","");
+    group.id="room-sharing";
+    async function share(copyOnly){
+      const result=await shareInvite(url,navigator,copyOnly);
+      if(ended||started||!group.isConnected)return;
+      if(result==="copied")note.textContent="Room link copied. Paste it into a private message.";
+      if(result==="manual"){
+        const link=group.querySelector("input")||document.createElement("input");
+        link.readOnly=true;link.value=url;
+        link.setAttribute("aria-label","Private room link");
+        group.append(link);link.focus();link.select();
+        note.textContent="Copy the selected link and send it privately.";
+      }
+    }
+    const native=typeof navigator.share==="function";
+    const send=button(native?"Share room":"Copy room link",()=>share(false));
+    send.id="room-share";group.append(send);
+    if(native)group.append(button("Copy link",()=>share(true)));
+    body.append(group);
+  }
   function render(){
     if(!self||ended)return;
     if(party.finished)return showResults();
@@ -94,6 +118,7 @@ export function openLobby(action,game){
     });
     invite.id="room-invite";invite.title="Copy room code";
     body.replaceChildren(invite);
+    if(host())shareControls();
     for(const p of players){
       const row=rosterRow(p,p.ready?"Ready":"Waiting");
       if(host()&&p!==me)row.append(button("Remove",()=>net.send("room.kick",{playerId:p.playerId})));
@@ -158,7 +183,7 @@ export function openLobby(action,game){
       case "room.created":case "room.joined":case "session.resumed":
         self=m;disconnected=false;
         if(started)announce();
-        else note.textContent=host()?"Tap the code to copy it. Approve only guests you expect.":"Ready up when you want to play.";
+        else note.textContent=host()?"Share privately with friends on the dev network. Approve only guests you expect.":"Ready up when you want to play.";
         break;
       case "room.request":{
         const token={};requests.set(m.requestId,token);
@@ -213,6 +238,18 @@ export function openLobby(action,game){
   if(action==="host"){
     title.textContent="Opening a room…";net.connect();return;
   }
+  function requestEntry(code){
+    body.replaceChildren();
+    title.textContent="Waiting for approval";
+    note.textContent="The host has 30 seconds to accept.";
+    net.connect(code);
+  }
+  if(invited){
+    if(document.prerendering){
+      document.addEventListener("prerenderingchange",()=>requestEntry(invited),{once:true});
+    }else requestEntry(invited);
+    return;
+  }
   title.textContent="Join a room";
   note.textContent="Enter the eight characters shared by the host.";
   const form=node("form",""),fields=node("section",""),inputs=[];
@@ -236,6 +273,6 @@ export function openLobby(action,game){
   form.onsubmit=e=>{
     e.preventDefault();const code=inputs.map(n=>n.value).join("");
     if(!valid()||!codePattern.test(code))return;
-    form.remove();title.textContent="Waiting for approval";note.textContent="The host has 30 seconds to accept.";net.connect(code);
+    requestEntry(code);
   };
 }
