@@ -42,6 +42,7 @@ export function validate(s,n,count){
         int(s.end,count-1,-2)&&typeof s.paused==="boolean"&&faction(s.majority)&&int(s.seconds,46000));
   check(typeof s.land==="string"&&s.land.length===(n+1)**2&&!/[^0-7]/.test(s.land));
   check(Array.isArray(s.bogs)&&s.bogs.length<=n*n&&s.bogs.every(i=>int(i,n*n-1)));
+  rows(s.effects,48,6,(x,y,k,a,l,d)=>x>=0&&x<=n&&y>=0&&y<=n&&int(k,10)&&a>=0&&a<=l&&l>0&&l<=5&&int(d,1));
   rows(s.props,n*n,6,(x,y,k,v)=>pos(x)&&pos(y)&&int(k,1)&&int(v,32));
   rows(s.homes,n*n,10,(x,y,i,l,c,p)=>pos(x)&&pos(y)&&int(i,count-1)&&int(l,4,1)&&int(c,14,1)&&int(p,14));
   rows(s.units,2048,12,(x,y,i,id,hp,m,r)=>pos(x)&&pos(y)&&int(i,count-1)&&int(id,1e8)&&int(m,4,1)&&int(r,3,1));

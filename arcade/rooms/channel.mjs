@@ -2,12 +2,13 @@ import {Client} from "./colyseus.js";
 
 export const codePattern=/^[A-HJ-NP-Z2-9]{8}$/;
 export const enabled=location.origin==="https://dev.jasondaemon.net";
-const options={v:1,game:"meddle",gameVersion:"1.1.0"};
+
 const magic=0x44435231;
 
 // One independently decodable state per update. No partial snapshots or
 // growing send queue. A missed frame is superseded by the next one.
-export function channel({control,frame,status,closed}) {
+export function channel({game,gameVersion,control,frame,status,closed}) {
+  const options={v:1,game,gameVersion};
   let socket,identity,seq=0,attempt=0,deadline=0,timer,done=false;
   const send=(type,fields={})=>{
     if(!done&&socket?.connection.isOpen)socket.send("control",{v:1,type,...fields});

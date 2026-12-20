@@ -15,4 +15,4 @@
 #room-digits input:nth-child(4){margin-right:6px}
 #room-digits input:focus{outline:2px solid #67dfd3}
 #net-status:not(:empty){position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:20;background:#161821ef;border:1px solid #ffd872;padding:10px 14px;color:#ffdf91;text-align:center;pointer-events:none}
-body.online [data-speed],body.online #share,body.online.guest #pause,body.online [data-power=armageddon]{display:none!important}
+body.online .speed-row,body.online #share,body.online.guest #pause,body.online [data-power=armageddon]{display:none!important}

@@ -11,7 +11,7 @@ export function openLobby(action,game){
   const exit=()=>location.replace("../../");
   let self,players=[],started=false,ended=false,disconnected=false;
   const requests=new Map();
-  const net=channel({control,frame:b=>{if(started&&!ended&&self.role==="guest")game.frame(b)},status,closed});
+  const net=channel({game:game.slug,gameVersion:game.version,control,frame:b=>{if(started&&!ended&&self.role==="guest")game.frame(b)},status,closed});
   const leave=()=>{net.leave();exit()};
   $("#room-exit").onclick=leave;
   dialog.oncancel=e=>e.preventDefault();
@@ -26,7 +26,7 @@ export function openLobby(action,game){
     ended=true;game.stop();
     title.textContent=started?"Match ended":"Room unavailable";
     note.textContent=({rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the code and development network, then try again.";
-    body.replaceChildren(button("Try again",()=>location.reload()));
+    body.replaceChildren(...(started?[]:[button("Try again",()=>location.reload())]));
     $("#room-exit").onclick=exit;
     if(!dialog.open)dialog.showModal();
   }

@@ -198,7 +198,6 @@ function select(
           ? "Online multiplayer"
           : game.players,
     ];
-    $("#stage-mode-note").hidden = mode !== "preview";
     if (game.mobile_ready) traits.push("Touch ready");
     else if (/keyboard/i.test(game.controls)) traits.push("Keyboard");
     $("#game-traits").replaceChildren(...traits.map((t) => span("", t)));
@@ -484,6 +483,7 @@ async function load() {
     $("#stage-description").textContent =
       "The game collection couldn’t load. Check your connection and try again.";
     $("#error").hidden = false;
+    $("#host-room").hidden = $("#join-room").hidden = true;
     play.hidden = true;
     favorite.hidden = true;
   }
