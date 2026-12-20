@@ -70,7 +70,6 @@ button.held,
 }
 header,
 nav,
-#stats,
 .top,
 label,
 #buttons,
@@ -81,6 +80,7 @@ label,
   gap: 6px;
 }
 header {
+  justify-content: flex-end;
   padding: 6px 0 9px;
   gap: clamp(12px, 4vw, 48px);
 }
@@ -88,33 +88,14 @@ nav button,
 .top button {
   font-size: 21px;
 }
+/* Live text equivalent of the in-game pixels for screen readers. */
 #stats {
-  flex: 1;
-  min-width: 0;
-  gap: 3px;
-}
-#stats div {
-  text-align: center;
-  color: var(--aqua);
-  font-size: clamp(10px, 1.3vw, 13px);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-#stats div:nth-child(2) {
-  color: #b9a4ff;
-}
-#stats div:nth-child(3) {
-  color: var(--gold);
-}
-#stats div:last-child {
-  color: #7ef8b3;
-}
-b {
-  display: block;
-  color: white;
-  font-size: clamp(15px, 2.5vw, 23px);
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 #stage {
   grid-area: 2/1;
@@ -248,8 +229,8 @@ small {
   white-space: pre-line;
 }
 #award {
-  align-self: start;
-  margin-top: 8px;
+  align-self: center;
+  transform: translateY(160%);
 }
 #deck {
   display: none;
@@ -335,9 +316,7 @@ input {
     flex-direction: column-reverse;
     padding: 0 6px;
   }
-  #stats {
-    width: 100%;
-  }
+
   nav {
     width: 100%;
     justify-content: flex-end;
@@ -352,7 +331,9 @@ input {
     gap: 10px;
   }
 }
-@media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (pointer: coarse) {
+@media (min-width: 900px) and (min-aspect-ratio: 13/10),
+  (orientation: landscape) and (max-height: 620px),
+  (orientation: landscape) and (pointer: coarse) {
   #cabinet {
     max-width: 100%;
     grid-template-columns: clamp(94px, 16vw, 160px) minmax(0, 1fr) clamp(94px, 16vw, 160px);
@@ -372,10 +353,7 @@ input {
     gap: 4px;
     padding: 0;
   }
-  #stats {
-    flex-direction: column;
-    justify-content: space-evenly;
-  }
+
   nav {
     position: absolute;
     top: 2px;
@@ -426,8 +404,10 @@ input {
     width: 100%;
   }
   #deck[inert] button {
-    opacity: .42;
+    opacity: 0.42;
   }
+}
+@media (orientation: landscape) and (max-height: 620px), (orientation: landscape) and (pointer: coarse) {
   #panel {
     padding: 9px 12px;
     gap: 7px;
@@ -456,9 +436,7 @@ input {
     }
   }
 }
-#meter {
-  display: none;
-}
+
 #legacy {
   font:
     12px ui-monospace,
@@ -478,51 +456,16 @@ input {
       radial-gradient(1.3px 1.3px at 68% 65%, #527ca2, transparent) 0 0/97px 157px,
       radial-gradient(ellipse at 50% 65%, #102841, #02050a 76%);
   }
-  #cabinet {
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
-  }
-  #meter {
-    display: flex;
-    margin: 0 5% 6px;
-    gap: 15px;
-    align-items: center;
-    color: var(--gold);
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-  }
-  #progress {
-    min-width: 10px;
-    flex: 1;
-    height: 7px;
-    accent-color: var(--gold);
-    appearance: none;
-    border: none;
-    background: #1a334a;
-  }
-  #progress::-webkit-progress-bar {
-    background: #1a334a;
-  }
-  #progress::-webkit-progress-value {
-    background: var(--gold);
-  }
   #deck {
     margin-bottom: max(14px, 3dvh);
   }
 }
 @media (max-width: 560px) and (orientation: portrait) {
-  header {
-    gap: clamp(8px, calc(21dvh - 23vw), 88px);
-  }
   nav:before {
     content: "";
     background: url(title.svg?v=1.1.0) left center/contain no-repeat;
     width: 40%;
     height: 44px;
-  }
-  #stats {
-    padding: 8px 2px;
-    border-top: 1px solid #233e54;
   }
 }
 @media (max-height: 360px) and (orientation: landscape) {

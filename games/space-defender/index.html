@@ -10,10 +10,10 @@
     <title>Space Defender</title>
     <link rel="icon" href="icon.webp" />
     <link rel="stylesheet" href="../shared/play-input.css?v=1" />
-    <link rel="stylesheet" href="space-defender.css?v=1.1.0-2" />
+    <link rel="stylesheet" href="space-defender.css?v=1.1.1" />
     <script defer src="../shared/play-input.js?v=1"></script>
     <script defer src="../shared/scores.js?v=1.0.0"></script>
-    <script type="module" src="launch.js?v=1.1.0"></script>
+    <script type="module" src="launch.js?v=1.1.1"></script>
   </head>
   <body>
     <main id="cabinet">
@@ -44,11 +44,6 @@
         <button id="restart" hidden>End run &amp; restart</button>
         <small id="instructions"></small>
       </section>
-      <div id="meter">
-        <span>Next ship</span
-        ><progress id="progress" max="5000" value="0" aria-label="Points toward next ship"></progress
-        ><span id="next">005000</span>
-      </div>
       <footer id="deck" data-play="world">
         <div id="pad"><span>◀</span> Slide to steer · Hold to fire <span>▶</span></div>
         <div id="buttons">

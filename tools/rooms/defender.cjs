@@ -6,7 +6,10 @@ const base = process.argv[2] || "http://127.0.0.1:18159/";
 const url = base + "games/space-defender/";
 const probe = `
   window.testFlight = {
-    read:()=>({x:player.x,state,shots,hits,score,level,lives,resumeTime,intermission,pointers:pointers.size,elapsed}),
+    read:()=>({
+      hudText:hudKey,
+      hudFits:hud.length>0 && hud.every(v=>v.y+v.size/2<HUD_HEIGHT && v.y>=v.size/2 && v.x>=v.size/2 && v.x+v.size/2<=BASE_WIDTH),
+      x:player.x,state,shots,hits,score,level,lives,resumeTime,intermission,pointers:pointers.size,elapsed}),
     // Set up edge cases, then let the actual simulation resolve the collisions.
     ready(){resumeTime=intermission=impactFreeze=0;enemyBullets=[];fireCooldown=0},
     shield(){
@@ -14,7 +17,7 @@ const probe = `
       enemyBullets=[{x:102,y:379,vy:240}];
       step(.05);return shields[0].hp;
     },
-    upper(){formationY=330;invaders=invaders.filter(i=>i.row===0);step(.016);return state},
+    upper(){formationY=HUD_HEIGHT+302;invaders=invaders.filter(i=>i.row===0);step(.016);return state},
     clear(){
       score=4740;
       formationY=70;formationX=60;
@@ -22,7 +25,7 @@ const probe = `
       step(.016);
     },
     gold(){
-      ufo={gold:true,x:200,y:32,vx:165};bullets=[{x:202,y:34,vy:-280}];shots++;step(.016);
+      ufo={gold:true,x:200,y:HUD_HEIGHT+8,vx:165};bullets=[{x:202,y:HUD_HEIGHT+10,vy:-280}];shots++;step(.016);
     },
     lose(){formationY=460;step(.016);step(.016)},
     die(){lives=1;enemyBullets=[{x:player.x,y:player.y,vy:200}];step(.016)},
@@ -73,7 +76,9 @@ const probe = `
         await page.waitForTimeout(180);
         const checks = await page.evaluate(() => {
           const problems = [];
-          for (const node of document.querySelectorAll("nav button,#start,.game-surface,#pad,#stats")) {
+          if (document.querySelector("#stats").offsetWidth > 1 || !testFlight.read().hudFits)
+            problems.push("in-game scoreboard");
+          for (const node of document.querySelectorAll("nav button,#start,.game-surface,#pad")) {
             if (!node.offsetHeight) continue;
             const r = node.getBoundingClientRect();
             if (
@@ -165,6 +170,7 @@ const probe = `
     });
     assert.deepEqual([clear.score, clear.level, clear.lives], [5000, 2, 4]);
     assert(clear.intermission > 0);
+    await page.waitForFunction(() => testFlight.read().hudText.startsWith("5000/0/2/4/"));
     await page.evaluate(() => {
       testFlight.ready();
       testFlight.gold();

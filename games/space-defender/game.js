@@ -9,8 +9,9 @@ const SETTINGS_KEY = "space-defender_settings";
 const RECORDS_KEY = "space-defender.records.v1";
 
 const BASE_WIDTH = 600;
-const BASE_HEIGHT = 520;
-const HUD_HEIGHT = 28;
+// Keep the original combat distances below the scoreboard.
+const HUD_HEIGHT = 52;
+const BASE_HEIGHT = HUD_HEIGHT + 492;
 const INVADER_SPACING_X = 46;
 const INVADER_SPACING_Y = 32;
 
@@ -125,6 +126,34 @@ const drawVoxelBlock = (ctx, x, y, size, color) => {
   ctx.fillStyle = shadeHex(color, -48);
   ctx.fillRect(x, y + size - 1, size, 1);
   ctx.fillRect(x + size - 1, y + 1, 1, size - 1);
+};
+
+const voxelGlyphs = {
+  0: ["111", "101", "101", "101", "111"],
+  1: ["010", "110", "010", "010", "111"],
+  2: ["111", "001", "111", "100", "111"],
+  3: ["111", "001", "111", "001", "111"],
+  4: ["101", "101", "111", "001", "001"],
+  5: ["111", "100", "111", "001", "111"],
+  6: ["111", "100", "111", "101", "111"],
+  7: ["111", "001", "010", "010", "010"],
+  8: ["111", "101", "111", "101", "111"],
+  9: ["111", "101", "111", "001", "111"],
+  A: ["010", "101", "111", "101", "101"],
+  C: ["111", "100", "100", "100", "111"],
+  E: ["111", "100", "110", "100", "111"],
+  H: ["101", "101", "111", "101", "101"],
+  I: ["111", "010", "010", "010", "111"],
+  O: ["111", "101", "101", "101", "111"],
+  P: ["110", "101", "110", "100", "100"],
+  R: ["110", "101", "110", "101", "101"],
+  S: ["111", "100", "111", "001", "111"],
+  V: ["101", "101", "101", "101", "010"],
+  W: ["101", "101", "111", "111", "101"],
+  "-": ["000", "000", "111", "000", "000"],
+  "<": ["001", "010", "100", "010", "001"],
+  ">": ["100", "010", "001", "010", "100"],
+  " ": ["0", "0", "0", "0", "0"],
 };
 
 export function createApp(osAPI) {
@@ -448,14 +477,52 @@ export function createApp(osAPI) {
 
   const diffSettings = () => DIFFICULTY[settings.difficulty] || DIFFICULTY.normal;
 
+  const addVoxelText = (target, text, centerX, topY, color, size = 2, depth = 3) => {
+    const glyphs = [...text].map((character) => voxelGlyphs[character] || voxelGlyphs[" "]);
+    const widths = glyphs.map((glyph) => glyph[0].length);
+    const totalWidth =
+      (widths.reduce((sum, width) => sum + width, 0) + Math.max(0, glyphs.length - 1)) * size;
+    let cursorX = centerX - totalWidth / 2;
+    glyphs.forEach((glyph, glyphIndex) => {
+      glyph.forEach((row, rowIndex) => {
+        for (let column = 0; column < row.length; column += 1) {
+          if (row[column] !== "1") continue;
+          target.push({
+            x: cursorX + column * size + size / 2,
+            y: topY + rowIndex * size + size / 2,
+            z: depth / 2,
+            size: size * 0.9,
+            depth,
+            color,
+          });
+        }
+      });
+      cursorX += (widths[glyphIndex] + 1) * size;
+    });
+  };
+
+  // Cache the original arcade glyphs until a digit or the viewport scale changes.
+  const hud = [];
+  let hudKey;
   const updateHud = () => {
     setText(stat.score, fmt(score));
     setText(stat.high, fmt(Math.max(score, highScore)));
     setText(stat.level, String(level).padStart(2, "0"));
     setText(stat.lives, String(lives));
-    setText($("next"), fmt(nextShip));
-    const progress = score % SHIP_INTERVAL;
-    if ($("progress").value !== progress) $("progress").value = progress;
+    const compact = view.scale < 0.96;
+    const key = [score, highScore, level, lives, compact].join("/");
+    if (hudKey === key) return;
+    hudKey = key;
+    hud.length = 0;
+    for (const [x, label, value, color] of [
+      [90, "SCORE<1>", stat.score.textContent, "#71dcff"],
+      [255, "HI-SCORE", stat.high.textContent, "#938bff"],
+      [405, "WAVE", stat.level.textContent, "#ffd166"],
+      [530, "SHIPS", stat.lives.textContent, "#76ec9f"],
+    ]) {
+      addVoxelText(hud, label, x, compact ? 5 : 9, color, compact ? 3.2 : 2.2, 3);
+      addVoxelText(hud, value, x, 25, "#f7f7f2", Math.min(compact ? 4 : 3, 32 / value.length), 4);
+    }
   };
 
   const createInvaders = () => {
@@ -688,7 +755,6 @@ export function createApp(osAPI) {
         });
       }
     });
-    bullets = bullets.filter((b) => b.y > -20);
 
     enemyBullets.forEach((b) => {
       b.fromY = b.y;
@@ -781,7 +847,7 @@ export function createApp(osAPI) {
         }
       }
     });
-    bullets = bullets.filter((b) => !b.hit);
+    bullets = bullets.filter((b) => !b.hit && b.y >= HUD_HEIGHT);
 
     // A fast projectile may traverse more than a shield cell in one frame.
     const stopped = (b) => {
@@ -941,7 +1007,7 @@ export function createApp(osAPI) {
     haze.addColorStop(0, "#12386352");
     haze.addColorStop(1, "#07101a00");
     ctx.fillStyle = haze;
-    ctx.fillRect(0, 0, 600, 520);
+    ctx.fillRect(0, 0, BASE_WIDTH, BASE_HEIGHT);
     stars.forEach((star) => {
       const alpha = 0.14 + star.depth * 0.18 + (Math.sin(starTime * star.speed + star.phase) + 1) * 0.1;
       const rgb = star.tint > 0.9 ? "255,220,151" : star.tint > 0.68 ? "113,220,255" : "198,224,242";
@@ -952,12 +1018,22 @@ export function createApp(osAPI) {
           (reduced.matches ? 0 : (player.x - 300) * star.depth * 0.045)) %
         view.baseWidth;
       const starY = (star.y + starTime * star.depth * 1.8) % view.baseHeight;
+      if (starY < HUD_HEIGHT) return;
       ctx.fillStyle = `rgba(${rgb},${alpha})`;
       ctx.fillRect(Math.round(starX), Math.round(starY), star.size, star.size);
       if (star.depth > 0.82 && star.tint > 0.94) ctx.fillRect(Math.round(starX), Math.round(starY - 3), 1, 3);
     });
 
-    const voxelScene = [];
+    // Draw outside the shake transform so all four counters stay steady.
+    const showHud = state !== "intro";
+    const voxelScene = voxelLayer && showHud ? hud.slice() : [];
+    if (!voxelLayer && showHud) {
+      for (const block of hud) {
+        ctx.fillStyle = block.color;
+        const size = block.size / 0.9;
+        ctx.fillRect(block.x - size / 2, block.y - size / 2, size, size);
+      }
+    }
     let shakeX = 0;
     let shakeY = 0;
     if (screenShake > 0) {
@@ -1088,6 +1164,7 @@ export function createApp(osAPI) {
     });
 
     particles.forEach((p) => {
+      if (p.y < HUD_HEIGHT) return;
       if (!reduced.matches && p.maxLife > 0.4 && p.life > p.maxLife - 0.1) {
         ctx.fillStyle = "#ffe9afaa";
         ctx.fillRect(p.x - 2, p.y - 2, 5, 5);
@@ -1122,7 +1199,7 @@ export function createApp(osAPI) {
       ctx.fillStyle = "rgba(255, 214, 102, 0.95)";
       ctx.font = "12px 'Avenir Next', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(p.text, p.x, p.y);
+      ctx.fillText(p.text, p.x, Math.max(HUD_HEIGHT + 14, p.y));
     });
   };
   function steer(x) {
@@ -1392,7 +1469,7 @@ export function createApp(osAPI) {
   return {
     title: "Space Defender",
     width: 620,
-    height: 520,
+    height: BASE_HEIGHT,
     aspectRatio: view.baseWidth / view.baseHeight,
     content: wrapper,
     onSuspend: () => {
