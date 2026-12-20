@@ -1,3 +1,4 @@
+import {restoreRecords} from './records.js?v=50';
 import { CARS } from './garage.js?v=39';
 
 export const CAREER_KEY = 'racecar_careers_v1'; // Never overwrite racecar_progress_v2.
@@ -23,7 +24,7 @@ export const UPGRADES={
 const integer=(v,max=1e9)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
 export function newCareer(difficulty) {
   return {difficulty,wallet:0,car:'metro',owned:['metro'],parts:{},paint:{},admitted:[0],circuit:0,
-    podiums:[],series:{},races:0,earned:0,settled:[]};
+    tuning:{},number:{},livery:{},contracts:[],trophies:{},bests:{},podiums:[],series:{},races:0,earned:0,settled:[]};
 }
 export function restoreCareers(raw={}) {
   const data={active:['easy','normal','hard'].includes(raw?.active)?raw.active:'normal',profiles:{}};
@@ -50,6 +51,7 @@ export function restoreCareers(raw={}) {
       if(s && Array.isArray(s.points)&&s.points.length===4)
         p.series[i]={round:integer(s.round,3),points:s.points.map(n=>integer(n,40))};
     }
+    restoreRecords(old,p);
     data.profiles[difficulty]=p;
   }
   return data;
@@ -85,6 +87,9 @@ export function tunedCar(p,id=p.car,previewPart=null) {
     if(car.id==='ufo'&&['tires','nitrous'].includes(k))continue;
     car[u.stat]*=1+u.step*Math.min(3,(p.parts[id]?.[k]||0)+(previewPart===k?1:0));
   }
+  const tune=p.tuning?.[id]||0;
+  car.speed*=1+.055*tune;car.accel*=1-.12*tune;
+  car.livery=p.livery?.[id]||0;car.number=p.number?.[id]||0;
   car.paint=p.paint[id];car.boost=(car.unlimitedNitro||p.parts[id]?.nitrous||previewPart==='nitrous')?car.boost:0;
   return car;
 }
@@ -94,9 +99,9 @@ export function configureCareerRivals(run,p) {
   const level=[0,0,1,2,3][p.circuit];
   run.rivals.forEach((r,i)=>{
     r.carId=grids[p.circuit][i];r.name=['KAI','MARA','SOL'][i];
-    r.performance=tunedCar({...p,parts:{[r.carId]:{engine:level,transmission:level,tires:level,brakes:level}}},r.carId);
+    r.performance=tunedCar({...p,tuning:{},parts:{[r.carId]:{engine:level,transmission:level,tires:level,brakes:level}}},r.carId);
     r.racePace=({easy:.9,normal:1,hard:1.07})[p.difficulty];
-    r.cornerPace=[.74,.82,.91,.94,.97][p.circuit];
+    r.cornerPace=[.695,.82,.91,.94,.97][p.circuit];
   });
 }
 // Same straight-line acceleration and speed cap as Run.update (without boost).
@@ -125,6 +130,7 @@ export function settle(p,run) {
       championshipPlace=1+s.points.slice(1).filter(points=>points>s.points[0]).length;
       if(championshipPlace<=3) {
         if(!p.podiums.includes(p.circuit))p.podiums.push(p.circuit);
+        p.trophies[p.circuit]=Math.min(p.trophies[p.circuit]||4,championshipPlace);
         championship=Math.round(c.prize*[1,.7,.5][championshipPlace-1]);
       }
       p.series[p.circuit]={round:0,points:[0,0,0,0]};

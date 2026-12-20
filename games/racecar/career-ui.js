@@ -1,6 +1,6 @@
 import { CARS } from './garage.js?v=39';
 import { FINISHES } from './finishes.js?v=39';
-import { CIRCUITS, PRICES, UNLOCKS, UPGRADES, buyCar, upgrade, upgradeCost, admit, tunedCar, performanceCurve, carPotential, series, carPrice, carAvailable } from './career.js?v=39';
+import { CIRCUITS, PRICES, UNLOCKS, UPGRADES, buyCar, upgrade, upgradeCost, admit, tunedCar, performanceCurve, carPotential, series, carPrice, carAvailable } from './career.js?v=50';
 import { careerTrack } from './career-tracks.js?v=39';
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString();
@@ -9,12 +9,13 @@ let carPage=0;
 let generation=0;
 const thumbnails=new Map();
 let previews=[],lastPreview=0,previewAngle=0;
+export const inspectedCar=()=>inspecting;
 export function animateGarage(view,now,dt) {
   if(view.reduced||document.hidden)return;
   previewAngle=(previewAngle+dt*.22)%(Math.PI*2);
   if(now-lastPreview<1000/24)return;
   lastPreview=now;
-  for(const p of previews)if(p.canvas.getClientRects().length)view.previewCar(p.canvas,p.id,p.paint,p.locked,previewAngle);
+  for(const p of previews)if(p.canvas.getClientRects().length)view.previewCar(p.canvas,p.id,p.paint,p.locked,previewAngle,p.style);
 }
 function button(text,action,disabled=false) {
   const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=disabled;b.onclick=action;return b;
@@ -155,14 +156,15 @@ export function renderCareerGarage(p,view,changed) {
     setTimeout(paintThumb,0);
   }
   function show(car) {
+
     $('garage-current').textContent=car.name+(car.id===p.car?' · Equipped':' · Preview');
     purchaseGraph(p,car.id);
     const owned=p.owned.includes(car.id),available=carAvailable(p,car.id);
     $('car-stats').textContent=`${car.name} · ${car.class}${!available?' · Available in '+CIRCUITS[UNLOCKS[car.id]].name:''}`;
     if(car.id==='ufo')$('car-stats').textContent+=' · Perfect grip · Unlimited nitro · Unranked';
-    view?.previewCar($('garage-preview'),car.id,p.paint[car.id],!available);
+    view?.previewCar($('garage-preview'),car.id,p.paint[car.id],!available,previewAngle,tunedCar(p,car.id));
     previews=previews.filter(p=>p.canvas!==$('garage-preview'));
-    previews.push({canvas:$('garage-preview'),id:car.id,paint:p.paint[car.id],locked:!available});
+    previews.push({canvas:$('garage-preview'),id:car.id,paint:p.paint[car.id],locked:!available,style:tunedCar(p,car.id)});
     $('garage-preview').setAttribute('aria-label',`${car.name}${available?'':' · Locked, grayscale preview'}`);
     $('car-list').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.car===car.id)));
     $('purchase-note').textContent=owned?(car.class==='Collection'?'Collector vehicle · A side-grade, not a competitive advantage.':'Owned · Paint is always free.'):
@@ -171,6 +173,8 @@ export function renderCareerGarage(p,view,changed) {
     $('car-actions').replaceChildren(button(owned?(p.car===car.id?'SELECTED':'SELECT CAR'):`BUY · ${money(carPrice(p,car.id))}`,()=>{
       if(owned)p.car=car.id;else if(!buyCar(p,car.id))return;changed();
     },owned?p.car===car.id:!available||p.wallet<carPrice(p,car.id)));
+    const test=button('Test drive',()=>document.dispatchEvent(new CustomEvent('testcar',{detail:car.id})),car.id==='ufo'&&!available);
+    test.id='test-drive';$('car-actions').append(test);
     const paint=$('car-paint');paint.replaceChildren();
     const factory='#'+FINISHES[car.id].color.toString(16).padStart(6,'0');
     for(const [name,color] of [['Factory',factory],['Red','#ff3048'],['Orange','#ff8b24'],['Yellow','#ffdc45'],['Green','#54d865'],['Blue','#168fff'],['Purple','#a45cff'],['White','#edf3f7'],['Black','#202832']]) {

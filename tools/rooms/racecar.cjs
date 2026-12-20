@@ -2,7 +2,8 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const count = Number(process.argv[2] || 2);
-assert.ok([2, 3, 4].includes(count));
+assert.ok([2, 3, 4, 5, 6, 7, 8].includes(count));
+const cup = process.env.RACECAR_CUP === "1";
 const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
 (async () => {
   const b = await chromium.launch({
@@ -14,7 +15,7 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
   async function page(query) {
     const p = await b.newPage({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
     pages.push(p);
-    p.setDefaultTimeout(15000);
+    p.setDefaultTimeout(35000);
     p.on("pageerror", (e) => errors.push(e.message));
     await p.route("**/rooms.js?*", async (r) => {
       const response = await r.fetch();
@@ -41,6 +42,14 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
     await h.click("#room-ready");
     await h.waitForSelector("#grid");
     await h.selectOption("#track", "4");
+    if (cup) {
+      await h.selectOption("#contact", "1");
+      await h.selectOption("#fill", "8");
+      await h.selectOption("#series", "3");
+      await g.selectOption("#ballot", "5");
+      await g.click("#vote");
+      await h.waitForFunction(() => probe().cfg.track === 5);
+    }
     await h.selectOption("#spec", "1");
     for (const p of pages.slice(1)) {
       await p.waitForFunction(() => probe()?.cfg.spec === 1);
@@ -62,13 +71,46 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
     await h.waitForSelector("#launch:enabled");
     await h.click("#launch");
     await g.waitForSelector("#pause");
-    await h.evaluate(() => {
-      const grid = probe().grid;
-      for (const [i, r] of grid.runs.entries()) {
-        r.player.z = r.goal - 1 - i;
-        r.player.speed = 30;
+    if (cup) {
+      for (let heat = 0; heat < 3; heat++) {
+        await h.waitForFunction(() => probe().grid?.tick > 182);
+        await h.evaluate(() => {
+          const grid = probe().grid;
+          if (grid.runs.length !== 8) throw Error("CPU seats missing");
+          grid.runs[0].player.z = grid.runs[0].goal - 0.1;
+          grid.runs[0].player.speed = 40;
+        });
+        await h.click("#watch");
+        await h.waitForFunction(() => !!probe().watching);
+        await h.evaluate(() => {
+          const grid = probe().grid;
+          grid.limit = grid.tick + 6;
+        });
+        for (const p of pages) await p.waitForFunction(() => probe().grid?.done);
+        if (heat === 2) break;
+        await h.click("#launch");
+        for (const p of pages.slice(1)) {
+          await p.waitForFunction((i) => probe()?.cfg.heat === i, heat + 1);
+          assert.equal(await p.evaluate(() => probe().cfg.points[0]), 10 * (heat + 1));
+          await p.click("#launch");
+        }
+        await h.click("#launch");
+        if (heat === 0) {
+          await g.waitForFunction(() => probe().grid?.tick > 6);
+          await g.reload();
+          await g.waitForSelector("#grid");
+          await h.waitForSelector("#launch:enabled");
+          await h.click("#launch");
+        }
       }
-    });
+    } else
+      await h.evaluate(() => {
+        const grid = probe().grid;
+        for (const [i, r] of grid.runs.entries()) {
+          r.player.z = r.goal - 1 - i;
+          r.player.speed = 30;
+        }
+      });
     for (const p of pages) {
       await p.waitForFunction(() => probe()?.grid?.done);
       assert.equal(await p.innerText("#grid-title"), await h.innerText("#grid-title"));

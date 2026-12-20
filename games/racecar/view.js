@@ -1,16 +1,17 @@
+import {climate,landmarks} from './atmosphere.js?v=50';
 import {raceFurniture} from './track-detail.js?v=43';
 import * as THREE from "../vendor/three/three.module.min.js";
-import {detailSurface} from './surfaces.js?v=39';
-import {DrivingEffects} from './driving-effects.js?v=39';
+import {detailSurface} from './surfaces.js?v=50';
+import {DrivingEffects} from './driving-effects.js?v=50';
 import {addDistrictScenery} from './district-scenery.js?v=39';
 import { canyonBounds, canyonTerrain, inCanyon } from './canyon.js?v=39';
 import { configureShadows, followShadowLight } from './lighting.js?v=39';
 import { unwrapHeading } from "./parallax.js?v=39";
 import { createBackdrop, updateBackdrop } from "./backdrop.js?v=39";
-import { ImportedVehicles } from "./imported-vehicles.js?v=43";
+import { ImportedVehicles } from "./imported-vehicles.js?v=50";
 import { addArchitecture } from "./scenery.js?v=39";
 import { followMovingTarget } from './camera-motion.js?v=39';
-import { ENVIRONMENTS, addEnvironment, environmentBackdrop, loadEnvironmentModels, addTerrain } from './environments.js?v=43';
+import { ENVIRONMENTS, addEnvironment, environmentBackdrop, loadEnvironmentModels, addTerrain } from './environments.js?v=50';
 import {
   buildTrack,
   trackPoint,
@@ -184,7 +185,7 @@ export class RoadScene {
       const texture=new THREE.CanvasTexture(label),material=new THREE.MeshBasicMaterial({map:texture,transparent:true});
       const geometry=new THREE.PlaneGeometry(1.3,.65),number=new THREE.Mesh(geometry,material);number.position.set(x,height/2,2.41);scene.add(number);resources.push(texture,material,geometry);
       const entry=entries[place-1];if(!entry)continue;
-      const car=this.vehicles.create(entry.paint||0x2478de,entry.carId,entry.paint);
+      const car=this.vehicles.create(entry.paint||0x2478de,entry.carId,entry.paint,entry);
       // All imported models are normalized nose-first along -Z.
       car.rotation.y=Math.PI+.35;
       const bounds=new THREE.Box3().setFromObject(car),size=bounds.getSize(new THREE.Vector3());car.scale.multiplyScalar(3.7/Math.max(size.x,size.z));
@@ -223,16 +224,16 @@ export class RoadScene {
       ctx.fillRect(-3,-5,Math.max(1,6*Math.abs(Math.cos(p.time*2+i))),9);ctx.restore();
     }
   }
-  previewCar(canvas, id, paint, locked=false, angle=0) {
+  previewCar(canvas, id, paint, locked=false, angle=0, style={}) {
     this.previews ||= new Map();
-    const key=[id,paint,locked,canvas.width,canvas.height].join(':');
+    const key=[id,paint,style.number,style.livery,locked,canvas.width,canvas.height].join(':');
     let preview=this.previews.get(canvas);
     if(preview?.key!==key) {
     if(preview) {preview.target.dispose();preview.grayMaterials.forEach(m=>m.dispose());this.vehicles.release(preview.car);}
     const scene=new THREE.Scene(); scene.background=new THREE.Color(0x101d2a);
     scene.add(new THREE.HemisphereLight(0xd9efff,0x40506a,2.5));
     const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(4,6,5);scene.add(light);
-    const car=this.vehicles.create(paint||0x2478de,id,paint); scene.add(car);
+    const car=this.vehicles.create(paint||0x2478de,id,paint,style); scene.add(car);
     const grayMaterials=[];
     if(locked) car.traverse(o=>{if(o.isMesh){
       const material=o.material.clone();
@@ -351,7 +352,12 @@ export class RoadScene {
             ...trackStrip(this.track, s, end, lane - 0.06, lane + 0.06, 0.04),
           );
     }
-    detailSurface(this.mesh(road, 0x29313e).material,'asphalt');
+    const roadMesh=this.mesh(road, 0x29313e);
+    if(run.weather==='rain'){
+      roadMesh.material.dispose();
+      roadMesh.material=new THREE.MeshPhongMaterial({color:0x202838,specular:0x9aaabc,shininess:65,side:THREE.DoubleSide});
+    }
+    detailSurface(roadMesh.material,run.weather==='rain'?'wet':'asphalt');
     const rails=[],shoulders=[],railPosts=[];
     for(let s=start;s<length;s+=4)for(const side of [-1,1]) {
       const end=Math.min(s+4,length);
@@ -370,7 +376,7 @@ export class RoadScene {
     railPosts.forEach((p,i)=>{supportPose.position.set(p.x,.425,p.y);supportPose.updateMatrix();supports.setMatrixAt(i,supportPose.matrix);});
     supports.userData.owned=true;supports.computeBoundingSphere();this.static.add(supports);
     this.mesh(edge, run.route.accent);
-    if(this.track.closed)raceFurniture(this.static,this.track,length);
+    if(this.track.closed){raceFurniture(this.static,this.track,length);landmarks(this.static,this.track,run.route)}
     this.mesh(lines, 0xb9c9d0);
     const finishS = this.track.closed ? 0 : run.goal;
     for (let row = 0; row < 2; row++)
@@ -449,8 +455,9 @@ export class RoadScene {
     this.static.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.userData.surface&&o.geometry.type!=='PlaneGeometry'&&o.geometry.type!=='ShapeGeometry'&&!o.material.isMeshBasicMaterial;}});
     const pts = this.track.points;
     this.backdropHeading = null;
-    this.backdrop = environment?environmentBackdrop(run.route.environment):createBackdrop(this.textures, river);
-    this.static.add(this.backdrop);
+    this.backdrop = environment?environmentBackdrop(run.route.environment):
+      run.route.environment==='city'&&run.weather&&run.weather!=='night'?environmentBackdrop('coast'):createBackdrop(this.textures, river);
+    this.static.add(this.backdrop);this.rain=climate(this,run.weather);
     this.drivingEffects=new DrivingEffects(this.static);
     this.cameraReady = false;
     this.mapBounds = {
@@ -485,9 +492,6 @@ export class RoadScene {
     this.scene.add(group);
     return group;
   }
-  burst() {
-    /* Collision feedback is the brief car blink; no camera shake. */
-  }
   draw(run, dt, active) {
     if (!this.track || this.route !== run.route) this.makeWorld(run);
     const p = run.player,
@@ -498,10 +502,19 @@ export class RoadScene {
       target = new THREE.Vector3().copy(pose.position),
       look = new THREE.Vector3().copy(pose.look);
     // Move the chase boom towards the car, preserving the horizon and track geometry.
-    target.lerp(new THREE.Vector3(player.x,0,player.y),this.camera.aspect>1?.36:.24);
+    if(!this.lens)target.lerp(new THREE.Vector3(player.x,0,player.y),this.camera.aspect>1?.36:.24);
     const facing=p.headingError||0;
     look.x-=Math.sin(player.heading)*facing*16;look.z+=Math.cos(player.heading)*facing*16;
-    if (!this.cameraReady) {
+    if(this.lens===2){
+      const a=player.heading+facing;
+      target.set(player.x+Math.cos(a),1.42,player.y+Math.sin(a));
+      look.set(target.x+Math.cos(a)*35,1.13,target.z+Math.sin(a)*35);
+    }
+    if(this.rain){
+      this.rain.visible=!this.reduced;
+      this.rain.position.set(player.x,-(run.time*17%12),player.y);
+    }
+    if (!this.cameraReady||this.lens===2) {
       this.camera.position.copy(target);
       this.look = look;
       this.previousCameraTarget = target.clone();
@@ -515,7 +528,7 @@ export class RoadScene {
       this.previousCameraTarget.copy(target);
       this.previousLookTarget.copy(look);
     }
-    const fov=(this.camera.aspect>1?46:54)+(this.reduced?0:Math.min(7,p.speed*.075)+(run.boosting?3:0));
+    const fov=(this.lens===2?68:this.camera.aspect>1?46:54)+(this.reduced?0:Math.min(7,p.speed*.075)+(run.boosting?3:0));
     this.camera.fov+=(fov-this.camera.fov)*(active?1-Math.exp(-dt*6):1);
     this.camera.updateProjectionMatrix();
     this.camera.lookAt(this.look);
@@ -531,6 +544,7 @@ export class RoadScene {
     const actors = [
         { ...p, id: "player", texture: "player-car" },
         ...run.rivals,
+        ...(run.ghost?[run.ghost]:[]),
         ...run.traffic,
         ...run.pickups,
       ],
@@ -546,7 +560,7 @@ export class RoadScene {
         ({'rival-muscle':'sport','rival-rally':'touring','rival-exotic':'apex',
           'traffic-sedan':'metro','traffic-beetle':'touring','traffic-jeep':'roamer',
           'traffic-pickup':'taxi','traffic-van':'roamer','traffic-truck':'interceptor'})[a.texture];
-      if (obj && obj.userData.carModel !== model && !a.type) {
+      if (obj && (obj.userData.carModel !== model||obj.userData.slot!==a.slot) && !a.type) {
         this.vehicles.release(obj); this.scene.remove(obj); this.objects.delete(a.id); obj=null;
       }
       if (!obj) {
@@ -567,8 +581,15 @@ export class RoadScene {
             colors[a.texture] || 0x2478de,
             model || a.texture?.split("-")[1],
             a.id==='player'?run.car?.paint:a.paint,
+            a.id==='player'?run.car:{},
           );
-          obj.userData.carModel = model;
+          obj.userData.carModel = model;obj.userData.slot=a.slot;
+          if(a.id==='paceGhost')obj.traverse(o=>{
+            if(!o.isMesh)return;
+            const mat=o.material=o.material.clone();
+            mat.transparent=true;mat.depthWrite=false;mat.opacity=.28;mat.color?.set(0x59edff);
+            o.userData.customPaint=true;
+          });
           obj.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true;}});
           this.scene.add(obj);
         } else obj = this.sprite(a.type);
@@ -594,12 +615,7 @@ export class RoadScene {
         obj.position.set(q.x, 0.12, q.y);
         obj.scale.set(a.type ? 2 : 2.7, a.type ? 2 : 4.1, 1);
       }
-      obj.visible = !(
-        a.id === "player" &&
-        !this.reduced &&
-        run.recovery > 0 &&
-        Math.floor(run.time * 12) % 2
-      );
+      obj.visible=!(a.id==="player"&&this.lens===2);
     }
     for (const [id, obj] of this.objects)
       if (!alive.has(id)) {

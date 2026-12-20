@@ -1,15 +1,17 @@
-import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=42";
+import {contract,completeContract,recordKey,sampleTrial,loadGhost,saveTrial} from './records.js?v=50';
+import {gearbox} from './dynamics.js?v=50';
+import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=50";
 import { resultPresentation } from './results.js?v=39';
-import { RoadScene } from "./view.js?v=43";
+import { RoadScene } from "./view.js?v=50";
 import { FrameDiagnostics } from './performance.js?v=39';
 import { captureMotion, interpolateMotion } from './render-motion.js?v=39';
-import { Sound } from "./sound.js?v=39";
+import { Sound } from "./sound.js?v=50";
 import {TouchDrive} from './touch-drive.js?v=41';
 const touchDrive=new TouchDrive();
 import {SecretCode} from './secret-code.js?v=39';
 const secretCode=new SecretCode();
-import { CAREER_KEY, CIRCUITS, restoreCareers, profile, series, tunedCar, settle, configureCareerRivals } from './career.js?v=39';
-import { renderCareerGarage, animateGarage } from './career-ui.js?v=43';
+import { CAREER_KEY, CIRCUITS, restoreCareers, profile, series, tunedCar, settle, configureCareerRivals } from './career.js?v=50';
+import { renderCareerGarage, animateGarage } from './career-ui.js?v=50';
 import { careerTrack } from './career-tracks.js?v=39';
 
 const $ = (id) => document.getElementById(id),
@@ -20,6 +22,8 @@ const online=['host','join'].includes(action);
 let room,careers;
 try { careers=restoreCareers(JSON.parse(localStorage.getItem(CAREER_KEY)||'{}')); }
 catch { careers=restoreCareers(); }
+let storage;
+try{storage=localStorage}catch{}
 let previousMotion = null;
 let renderedRun=null,renderedScreen=null;
 const profiling=new URLSearchParams(location.search).has('profile');
@@ -29,7 +33,7 @@ try {
   const raw = localStorage.getItem(KEY);
   stored = JSON.parse(raw || "{}") || {};
 } catch {}
-const progress = {assist:stored.assist!==false,mode:'race',difficulty:careers.active,sound:stored.sound!==false,reduced:typeof stored.reduced==='boolean'?stored.reduced:null},
+const progress = {guidance:!!stored.guidance,weather:['rain','day','sunset','night'].includes(stored.weather)?stored.weather:'auto',lens:[1,2].includes(stored.lens)?stored.lens:0,assist:stored.assist!==false,mode:'race',difficulty:careers.active,sound:stored.sound!==false,reduced:typeof stored.reduced==='boolean'?stored.reduced:null},
   sound = new Sound(progress.sound),
   keys = new Set(),
   touch = {};
@@ -54,6 +58,14 @@ $("reduced").checked = reduced;
 $('assist').checked=progress.assist;
 $('assist').onchange=()=>{progress.assist=$('assist').checked;if(screen==='paused')run.assist=progress.assist;save()};
 $('online').hidden=!isRoomOrigin(location.origin)||window!==top;
+$('guidance').checked=progress.guidance;
+$('guidance').onchange=()=>{progress.guidance=$('guidance').checked;if(screen==='paused')run.guidance=progress.guidance;save()};
+function changeView(){
+ if(screen!=='playing')return;
+ progress.lens=(progress.lens+1)%3;
+ view.cameraReady=false;save();$('host').focus({preventScroll:true});
+}
+$('camera').onclick=changeView;
 function clearInput() {
   touchDrive.reset();
   $('steering-stick').hidden=true;
@@ -173,7 +185,44 @@ function configureCareer(target) {
   target.careerId=crypto.randomUUID();
   target.cashCollected=0;
 }
-function start() {
+function showLab(){
+ const p=profile(careers),c=tunedCar(p),key=recordKey(p);
+ $('lab-title').textContent=c.name+' / Setup';
+ $('contract').textContent=(p.contracts.includes(c.id)?'✓ Completed · ':'')+contract(c).label;
+ $('tuning').value=p.tuning[p.car]||0;$('number').value=p.number[p.car]||0;
+ $('livery').value=p.livery[p.car]||0;
+ $('livery').options[1].disabled=!p.races;
+ $('livery').options[2].disabled=!p.contracts.length;
+ $('livery').options[3].disabled=!p.podiums.length;
+ $('pilot').checked=progress.guidance;$('lens').value=progress.lens;$('weather').value=progress.weather;
+ $('tuning').onchange=()=>{
+ const car=tunedCar({...p,tuning:{[p.car]:Number($('tuning').value)}});
+ $('tune-note').textContent=Math.round(237.6*car.speed)+' km/h · 0–100 in '+(100/86.4/car.accel).toFixed(2)+'s. Number 0 removes decals. Unlock stripes by racing, Sunset with a works challenge and Champion with a podium.';
+ };
+ $('tuning').onchange();
+ $('best').textContent=run.route.name+' · '+(p.bests[key]?'Personal best '+time(p.bests[key]):'Set a one-lap best to create a ghost.')+' Clear weather. No cash or career points.';
+ const previous={record:key,goal:run.route.length};
+ if(p.bests[key])loadGhost(p,previous,storage);
+ $('trial').textContent=c.id==='ufo'?'Visitor · Unranked':previous.replay?'Race my ghost':p.bests[key]?'Beat my best':'Set a time';
+ $('cups').replaceChildren(...CIRCUITS.map((region,i)=>{
+ const li=document.createElement('li');li.textContent=region.name+' · '+(['','Gold','Silver','Bronze'][p.trophies[i]]||(p.podiums.includes(i)?'Podium':'No podium'));return li;
+ }));
+ $('trophy-title').textContent=p.podiums.length===5?'Career complete · '+p.owned.length+' / 25 cars':'Trophies · '+p.podiums.length+' / 5';
+ $('lab').showModal();
+}
+$('workshop').onclick=showLab;
+function applyLab(){
+ const p=profile(careers);
+ p.tuning[p.car]=Number($('tuning').value);
+ p.livery[p.car]=Number($('livery').value);
+ p.number[p.car]=clamp(Math.floor(Number($('number').value)||0),0,99);
+ progress.weather=$('weather').value;progress.lens=Number($('lens').value);progress.guidance=$('pilot').checked;
+ $('guidance').checked=progress.guidance;$('lab').close();save();renderGarage();
+}
+$('apply-lab').onclick=applyLab;
+$('trial').onclick=()=>{applyLab();start({trial:true})};
+document.addEventListener('testcar',e=>{if(screen==='menu')start({test:e.detail})});
+function start(options={}) {
   if(screen==='splash') {menuPanel('garage');$('garage').open=true;menu();save();return;}
   if (screen === "error" || screen === 'stale') {
     location.reload();
@@ -199,6 +248,15 @@ function start() {
   view.clearPreviews();
   diagnostics=new FrameDiagnostics();diagnosticUpdate=0;
   configureCareer(run);
+  run.guidance=progress.guidance;
+  run.weather=progress.weather==='auto'?(['day','sunset','day','rain','night'][profile(careers).circuit]):progress.weather;
+  if(options.test||options.trial){
+    const p=profile(careers);
+    delete run.careerId;run.practice=true;run.trial=!!options.trial;
+    run.car=tunedCar(p,options.test||p.car);run.rivals=[];run.goal=run.route.length;run.route.laps=1;
+    run.championship={name:options.test?'Test · '+run.car.name:'Time trial'};
+    if(run.trial){run.weather='day';run.record=recordKey(p);run.trace=[];if(p.car!=='ufo')loadGhost(p,run,storage)}
+  }
   outcome = null;
   clearInput();
   save();
@@ -251,6 +309,14 @@ function finish() {
   screen = "results";
   sound.stop();
   clearInput();
+  if(run.practice){
+    const best=saveTrial(profile(careers),run,storage);
+    if(best)save();
+    outcome={qualified:true};
+    overlay(best?'PERSONAL BEST':run.trial?'TIME TRIAL':'TEST DRIVE',run.car.name+' · '+(run.player.finish==null?'Time expired':time(run.player.finish))+(run.noReplay?' · Ghost storage unavailable':'')+' · Career standings unchanged');
+    sound.track(best?'win':'lobby',!best);$('start').textContent='RETURN TO GARAGE';$('menu').hidden=true;updateHUD();return;
+  }
+  const wonContract=completeContract(profile(careers),run);
   const championshipPoints=series(profile(careers)).points;
   const reward=settle(profile(careers),run);
   outcome = {qualified:run.phase==='finished',stars:Math.max(0,4-run.position),unlocked:[]};
@@ -273,12 +339,13 @@ function finish() {
   if(reward?.championshipPlace) {
     presentation.title=reward.championshipPlace===1?'CHAMPIONSHIP WINNER!':reward.championshipPlace<=3?'CHAMPIONSHIP PODIUM':'CHAMPIONSHIP COMPLETE';
     presentation.subtitle=reward.championshipPlace<=3?'Podium earned. Replay for cash or purchase the next circuit.':'Series complete. Return to the garage and try again.';
-    if(profile(careers).circuit===CIRCUITS.length-1&&reward.championshipPlace<=3) {
-      presentation.title='CAREER COMPLETE';presentation.subtitle='All five circuits cleared. Replay a championship or complete your car collection.';
-    }
   } else if(run.phase==='finished') {
     presentation.subtitle='Earnings saved. Your next race is ready in the garage.';
     if(run.position>1)presentation.title='RACE COMPLETE';
+  }
+  if(reward?.championshipPlace&&profile(careers).podiums.length===5){
+    presentation.title='CAREER COMPLETE';
+    presentation.subtitle='All five podiums earned · '+profile(careers).owned.length+' of 25 cars collected · View trophies in Race lab.';
   }
   overlay(presentation.title,presentation.subtitle);
   document.querySelector('.menu-card').classList.add('is-results');
@@ -289,13 +356,15 @@ function finish() {
     const standings=reward?.championshipPlace?[run.player,...run.rivals].map((actor,index)=>({actor,index})).sort((a,b)=>championshipPoints[b.index]-championshipPoints[a.index]||a.index-b.index).map(item=>item.actor):run.standings();
     const canvas=document.createElement('canvas');canvas.width=1100;canvas.height=510;canvas.className='podium-scene';
     canvas.setAttribute('aria-label',(reward?.championshipPlace?'Championship':'Race')+' podium: '+standings.slice(0,3).map((r,i)=>`${i+1}. ${r.name}`).join(', '));
-    view.podium(canvas,standings.slice(0,3).map(r=>({carId:r.id==='you'?run.car.id:r.carId,paint:r.id==='you'?profile(careers).paint[run.car.id]:undefined})));
+    view.podium(canvas,standings.slice(0,3).map(r=>({...(r.id==='you'?run.car:{}),carId:r.id==='you'?run.car.id:r.carId,paint:r.id==='you'?profile(careers).paint[run.car.id]:undefined})));
     const names=document.createElement('div');names.className='podium-names';
     for(const place of [2,1,3]){const label=document.createElement('span');label.textContent=`${place} · ${standings[place-1]?.name||'—'}`;names.append(label);}
     $('result').append(canvas,names);
     if(!reward?.championshipPlace) $('title').textContent=run.position===1?'VICTORY!':run.position<=3?'PODIUM FINISH!':'RACE COMPLETE';
     $('subtitle').textContent=reward?.championshipPlace?`${CIRCUITS[profile(careers).circuit].name} championship · Overall #${reward.championshipPlace} · Race #${run.position}`:run.position===1?'First across the line. Congratulations!':`You finished #${run.position}. Your earnings are saved.`;
   }
+  if(presentation.title==='CAREER COMPLETE')$('subtitle').textContent=presentation.subtitle;
+  if(wonContract)$('subtitle').textContent+=profile(careers).contracts.length===1?' · Works challenge complete. Sunset livery unlocked.':' · Works challenge complete.';
   const highlights=document.createElement('div');highlights.className='result-highlights';
   for(const [label,value] of [['EARNED',`$${(reward?.total||0).toLocaleString()}`],['WALLET',`$${profile(careers).wallet.toLocaleString()}`],['BEST LAP',run.lapTimes.length?time(Math.min(...run.lapTimes)):'—']]) {
     const cell=document.createElement('div'),name=document.createElement('span'),amount=document.createElement('strong');name.textContent=label;amount.textContent=value;cell.append(name,amount);highlights.append(cell);
@@ -340,6 +409,8 @@ function finish() {
 function updateHUD() {
   const racing = run.mode === "race";
   $("route").textContent = run.championship ? `${run.championship.name} · ${run.route.name}` : run.route.name;
+  const box=gearbox(run.player.speed,66*(run.car?.speed||1));
+  $('gear').textContent=run.car?.hover?'HOVER':('G'+box.gear+' · '+Math.round(box.rpm/100)*100+' RPM');
   $("speed").textContent = Math.round(run.player.speed * 3.6);
   $("speed-unit").textContent = "KM/H";
   $("main-label").textContent = racing
@@ -370,7 +441,7 @@ function updateHUD() {
       : screen === "playing" && run.phase === "finishing"
         ? "FINISHED"
         : "";
-  const advisory=safeSpeed(run.route,run.player.z)*Math.sqrt(run.rules.grip*(run.car?.grip||1));
+  const advisory=safeSpeed(run.route,run.player.z)*Math.sqrt(run.rules.grip*(run.car?.grip||1)*(run.weather==='rain'?.85:1));
   const warn=screen==='playing'&&advisory<Math.min(66*(run.car?.speed||1)+5,75)&&!run.car?.perfectGrip;
   if(warn){
     const bend=[0,15,35,65].map(d=>curveAt(run.route,run.player.z+d)).reduce((a,b)=>Math.abs(a)>Math.abs(b)?a:b);
@@ -410,10 +481,12 @@ function frame(now) {
         drift: gesture.drift || keys.has("shift") || touch.drift,
       };
       if(room)room.step(controls,now);else run.update(1/60,controls);
+      if(run.trial)sampleTrial(run);
+      if(run.careerId)run.peak=Math.max(run.peak||0,run.player.speed*3.6);
       accumulator -= 1 / 60;
       for (const event of run.drain()) {
-        sound.effect(event.type);
-        if (event.type === "hit") view.burst();
+        sound.effect(event.type,event);
+        if(event.type==='hit'&&event.kind==='rail'&&!view.reduced&&matchMedia('(pointer:coarse)').matches)navigator.vibrate?.(Math.round(12+event.power*40));
         const message = {
           'drift-bank':'DRIFT · NITRO +',
           hit: "CONTACT",
@@ -434,13 +507,14 @@ function frame(now) {
   }
   sound.drive(
     run.player.speed,
-    screen === "playing" && run.phase === "playing",
+    screen === "playing" && run.phase === "playing",run,
   );
   sound.drift(run.player.speed,!run.car?.hover&&run.player.slipping?Math.max(.25,Math.abs(run.player.steering||0))*(run.player.drifting?1:.5):0,screen==='playing'&&run.phase==='playing');
   if(screen==='playing')view.adapt(interval);
   const displayRun = screen === 'playing'
     ? interpolateMotion(run, previousMotion, accumulator * 60) : run;
   const redraw=screen==='playing'||renderedRun!==run||renderedScreen!==screen||view.needsRender;
+  view.lens=progress.lens;
   if(redraw) {view.draw(room?room.display(displayRun):displayRun,dt,screen==='playing');renderedRun=run;renderedScreen=screen;view.needsRender=false;}
   if(screen==='menu'&&document.querySelector('.menu-card').dataset.panel!=='map')animateGarage(view,now,dt);
   if(screen==='results')view.animatePodium(now,dt);
@@ -477,8 +551,8 @@ try {
       if(loadFailed)return;
       if(!online){splash();return}
       $('overlay').hidden=true;
-      import('./rooms.js?v=42').then(({connect})=>{
-        room=connect(action,{time,unlock:()=>sound.unlock(),
+      import('./rooms.js?v=50').then(({connect})=>{
+        room=connect(action,{time,resetCamera:()=>view.cameraReady=false,unlock:()=>sound.unlock(),
           play(r){
             if(screen==='playing'&&run===r)return;
             run=r;screen='playing';previousMotion=null;accumulator=0;last=performance.now();
@@ -567,7 +641,9 @@ addEventListener("keydown", (e) => {
   }
   if (["INPUT", "SELECT", "SUMMARY"].includes(e.target.tagName)) return;
   const k = e.key.toLowerCase();
-  if (k === "p" || k === "escape") {
+  if($('lab').open)return;
+  if(k==='c'&&!e.repeat){changeView();return}
+  if (k === "p"  || k === "escape") {
     e.preventDefault();
     if (!e.repeat) screen === "paused" ? resume() : pause();
     return;

@@ -27,11 +27,11 @@ try {
   assert.match(await page.locator('#career-status').innerText(),/1 \/ 25/);
   await inspectCar('formula');
   assert.match(await page.locator('#garage-preview').getAttribute('aria-label'),/grayscale/);
-  assert.ok(await page.locator('#car-actions button').isDisabled());
+  assert.ok(await page.locator('#car-actions button:first-child').isDisabled());
   await page.screenshot({path:output+'/garage-locked.png'});
   await inspectCar('touring');
   assert.doesNotMatch(await page.locator('#garage-preview').getAttribute('aria-label'),/grayscale/);
-  assert.ok(await page.locator('#car-actions button').isDisabled());
+  assert.ok(await page.locator('#car-actions button:first-child').isDisabled());
   console.log('Fresh career: 25 previews, next car visible, future car gray, unaffordable purchase blocked.');
   // Fixture is written only to this temporary browser context.
   await page.evaluate(async()=>{
@@ -41,7 +41,7 @@ try {
     localStorage.setItem('racecar_careers_v1',JSON.stringify({active:'normal',profiles:{normal:p}}));
   });
   await page.reload();await enterGarage();
-  await page.locator('[data-car="touring"]').click();await page.locator('#car-actions button').click();
+  await page.locator('[data-car="touring"]').click();await page.locator('#car-actions button:first-child').click();
   await page.locator('#show-upgrades').click();
   await page.getByRole('button',{name:'Upgrade Engine for $700',exact:true}).click();
   await page.locator('#show-garage').click();
