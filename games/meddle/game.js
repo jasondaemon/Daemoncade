@@ -1,8 +1,10 @@
-import {campaign,modes,daily,difficulties,objectives,contest,supportField,freshStats,clock} from "./reign.mjs?v=reign1";
+import {miracles,field,cleansing,fissure,warded} from "./divinity.mjs?v=gold1";
+import {recordResult,renderRecords} from "./records.mjs?v=gold1";
+import {campaign,modes,daily,difficulties,objectives,contest,supportField,freshStats,clock} from "./reign.mjs?v=gold1";
 import {realmStarts,rollingHills,navigatorFor} from "./realms.mjs?v=2";
 import {ground,rise,paintPlot} from "./relief.mjs?v=hills1";
 import { advanceDwelling, alertAction, applyFollowerCasualty, applyLandmarkShaping, applySettlementSupport, awardBandExperience, bandSize, bandTier, captureDwelling, chooseLocalFightTarget, chooseReachableRivalTarget, chooseRivalTarget, clusterFollowerGroups, diagonalStepClear, dwellingGrowthInterval, dwellingVeteranExperience, findTerrainPath, followerAnimationFrame, followerGroupStatus, followerMaximumHealth, followerReadout, isValidGameSave, landmarkBlocksPath, landmarkBlocksSettlementSite, landmarkPathPenalty, landmarkPlacementClear, manaIncome, matchVariantRule, mergeFollowerBands, multiFactionOutcome, nearestSafeTile, nextInspectable, nextWorldIndex, onboardingDecision, operationAvailability, placeWorldLandmarks, populationOf, powerAffectedCells, recoverFollowerHealth, releaseForReckoning, resolveCombatTick, restoreEventHistory, rivalDoctrineAt, seededRandom, separatedFactionStarts, separatedStarts, SETTLEMENT_STAGES, settlementPlotsOverlap, settlementReadout, settlementSiteClear, settlementStageForSupport, terrainHazardDamage, terrainShapePlan, viableRouteCells, withdrawDwellingVeteran, windscarHeight, worldRule } from "./rules.mjs?v=reign1";
-import { chooseReckoningLoss, reckoningClock, advanceReckoning, drawDuelOpponent, rosterIds, savedRoster, RIVAL_PLANS } from "./faction-state.mjs?v=reign1";
+import { chooseReckoningLoss, reckoningClock, advanceReckoning, drawDuelOpponent, rosterIds, savedRoster, RIVAL_PLANS } from "./faction-state.mjs?v=gold1";
 import { advanceFoodEconomy, boundedFarmRoute, boundedGridPath, causewayCells, causewayDeckCells, chooseFarmForWorker, createEconomy, frontierRenderScale, frontierSaveCompatible, generateNodes, harvest, oceanChannels, purchaseUpgradePath, refreshFarmBatch, resourceForJob, revealFog, validEconomySave, workerJob } from "./frontier-economy.mjs?v=20261107-11";
 import { terminalOutcome } from "./rules.mjs?v=reign1";
 import { cueAllowed, effectiveMusicVolume, musicRequestCurrent } from "./music-state.mjs?v=20261108-2";
@@ -31,8 +33,8 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   const realmPopulations=()=>Object.fromEntries(activeFactionDefs().map(({id})=>[id,population(id)]));
   const activeIds=()=>roster.map(d=>d.id);
   const travelScale=()=>N===170?1.5:N>=74?1:N===54?.9:1;
-  const COST = { raise: 8, lower: 8, beacon: 45, quake: 140, bog: 210, champion: 300, flood: 360, volcano: 520, armageddon: 580 };
-  const POWER_INFO={quake:{name:"Quake",area:"7×7 possible joints · 22 random strikes · hazards ≤3.6",preview:"7×7 possible · 22 random",summary:"shatters random terrain and leaves stone"},bog:{name:"Bog",area:"21-tile curse",summary:"curses 21 nearby tiles"},volcano:{name:"Volcano",area:"3.5 peak/evacuation · scenery 3.8",preview:"peak 3.5 · scenery 3.8",summary:"raises a peak, clears scenery, and leaves rubble"},champion:{name:"Champion",summary:"transforms your leader immediately"},flood:{name:"Deluge",summary:"raises global water immediately"},armageddon:{name:"Reckoning",summary:"begins the global final battle"}};
+  const COST = { ...Object.fromEntries(Object.entries(miracles).map(([id,p])=>[id,p.cost])), raise: 8, lower: 8, beacon: 45, quake: 140, bog: 210, champion: 300, flood: 360, volcano: 520, armageddon: 580 };
+  const POWER_INFO={...miracles,quake:{name:"Quake",area:"7×7 possible joints · 22 random strikes · hazards ≤3.6",preview:"7×7 possible · 22 random",summary:"shatters random terrain and leaves stone"},bog:{name:"Bog",area:"21-tile curse",summary:"curses 21 nearby tiles"},volcano:{name:"Volcano",area:"3.5 peak/evacuation · scenery 3.8",preview:"peak 3.5 · scenery 3.8",summary:"raises a peak, clears scenery, and leaves rubble"},champion:{name:"Champion",summary:"transforms your leader immediately"},flood:{name:"Deluge",summary:"raises global water immediately"},armageddon:{name:"Reckoning",summary:"begins the global final battle"}};
   const FACTION_DEFS=Object.freeze([{id:"player",name:"Your people",kind:"human",color:"#59ddd2"},{id:"rival",name:"Veyra",kind:"ai",color:"#ed716b"},{id:"rival2",name:"Orun",kind:"ai",color:"#f5b740"},{id:"rival3",name:"Ilyra",kind:"ai",color:"#c79aff"}]);
   let roster=FACTION_DEFS.slice(0,2);
   const activeFactionDefs=()=>roster;
@@ -195,6 +197,8 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     season=resolveSeason(null,worldSeed,mode==="daily"?"":requestedSeason);seasonTheme=SEASON_THEMES[season];
     priority="";landKey="";navigation=null;inspected=null;scoutIndex=0;marchIndex=null;
     stats=freshStats();control=objectives(N,matchVariant);
+    control.reignId=globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random();
+    if(mode==="daily")control.day=today?.day;
     $("#map-link").hidden=true;$("#share").textContent=$("#copy-map").textContent="Copy map link";
     courts=Object.fromEntries(council().map(({id})=>[id,{mana:130,phase:-1,intent:"Surveying"}]));
     ({grid:heights,starts:factionStarts,reserved:viableRouteTiles}=landscapeFor(N,currentWorld,activeIds(),worldRandom,matchVariant));
@@ -300,7 +304,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     const radius=Math.ceil((view.w+2*pad)/view.tw+(view.h+2*pad)/view.th+8);
     for(let y=Math.max(0,Math.floor(camera.y)-radius);y<Math.min(N,camera.y+radius);y++)
     for(let x=Math.max(0,Math.floor(camera.x)-radius);x<Math.min(N,camera.x+radius);x++){const screen=iso(x+.5,y+.5,tileHeight(x,y));if(screen.x<-view.tw-pad||screen.x>view.w+view.tw+pad||screen.y<-view.th*4-pad||screen.y>view.h+view.th*4+pad)continue;const p=rotated(x+.5,y+.5);tiles.push({x,y,d:p.x+p.y});}tiles.sort((a,b)=>a.d-b.d);}if(faceAwareTerrainStudy)drawFaceAwareTerrain(tiles);else drawLandscape(tiles,pad,offset,shiftX,shiftY);if(frontierEconomy)drawFrontierFog(tiles);if(geometryWireframe)drawGeometryWireframe(tiles);if(!power&&order!=="reckoning"&&hoverCorner&&(tool==="raise"||tool==="lower"))drawInfluenceFrontier();
-    fieldOverlay();shrines();if(!power)drawTerrainCursor();
+    fieldOverlay();shrines();drawWards();if(!power)drawTerrainCursor();
     const depth=v=>{const p=rotated(v.x,v.y);return p.x+p.y;},onScreen=v=>{const z=tileHeight(clamp(Math.floor(v.x),0,N-1),clamp(Math.floor(v.y),0,N-1)),p=iso(v.x,v.y,z);return p.x>-160&&p.x<view.w+160&&p.y>-180&&p.y<view.h+140;},sprites = [
       ...houses.filter(h=>visibleFrontierObject(h)&&onScreen(h)).map(h => ({ type: "house", y: depth(h), v: h })),
       ...people.filter(p=>visibleFrontierObject(p)&&onScreen(p)).map(p => ({ type: "person", y: depth(p), v: p })),
@@ -310,13 +314,13 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       ...casualtyGroups().map(group=>({type:"casualty",y:depth(group),v:group})),
       { type: "beacon", y: depth(beacon), v: beacon }
     ].sort((a, b) => a.y - b.y);
-    for (const s of sprites) s.type === "house" ? drawHouse(s.v) : s.type === "person" ? drawPerson(s.v) : s.type === "landmark"?drawLandmark(s.v):s.type==="resource"?drawFrontierResource(s.v):s.type==="casualty"?drawCasualtyGroup(s.v):drawBeacon(s.v);drawCastleCourtyards();if(artTestMode||castleFootprintMode)drawSettlementFootprintGuides();drawBattleEffects();if(power)drawPowerPreview();else drawTerrainAvailability();const labelRects=[],labelHouses=sprites.filter(s=>s.type==="house").map(s=>s.v).map(h=>({h,p:iso(h.x,h.y)})).filter(v=>v.p.x>24&&v.p.x<view.w-24&&v.p.y>24&&v.p.y<view.h-24).sort((a,b)=>dist(a.h,camera)-dist(b.h,camera));for(const {h} of labelHouses)drawHouseLabel(h,labelRects);if(prefs.units==="Grouped"){
+    for (const s of sprites) s.type === "house" ? drawHouse(s.v) : s.type === "person" ? drawPerson(s.v) : s.type === "landmark"?drawLandmark(s.v):s.type==="resource"?drawFrontierResource(s.v):s.type==="casualty"?drawCasualtyGroup(s.v):drawBeacon(s.v);drawCastleCourtyards();if(artTestMode||castleFootprintMode)drawSettlementFootprintGuides();drawBattleEffects();if(!power)drawTerrainAvailability();const labelRects=[],labelHouses=sprites.filter(s=>s.type==="house").map(s=>s.v).map(h=>({h,p:iso(h.x,h.y)})).filter(v=>v.p.x>24&&v.p.x<view.w-24&&v.p.y>24&&v.p.y<view.h-24).sort((a,b)=>dist(a.h,camera)-dist(b.h,camera));for(const {h} of labelHouses)drawHouseLabel(h,labelRects);if(prefs.units==="Grouped"){
       for(const d of roster)for(const group of clusterFollowerGroups(sprites.filter(s=>s.type==="person"&&s.v.faction===d.id).map(s=>s.v),2)){
         const p=group[0],q=iso(p.x,p.y,elevation(p.x,p.y));ctx.save();ctx.fillStyle="#111520";ctx.fillRect(q.x-14,q.y-62,28,14);
         ctx.font="bold 10px monospace";ctx.textAlign="center";ctx.fillStyle=d.color;ctx.fillText(group.reduce((n,v)=>n+bandSize(v),0),q.x,q.y-51);ctx.restore();
       }
     }
-    drawOffscreenMarkers();drawReckoningBanner();view.shakeX=view.shakeY=0;
+    drawOffscreenMarkers();drawReckoningBanner();if(power)drawPowerPreview();view.shakeX=view.shakeY=0;
     if (power) { ctx.fillStyle = "#e9c76c"; ctx.font = "12px ui-monospace"; ctx.fillText("CHOOSE A TARGET", 16, 23); }
     if(elapsed-lastOverviewDraw>=.2){drawOverview();lastOverviewDraw=elapsed;}
   }
@@ -339,7 +343,104 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
 
   function centerFromOverview(clientX,clientY){const r=overview.getBoundingClientRect();touchPrimedCorner=null;camera.x=clamp((clientX-r.left)/r.width*N,0,N);camera.y=clamp((clientY-r.top)/r.height*N,0,N);updateCameraReadout();}
 
-  function drawPowerPreview(){if(!pointerView.inside||dragView)return;const tile=nearestTile(pointerView.x,pointerView.y),info=POWER_INFO[power];if(!tile||!info||!powerAffectedCells(power,tile,N).length)return;const cells=powerAffectedCells(power,tile,N),center={x:tile.x+.5,y:tile.y+.5},p=iso(center.x,center.y,tileHeight(tile.x,tile.y)+.04),state=operationAvailability({paused,mana,cost:COST[power],requiresTarget:true,hasTarget:true}),color=state.available?"#efcf67":"#ed716b";ctx.save();ctx.strokeStyle=color;ctx.fillStyle=state.available?"#efcf672d":"#ed716b28";ctx.lineWidth=1.4;for(const cell of cells){if(power==="bog"){const points=[[cell.x,cell.y],[cell.x+1,cell.y],[cell.x+1,cell.y+1],[cell.x,cell.y+1]].map(([x,y])=>iso(x,y,Math.max(water,at(x,y))+.03));ctx.beginPath();points.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.stroke();}else{const q=iso(cell.x,cell.y,Math.max(water,at(cell.x,cell.y))+.05);ctx.beginPath();ctx.arc(q.x,q.y,power==="quake"?3:3.5,0,Math.PI*2);ctx.fill();ctx.stroke();}}if(power==="volcano"){ctx.setLineDash([7,4]);ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=32;i++){const a=i/32*Math.PI*2,q=iso(center.x+Math.cos(a)*3.8,center.y+Math.sin(a)*3.8,tileHeight(tile.x,tile.y));i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);}ctx.closePath();ctx.stroke();ctx.setLineDash([]);}ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();const label=`${info.name.toUpperCase()} · ${COST[power]} · ${info.area} · ${state.reason}`;ctx.font="bold 10px ui-monospace,SFMono-Regular,monospace";const measured=ctx.measureText(label).width+14,w=Math.min(view.w-10,measured),x=clamp(p.x-w/2,5,view.w-w-5),y=clamp(p.y-52,8,view.h-24);ctx.fillStyle="#090b10eb";ctx.fillRect(x,y,w,21);ctx.strokeStyle=color;ctx.strokeRect(x,y,w,21);ctx.fillStyle=color;ctx.save();ctx.beginPath();ctx.rect(x+5,y+2,w-10,17);ctx.clip();ctx.fillText(label,x+7,y+14);ctx.restore();ctx.restore();}
+  function miraclePlan(name,t){
+    const cells=field(name,t,N,camera.rotation),m=miracles[name];
+    if(!cells.length)return null;
+    const plan={cells,color:m.color,detail:m.area};
+    if(name==="renew"){
+      const {mud,rubble}=cleansing(cells,bogs,landmarks);
+      Object.assign(plan,{mud,rubble,detail:mud.length+" bog · "+rubble.length+" rubble"});
+      if(!mud.length&&!rubble.length)plan.error="No bog or rubble here";
+    }
+    if(name==="rift"){
+      const edits=fissure(heights,cells);
+      plan.edits=edits;
+      const affected=new Set();
+      for(const {x,y} of edits)for(const i of [x,x-1])for(const j of [y,y-1])
+        if(i>=0&&j>=0&&i<N&&j<N)affected.add(j*N+i);
+      plan.cells=[...affected].map(v=>({x:v%N,y:Math.floor(v/N)}));
+      const risk=houses.filter(h=>h.faction==="player"&&affected.has(Math.floor(h.y)*N+Math.floor(h.x))).length;
+      plan.detail=edits.length+" joints · "+(risk?risk+" own homes at risk":"rotate to turn");
+      if(!edits.length)plan.error="Already at the floor";
+    }
+    if(name==="ward"){
+      if(mode!=="sandbox"&&!hasInfluence(t.x+.5,t.y+.5))plan.error="Outside your reach";
+      else if(control.sites[0]?.owner==="player"&&matchVariant==="classic"&&cells.some(c=>c.x===Math.floor(control.sites[0].x)&&c.y===Math.floor(control.sites[0].y)))plan.detail="Crown guard · cast Reckoning within 30s";
+      else plan.detail=control.wards?.player?.until>simElapsed?"Replace Ward · 30s":"Half combat damage · 30s";
+    }
+    return plan;
+  }
+
+  function castMiracle(name,t,plan,id="player"){
+    const point={x:t.x+.5,y:t.y+.5};
+    if(name==="renew"){
+      for(const key of plan.mud)bogs.delete(key);
+      const removed=new Set(plan.rubble);
+      landmarks=landmarks.filter(item=>!removed.has(item));
+      landKey="";navigation=null;
+      for(const p of people)if(p.blocked)p.retarget=0;
+      say(factionName(id)+" cleared "+plan.detail,true,point);
+    }else if(name==="ward"){
+      control.wards??={};
+      control.wards[id]={x:t.x,y:t.y,until:simElapsed+30};
+      say(factionName(id)+" raised a Ward for 30 seconds",true,point);
+    }else{
+      for(const {x,y,to} of plan.edits)heights[y][x]=to;
+      stats.terrain+=plan.edits.length;landKey="";navigation=null;
+      for(const p of people)p.retarget=0;
+      const result=reconcileSettlements();
+      say("A rift cuts the land."+describeSettlementChange(result),true,point);
+    }
+    battleFx.push({type:name,...point,color:plan.color,age:0,life:2,cells:plan.cells});
+    if(id==="player"||dist(camera,point)<8)playCue(name);
+  }
+  function tileOutline(g,x,y){
+    g.beginPath();
+    for(const [i,j] of [[x,y],[x+1,y],[x+1,y+1],[x,y+1]]){
+      const q=iso(i,j,Math.max(water,at(i,j))+.04);g.lineTo(q.x,q.y);
+    }
+    g.closePath();
+  }
+  function drawWards(){
+    if(order==="reckoning")return;
+    for(const [id,w] of Object.entries(control.wards||{})){
+      if(w.until<=simElapsed)continue;
+      ctx.save();ctx.strokeStyle=colors[id];ctx.fillStyle=colors[id]+"28";ctx.lineWidth=1.4;
+      const cells=field("ward",w,N),inside=new Set(cells.map(c=>c.x+","+c.y));
+      for(const {x,y} of cells){
+        tileOutline(ctx,x,y);ctx.fill();
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          if(inside.has((x+dx)+","+(y+dy)))continue;
+          const i=x+(dx>0),j=y+(dy>0);
+          const a=iso(i,j,Math.max(water,at(i,j))),b=iso(i+Math.abs(dy),j+Math.abs(dx),Math.max(water,at(i+Math.abs(dy),j+Math.abs(dx))));
+          ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+          ctx.fillRect(a.x-1,a.y-7,2,7);
+        }
+      }
+      const p=iso(w.x+.5,w.y+.5,tileHeight(w.x,w.y));
+      ctx.fillStyle="#0b1524ed";ctx.fillRect(p.x-38,p.y+8,76,17);
+      ctx.textAlign="center";ctx.fillStyle=colors[id];ctx.font="bold 11px system-ui";
+      ctx.fillText("◇ Ward "+Math.ceil(w.until-simElapsed)+"s",p.x,p.y+21);ctx.restore();
+    }
+  }
+  function drawMiracle(fx,t){
+    ctx.fillStyle=fx.color;ctx.strokeStyle=fx.color;ctx.lineWidth=2;
+    for(const {x,y} of fx.cells){
+      const age=prefs.motion?.6:Math.min(1,Math.max(0,t*1.6-Math.hypot(x+.5-fx.x,y+.5-fx.y)*.13));
+      if(!age)continue;
+      const p=iso(x+.5,y+.5,Math.max(water,tileHeight(x,y)));
+      if(fx.type==="rift"){
+        tileOutline(ctx,x,y);ctx.stroke();
+        ctx.fillRect(p.x,p.y-20*Math.sin(age*Math.PI),4,4);
+      }else if(fx.type==="renew"){
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-5,p.y-10*age);ctx.lineTo(p.x,p.y-5*age);ctx.lineTo(p.x+6,p.y-13*age);ctx.fill();
+      }else ctx.fillRect(p.x,p.y-22*age,2,20*age);
+    }
+  }
+  function combatScale(target){return warded(target,control.wards,simElapsed) ? .5 : 1}
+  function drawPowerPreview(){if(!pointerView.inside||dragView)return;const tile=nearestTile(pointerView.x,pointerView.y),info=POWER_INFO[power];if(!tile||!info)return;
+    const plan=miracles[power]?miraclePlan(power,tile):null;
+    const cells=plan?.cells||powerAffectedCells(power,tile,N),center={x:tile.x+.5,y:tile.y+.5},p=iso(center.x,center.y,tileHeight(tile.x,tile.y)+.04),state=plan?.error?{available:false,reason:plan.error}:operationAvailability({paused,mana,cost:COST[power],requiresTarget:true,hasTarget:true}),color=state.available?(plan?.color||"#efcf67"):"#ed716b";ctx.save();ctx.strokeStyle=color;ctx.fillStyle=color+"34";ctx.lineWidth=1.4;for(const cell of cells){if(plan||power==="bog"){const points=[[cell.x,cell.y],[cell.x+1,cell.y],[cell.x+1,cell.y+1],[cell.x,cell.y+1]].map(([x,y])=>iso(x,y,Math.max(water,at(x,y))+.03));ctx.beginPath();points.forEach((q,i)=>i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y));ctx.closePath();ctx.fill();ctx.stroke();}else{const q=iso(cell.x,cell.y,Math.max(water,at(cell.x,cell.y))+.05);ctx.beginPath();ctx.arc(q.x,q.y,power==="quake"?3:3.5,0,Math.PI*2);ctx.fill();ctx.stroke();}}if(power==="volcano"){ctx.setLineDash([7,4]);ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<=32;i++){const a=i/32*Math.PI*2,q=iso(center.x+Math.cos(a)*3.8,center.y+Math.sin(a)*3.8,tileHeight(tile.x,tile.y));i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);}ctx.closePath();ctx.stroke();ctx.setLineDash([]);}ctx.fillStyle=color;ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();const label=info.name+" · "+COST[power]+" · "+(plan?(plan.error||plan.detail):info.area+" · "+state.reason);ctx.font="bold 10px ui-monospace,SFMono-Regular,monospace";const measured=ctx.measureText(label).width+14,w=Math.min(view.w-10,measured),x=clamp(p.x-w/2,5,view.w-w-5),y=clamp(p.y-52,8,view.h-24);ctx.fillStyle="#090b10eb";ctx.fillRect(x,y,w,21);ctx.strokeStyle=color;ctx.strokeRect(x,y,w,21);ctx.fillStyle=color;ctx.save();ctx.beginPath();ctx.rect(x+5,y+2,w-10,17);ctx.clip();ctx.fillText(label,x+7,y+14);ctx.restore();ctx.restore();}
   function feedbackVisible(p){return p.x>=24&&p.x<=view.w-24&&p.y>=28&&p.y<=view.h-34;}
   const terrainPlan=(corner,delta)=>populousTerrainShapePlan(heights,corner,delta);
   function drawTerrainAvailability(){if(order==="reckoning"||!hoverCorner||dragView||!['raise','lower'].includes(tool))return;const delta=tool==="raise"?1:-1,plan=terrainPlan(hoverCorner,delta),base=operationAvailability({paused,mana,cost:COST[tool],withinInfluence:hasInfluence(hoverCorner.x,hoverCorner.y)}),state=base.available&&!plan.length?{available:false,reason:`No change: ${delta>0?"height":"depth"} limit`}:base,p=iso(hoverCorner.x,hoverCorner.y,hoverCorner.screenHeight??at(hoverCorner.x,hoverCorner.y)),color=state.available?"#a8e3d7":"#ed716b",prediction=forecast(plan),label=state.available&&prediction?COST[tool]+" · "+prediction:`${COST[tool]} · ${plan.length} joint${plan.length===1?"":"s"} · ${state.reason}`;if(!feedbackVisible(p))return;ctx.save();
@@ -543,7 +644,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       ctx.strokeStyle="#ffd688";ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(size*.23,-size*.26);ctx.lineTo(size*.38,-size*.08);ctx.lineTo(size*.48,-size*.17);ctx.stroke();
     }
-    ctx.restore();const readout=followerReadout(p),members=bandSize(p);ctx.save();if(leader){ctx.strokeStyle="#f3ce68";ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,dy+size*.49,size*.27,Math.PI*.12,Math.PI*.88);ctx.stroke();}if(champion||leader||fight&&order!=="reckoning"||readout.condition==="fading"||readout.condition==="wounded"){ctx.fillStyle="#07090cd9";ctx.fillRect(q.x-10,dy-3,20,3);ctx.fillStyle=readout.condition==="fading"?"#f3d77a":c;ctx.fillRect(q.x-10,dy-3,20*readout.strength/readout.maximum,3);}if(prefs.symbols){ctx.font="bold 12px Georgia";ctx.strokeStyle="#161a23";ctx.lineWidth=3;ctx.fillStyle=c;ctx.strokeText(symbols[p.faction],q.x-12,dy);ctx.fillText(symbols[p.faction],q.x-12,dy)}if(prefs.units==="Always"&&!champion&&members>1){ctx.fillStyle="#080b10dd";ctx.beginPath();ctx.arc(q.x+size*.25,dy+size*.15,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c;ctx.stroke();ctx.fillStyle="#fff4d2";ctx.font="bold 9px ui-monospace";ctx.textAlign="center";ctx.fillText(String(members),q.x+size*.25,dy+size*.15+3);}ctx.restore();return true;}
+    ctx.restore();const readout=followerReadout(p),members=bandSize(p);ctx.save();if(leader){ctx.strokeStyle="#f3ce68";ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.x,dy+size*.49,size*.27,Math.PI*.12,Math.PI*.88);ctx.stroke();}if(champion||leader||fight&&order!=="reckoning"||readout.condition==="fading"||readout.condition==="wounded"){ctx.fillStyle="#07090cd9";ctx.fillRect(q.x-10,dy-3,20,3);ctx.fillStyle=readout.condition==="fading"?"#f3d77a":c;ctx.fillRect(q.x-10,dy-3,20*readout.strength/readout.maximum,3);}if(prefs.symbols){ctx.font="bold 12px Georgia";ctx.strokeStyle="#161a23";ctx.lineWidth=3;ctx.fillStyle=c;ctx.strokeText(symbols[p.faction],q.x-12,dy);ctx.fillText(symbols[p.faction],q.x-12,dy)}if(prefs.units==="Always"&&!champion&&members>1&&(!fight||order!=="reckoning")){ctx.fillStyle="#080b10dd";ctx.beginPath();ctx.arc(q.x+size*.25,dy+size*.15,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle=c;ctx.stroke();ctx.fillStyle="#fff4d2";ctx.font="bold 9px ui-monospace";ctx.textAlign="center";ctx.fillText(String(members),q.x+size*.25,dy+size*.15+3);}ctx.restore();return true;}
 
   function drawPerson(p) {
     const z=Math.max(water,elevation(p.x,p.y));
@@ -555,10 +656,10 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     ctx.strokeStyle="#e8e1c9";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(5,-6);ctx.lineTo(9+slash,-14-slash*.4);ctx.stroke();ctx.fillStyle="#8d949d";ctx.beginPath();ctx.moveTo(9+slash,-14-slash*.4);ctx.lineTo(12+slash,-17-slash*.4);ctx.lineTo(10+slash,-12-slash*.4);ctx.fill();ctx.strokeStyle=c;ctx.lineWidth=2;ctx.beginPath();ctx.arc(-5,-7,3,0,Math.PI*2);ctx.stroke();if(p.leader){ctx.strokeStyle="#f3ce68";ctx.strokeRect(-6,-23,12,3)}if(p.champion){ctx.strokeStyle="#f6d06b";ctx.beginPath();ctx.arc(0,-9,10,0,Math.PI*2);ctx.stroke()}const readout=followerReadout(p);if(fight||p.leader||p.champion||readout.condition==="fading"||readout.condition==="wounded"){ctx.fillStyle="#07090cd9";ctx.fillRect(-9,-27,18,3);ctx.fillStyle=readout.condition==="fading"?"#f3d77a":c;ctx.fillRect(-9,-27,18*readout.strength/readout.maximum,3);}ctx.restore();
   }
 
-  function addBattleFx(x,y,type="hit",color="#f4d36b",label="",count=1){if(battleFx.length>140)battleFx.shift();battleFx.push({x,y,type,count,color:type==="fall"?"transparent":color,casualtyColor:type==="fall"?color:null,label,age:0,life:type==="fall"||type==="merge"||type==="rank"?2.4:.65});if(type==="hit"&&cueAllowed(elapsed,lastSoundAt,.2)){playSfx(swordVariant++%2?"sword2":"sword1");lastSoundAt=elapsed;}}
+  function addBattleFx(x,y,type="hit",color="#f4d36b",label="",count=1){if(battleFx.length>140)battleFx.shift();battleFx.push({x,y,type,count,color:type==="fall"?"transparent":color,casualtyColor:type==="fall"?color:null,label,age:0,life:type==="fall"||type==="merge"||type==="rank"?2.4:.65});if(type==="hit"&&dist(camera,{x,y})<10&&cueAllowed(elapsed,lastSoundAt,.2)){playSfx(swordVariant++%2?"sword2":"sword1");lastSoundAt=elapsed;}}
   function casualtyGroups(){const falls=battleFx.filter(fx=>fx.type==="fall");if(!falls.length)return[];let cellX=28,cellY=18,groups=[];do{groups=[];for(const fx of falls){const z=Math.max(water,elevation(fx.x,fx.y)),p=iso(fx.x,fx.y,z+.11),color=fx.casualtyColor||fx.color,key=`${color}:${Math.round(p.x/cellX)}:${Math.round(p.y/cellY)}`,existing=groups.find(group=>group.key===key);if(existing){const n=fx.count||1;existing.x+=(fx.x-existing.x)*n/(existing.count+n);existing.y+=(fx.y-existing.y)*n/(existing.count+n);existing.count+=n;existing.age=Math.min(existing.age,fx.age);existing.life=Math.max(existing.life,fx.life);}else groups.push({key,color,x:fx.x,y:fx.y,count:fx.count||1,age:fx.age,life:fx.life});}cellX*=1.45;cellY*=1.45;}while(groups.length>14&&cellX<180);return groups;}
   function drawCasualtyGroup(group){const reduced=prefs.motion,z=tileHeight(clamp(Math.floor(group.x),0,N-1),clamp(Math.floor(group.y),0,N-1)),p=iso(group.x,group.y,z+.11),t=clamp(group.age/group.life,0,1),alpha=1-t,ringScale=reduced?1:.65+t*.85,labelLift=reduced?0:t*16;ctx.save();ctx.translate(p.x,p.y-3);if(!reduced&&t<.18)ctx.rotate((t/.18-1)*1.3);ctx.globalAlpha=alpha*.9;ctx.strokeStyle=group.color;ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,5,(11+Math.min(5,group.count))*ringScale,(4.5+Math.min(2,group.count*.3))*ringScale,0,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=Math.min(1,alpha*1.5);ctx.fillStyle="#17151a";ctx.strokeStyle=group.color;ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(-8,1);ctx.lineTo(7,-3);ctx.stroke();ctx.beginPath();ctx.arc(9,-4,3,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=group.color;ctx.beginPath();ctx.moveTo(-7,-1);ctx.lineTo(-1,-9);ctx.lineTo(3,-2);ctx.closePath();ctx.fill();ctx.globalAlpha=alpha;ctx.fillStyle="#fff1ca";ctx.font="bold 9px ui-monospace";ctx.textAlign="center";ctx.fillText(`−${group.count}`,0,-13-labelLift);ctx.restore();ctx.textAlign="start";}
-  function drawBattleEffects(){for(const fx of battleFx){const z=Math.max(water,elevation(fx.x,fx.y)),p=iso(fx.x,fx.y,z+.1),t=fx.age/fx.life;ctx.save();ctx.globalAlpha=1-t;if(fx.type==="earth"||fx.type==="blessing"||fx.type==="blight"||fx.type==="wave"){
+  function drawBattleEffects(){for(const fx of battleFx){const z=Math.max(water,elevation(fx.x,fx.y)),p=iso(fx.x,fx.y,z+.1),t=fx.age/fx.life;ctx.save();ctx.globalAlpha=1-t;if(miracles[fx.type])drawMiracle(fx,t);else if(fx.type==="earth"||fx.type==="blessing"||fx.type==="blight"||fx.type==="wave"){
       const r=view.tw*(.14+t*(fx.type==="earth"?.31:fx.type==="blessing"?.7:3.2));
       ctx.strokeStyle=fx.color;ctx.lineWidth=3;ctx.beginPath();
       ctx.ellipse(p.x,p.y,r,r*.46,0,0,Math.PI*2);ctx.stroke();
@@ -567,8 +668,8 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
         const a=i*2.4,dr=r*(.6+.4*Math.sin(i));
         ctx.fillRect(p.x+Math.cos(a)*dr,p.y+Math.sin(a)*dr*.46-35*Math.sin(t*Math.PI),3,7);
       }
-    }else if(fx.type==="fall"){ctx.strokeStyle=fx.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x-6,p.y);ctx.lineTo(p.x+7,p.y-4);ctx.stroke();}else if(fx.type==="quake"){ctx.translate(p.x,p.y);ctx.strokeStyle=fx.color;ctx.lineWidth=2.4;for(let ring=0;ring<3;ring++){const r=view.tw*(.45+t*2.4+ring*.48);ctx.beginPath();ctx.ellipse(0,0,r,r*.5,0,0,Math.PI*2);ctx.stroke();}ctx.strokeStyle="#3a211d";ctx.lineWidth=3;for(let i=0;i<9;i++){const a=i*Math.PI*2/9+.25,r=view.tw*(.5+t*2.2);ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.16,Math.sin(a)*r*.08);ctx.lineTo(Math.cos(a+.12)*r*.48,Math.sin(a+.12)*r*.24);ctx.lineTo(Math.cos(a-.08)*r,Math.sin(a-.08)*r*.5);ctx.stroke();}}else if(fx.type==="volcano"){ctx.translate(p.x,p.y);ctx.fillStyle="#d95532";ctx.beginPath();ctx.ellipse(0,0,view.tw*(.5+t*1.7),view.th*(.38+t*.7),0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffbd58";ctx.lineWidth=3;ctx.stroke();for(let i=0;i<14;i++){const a=i*2.4,r=view.tw*(.2+t*(.7+(i%4)*.18)),rise=Math.sin(Math.PI*t)*view.th*(1.2+(i%3)*.45);ctx.fillStyle=i%2?"#ffcb65":"#7a3028";ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r*.45-rise,2+(i%3),0,Math.PI*2);ctx.fill();}}else if(fx.type==="merge"){ctx.translate(p.x,p.y-13);const gap=14*(1-t);ctx.strokeStyle=fx.color;ctx.lineWidth=2;for(const side of [-1,1]){ctx.beginPath();ctx.arc(side*gap,0,4,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(side*gap,0);ctx.lineTo(side*3,0);ctx.stroke();}ctx.globalAlpha=Math.min(1,(1-t)*2);ctx.fillStyle="#fff3c4";ctx.font="bold 9px ui-monospace";ctx.textAlign="center";ctx.fillText("MERGE",0,-10-t*8);}else if(fx.type==="rank"){ctx.translate(p.x,p.y-20-t*12);ctx.globalAlpha=Math.min(1,(1-t)*2);ctx.fillStyle="#100e09d9";ctx.strokeStyle=fx.color;ctx.lineWidth=1.5;ctx.font="bold 10px ui-monospace";ctx.textAlign="center";const width=ctx.measureText(fx.label).width+12;ctx.fillRect(-width/2,-10,width,15);ctx.strokeRect(-width/2,-10,width,15);ctx.fillStyle="#fff3c4";ctx.fillText(fx.label,0,1);}else{ctx.translate(p.x,p.y-12);ctx.strokeStyle=fx.color;ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*Math.PI/3+fx.age*4,r=4+t*13;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.35,Math.sin(a)*r*.35);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke();}ctx.fillStyle="#fff3c4";ctx.beginPath();ctx.arc(0,0,3*(1-t),0,Math.PI*2);ctx.fill();}ctx.restore();}ctx.textAlign="start";}
-  function drawReckoningBanner(){if(order!=="reckoning"||over)return;const title=reckoningPhase==="march"?"THE HOSTS CONVERGE":reckoningPhase==="clash"?"THE LAST BATTLE":"THE RECKONING",summary=activeFactionDefs().map(def=>`${def.id==="player"?"YOU":def.name.toUpperCase()} ${population(def.id)}`).join(" · ");ctx.save();if(view.w<790){ctx.translate(view.w/2,56);ctx.scale(Math.min(1,view.w/440),Math.min(1,view.w/440));ctx.translate(-view.w/2,0)}ctx.textAlign="center";ctx.fillStyle="#080a0dd9";ctx.fillRect(view.w/2-210,22,420,48);ctx.strokeStyle="#e8c963";ctx.strokeRect(view.w/2-210,22,420,48);ctx.fillStyle="#f3d77a";ctx.font="bold 18px ui-monospace";ctx.fillText(title,view.w/2,44);ctx.fillStyle="#eee4ca";ctx.font="11px ui-monospace";ctx.fillText(paused?summary:`${summary}  ·  ${Math.ceil(battleClock.march)||"FIGHT"}`,view.w/2,61);ctx.restore();}
+    }else if(fx.type==="fall"){ctx.strokeStyle=fx.color;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(p.x-6,p.y);ctx.lineTo(p.x+7,p.y-4);ctx.stroke();}else if(fx.type==="quake"){ctx.translate(p.x,p.y);ctx.strokeStyle=fx.color;ctx.lineWidth=2.4;for(let ring=0;ring<3;ring++){const r=view.tw*(.45+t*2.4+ring*.48);ctx.beginPath();ctx.ellipse(0,0,r,r*.5,0,0,Math.PI*2);ctx.stroke();}ctx.strokeStyle="#3a211d";ctx.lineWidth=3;for(let i=0;i<9;i++){const a=i*Math.PI*2/9+.25,r=view.tw*(.5+t*2.2);ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.16,Math.sin(a)*r*.08);ctx.lineTo(Math.cos(a+.12)*r*.48,Math.sin(a+.12)*r*.24);ctx.lineTo(Math.cos(a-.08)*r,Math.sin(a-.08)*r*.5);ctx.stroke();}}else if(fx.type==="volcano"){ctx.translate(p.x,p.y);ctx.fillStyle="#d95532";ctx.beginPath();ctx.ellipse(0,0,view.tw*(.5+t*1.7),view.th*(.38+t*.7),0,0,Math.PI*2);ctx.fill();ctx.strokeStyle="#ffbd58";ctx.lineWidth=3;ctx.stroke();for(let i=0;i<14;i++){const a=i*2.4,r=view.tw*(.2+t*(.7+(i%4)*.18)),rise=Math.sin(Math.PI*t)*view.th*(1.2+(i%3)*.45);ctx.fillStyle=i%2?"#ffcb65":"#7a3028";ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r*.45-rise,2+(i%3),0,Math.PI*2);ctx.fill();}}else if(fx.type==="merge"){if(order==="reckoning"||people.length>110){ctx.restore();continue}ctx.translate(p.x,p.y-13);const gap=14*(1-t);ctx.strokeStyle=fx.color;ctx.lineWidth=2;for(const side of [-1,1]){ctx.beginPath();ctx.arc(side*gap,0,4,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(side*gap,0);ctx.lineTo(side*3,0);ctx.stroke();}ctx.globalAlpha=Math.min(1,(1-t)*2);ctx.fillStyle="#fff3c4";ctx.font="bold 9px ui-monospace";ctx.textAlign="center";ctx.fillText("MERGE",0,-10-t*8);}else if(fx.type==="rank"){ctx.translate(p.x,p.y-20-t*12);ctx.globalAlpha=Math.min(1,(1-t)*2);ctx.fillStyle="#100e09d9";ctx.strokeStyle=fx.color;ctx.lineWidth=1.5;ctx.font="bold 10px ui-monospace";ctx.textAlign="center";const width=ctx.measureText(fx.label).width+12;ctx.fillRect(-width/2,-10,width,15);ctx.strokeRect(-width/2,-10,width,15);ctx.fillStyle="#fff3c4";ctx.fillText(fx.label,0,1);}else{ctx.translate(p.x,p.y-12);ctx.strokeStyle=fx.color;ctx.lineWidth=2;for(let i=0;i<6;i++){const a=i*Math.PI/3+fx.age*4,r=4+t*13;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.35,Math.sin(a)*r*.35);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke();}ctx.fillStyle="#fff3c4";ctx.beginPath();ctx.arc(0,0,3*(1-t),0,Math.PI*2);ctx.fill();}ctx.restore();}ctx.textAlign="start";}
+  function drawReckoningBanner(){if(order!=="reckoning"||over)return;const title=reckoningPhase==="march"?"THE HOSTS CONVERGE":reckoningPhase==="clash"?"THE LAST BATTLE":"THE RECKONING",summary=activeFactionDefs().map(def=>`${def.id==="player"?"YOU":def.name.toUpperCase()}${control.guard===def.id?" ◇":""} ${population(def.id)}`).join(" · ");ctx.save();if(view.w<790){ctx.translate(view.w/2,56);ctx.scale(Math.min(1,view.w/440),Math.min(1,view.w/440));ctx.translate(-view.w/2,0)}ctx.textAlign="center";ctx.fillStyle="#080a0dd9";ctx.fillRect(view.w/2-210,22,420,48);ctx.strokeStyle="#e8c963";ctx.strokeRect(view.w/2-210,22,420,48);ctx.fillStyle="#f3d77a";ctx.font="bold 18px ui-monospace";ctx.fillText(title,view.w/2,44);ctx.fillStyle="#eee4ca";ctx.font="11px ui-monospace";ctx.fillText(paused?summary:`${summary}  ·  ${Math.ceil(battleClock.march)||"FIGHT"}`,view.w/2,61);ctx.restore();}
   function drawOffscreenMarkers(){
     const fighters=people.filter(p=>(p.combatUntil||0)>elapsed&&visibleFrontierObject(p)),groups=[{name:"BATTLE",color:"#f3d77a",items:fighters},{name:"YOUR TRIBE",color:colors.player,items:people.filter(p=>p.faction==="player")},...council().map(({name,id,color})=>({name:name.toUpperCase(),color,items:people.filter(p=>p.faction===id)})),{name:"BEACON",color:"#e7bb55",items:[beacon]}],slots={left:0,right:0,top:0,bottom:0},m=38;
     for(const group of groups){if(!group.items.length)continue;const projected=group.items.map(item=>({item,p:iso(item.x,item.y)})),visible=projected.filter(v=>v.p.x>=m&&v.p.x<=view.w-m&&v.p.y>=m&&v.p.y<=view.h-m&&tileHeight(clamp(Math.floor(v.item.x),0,N-1),clamp(Math.floor(v.item.y),0,N-1))>water);if(visible.length){if(["YOUR TRIBE","VEYRA","ORUN"].includes(group.name)&&visible.every(v=>houses.some(h=>dist(h,v.item)<1.2))){const v=visible[0];ctx.fillStyle="#080b10d9";ctx.strokeStyle=group.color;ctx.fillRect(v.p.x-4,v.p.y-36,8,8);ctx.strokeRect(v.p.x-4,v.p.y-36,8,8);ctx.fillStyle=group.color;ctx.font="bold 9px ui-monospace";ctx.textAlign="center";ctx.fillText(group.name,v.p.x,v.p.y-41);}continue;}const target=[...group.items].sort((a,b)=>dist(a,camera)-dist(b,camera))[0],p=iso(target.x,target.y);let x=clamp(p.x,m,view.w-m),y=clamp(p.y,m,view.h-m);const edge=p.x<m?"left":p.x>view.w-m?"right":p.y<m?"top":"bottom",offset=slots[edge]++*22;if(edge==="left"||edge==="right")y=clamp(y+offset,m,view.h-m);else x=clamp(x+offset,m,view.w-m);const angle=Math.atan2(p.y-view.h/2,p.x-view.w/2);ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.fillStyle="#080b10df";ctx.strokeStyle=group.color;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-8,-8);ctx.lineTo(-8,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();ctx.fillStyle=group.color;ctx.font="bold 9px ui-monospace";ctx.textAlign=x<view.w/2?"left":"right";const labelX=x+(x<view.w/2?14:-14),labelY=y+3;if(group.name==="BEACON"){ctx.strokeStyle="#111a20";ctx.lineWidth=3;ctx.lineJoin="round";ctx.strokeText(group.name,labelX,labelY);}ctx.fillText(group.name,labelX,labelY);}ctx.textAlign="start";}
@@ -642,13 +743,17 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   function usePower(name,t){
     if(name==="armageddon"&&!powerAvailability(name).available){say("Hold the Crown in Classic to earn Reckoning.");return;}
     if(paused){say("Resume the world before invoking a power.");selectPower(null);return;}
-    const globalPower=name==="champion"||name==="flood"||name==="armageddon";if(!globalPower&&!t)return; const cost=COST[name];if(!spend(cost)){selectPower(null);return;}
-    stats.powers++;if(name==="champion"){stats.champions++;marchIndex=null}if(name==="quake"){battleFx.push({type:"quake",x:t.x+.5,y:t.y+.5,age:0,life:2.2,color:"#e8a45d"});clearLandmarksNear(t.x+.5,t.y+.5,3.4,"tree");for(let i=0;i<22;i++){const x=clamp(t.x+Math.floor(rand(-3,4)),0,N),y=clamp(t.y+Math.floor(rand(-3,4)),0,N),magnitude=Math.random()<.24?2:1;heights[y][x]=clamp(heights[y][x]+(Math.random()<.54?-magnitude:magnitude),0,7);}boundRelief();addBoulderField(t.x,t.y,3.1,worldRule(currentWorld).quakeRocks,true);const drowned=drownFloodedPeople(t,3.6),result=reconcileSettlements();playCue("earthquake");say(`The earth breaks; trees fall and new stone scars the land${currentWorld===2?" in a heavy field":""}. Unsupported dwellings shrink or fall.${drowned?` ${drowned} ${drowned===1?"walker drowns":"walkers drown"} in the shattered ground.`:""}${describeSettlementChange(result)}`,true);}
+    const globalPower=name==="champion"||name==="flood"||name==="armageddon";if(!globalPower&&!t||order==="reckoning")return;
+    const plan=miracles[name]?miraclePlan(name,t):null;
+    if(miracles[name]&&(!plan||plan.error)){showFocusCue(plan?.error||"Choose a plot");return}
+    const cost=COST[name];if(!spend(cost)){selectPower(null);return;}
+    stats.powers++;if(plan)castMiracle(name,t,plan);if(name==="champion"){stats.champions++;marchIndex=null}if(name==="quake"){battleFx.push({type:"quake",x:t.x+.5,y:t.y+.5,age:0,life:2.2,color:"#e8a45d"});clearLandmarksNear(t.x+.5,t.y+.5,3.4,"tree");for(let i=0;i<22;i++){const x=clamp(t.x+Math.floor(rand(-3,4)),0,N),y=clamp(t.y+Math.floor(rand(-3,4)),0,N),magnitude=Math.random()<.24?2:1;heights[y][x]=clamp(heights[y][x]+(Math.random()<.54?-magnitude:magnitude),0,7);}boundRelief();addBoulderField(t.x,t.y,3.1,worldRule(currentWorld).quakeRocks,true);const drowned=drownFloodedPeople(t,3.6),result=reconcileSettlements();playCue("earthquake");say(`The earth breaks; trees fall and new stone scars the land${currentWorld===2?" in a heavy field":""}. Unsupported dwellings shrink or fall.${drowned?` ${drowned} ${drowned===1?"walker drowns":"walkers drown"} in the shattered ground.`:""}${describeSettlementChange(result)}`,true);}
     if(name==="bog"){addBattleFx(t.x+.5,t.y+.5,"blight","#d18fea");playTone(82,.55,"triangle",.08);for(const cell of powerAffectedCells("bog",t,N))bogs.add(`${cell.x},${cell.y}`);say("A hungry bog stains the earth.");}
     if(name==="champion"){const leader=people.find(p=>p.faction==="player"&&p.leader&&!p.champion)||people.find(p=>p.faction==="player"&&!p.champion);if(leader){addBattleFx(leader.x,leader.y,"blessing","#ffe78a");leader.leader=true;leader.champion=true;leader.hp=Math.max(leader.hp,110);order="roam";setOrderIndicator("Champion hunt");playCue("lightning");say("Your leader becomes a champion and hunts enemy settlements.");}}
     if(name==="flood"){addBattleFx(camera.x,camera.y,"wave","#acebff");water=Math.min(4,water+1);const result=reconcileSettlements();playCue("impact");say(`The waters climb; flooded foundations are abandoned.${describeSettlementChange(result)}`,true);}
     if(name==="volcano"){battleFx.push({type:"volcano",x:t.x+.5,y:t.y+.5,age:0,life:2.8,color:"#ff8b46"});clearLandmarksNear(t.x+.5,t.y+.5,3.8);for(const cell of powerAffectedCells("volcano",t,N)){const d=Math.hypot(cell.x-t.x,cell.y-t.y);heights[cell.y][cell.x]=clamp(heights[cell.y][cell.x]+Math.max(1,Math.round(4-d)),0,7);}boundRelief(true);addBoulderField(t.x,t.y,3.4,15,true);const forced=evacuateSettlements(t,3.5),result=reconcileSettlements();playCue("volcano");say(`A volcano destroys ${forced.destroyed} ${forced.destroyed===1?"settlement":"settlements"}; ${forced.evacuated} residents flee and ${forced.lost} are lost. The crater remains choked with stone.${describeSettlementChange(result)}`,true);}
-    if(name==="armageddon"){marchIndex=null;order="reckoning";battleClock=reckoningClock(realmPopulations());reckoningPhase="march";beacon={x:N/2,y:N/2};const formations=new Map();
+    if(name==="armageddon"){
+      control.guard=crownGuard();control.wards={};stats.battle=Math.max(stats.battle,Object.values(realmPopulations()).reduce((a,b)=>a+b,0));marchIndex=null;order="reckoning";battleClock=reckoningClock(realmPopulations());reckoningPhase="march";beacon={x:N/2,y:N/2};const formations=new Map();
       for(const resident of releaseForReckoning(houses)){
         const key=[resident.faction,resident.x,resident.y].join("/");
         const band=formations.get(key);
@@ -737,7 +842,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     const fallen=new Set();
     const strikes=new Map();
     for(let i=0;i<losses;i++){
-      const id=chooseReckoningLoss(sizes,Math.random());
+      const id=chooseReckoningLoss(sizes,Math.random(),control.guard);
       if(!id)break;
       const files=columns[id];
       const queue=Array.from(files.values())[Math.floor(worldRandom()*files.size)];
@@ -776,7 +881,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   function emitDwellingFollower(h,experience=0){const active=people.filter(p=>p.faction===h.faction),limit=activeBandLimit();if(active.length<limit){spawn(h.faction,h.x+rand(-.3,.3),h.y+rand(-.3,.3),false,1,experience);return true;}const target=active.filter(p=>!p.leader&&!p.champion&&bandSize(p)<4).sort((a,b)=>dist(a,h)-dist(b,h))[0];if(target){target.members=bandSize(target)+1;target.hp=Math.min(target.members*18,target.hp+10);grantVeteranExperience(target,experience);addBattleFx(target.x,target.y,"merge",colors[h.faction]);return true;}return false;}
 
   function updateHouses(dt){
-    if(frontierEconomy){refreshFrontierFarms();for(const faction of activeFactionDefs().map(def=>def.id)){const factionHouses=houses.filter(h=>h.faction===faction),factionPeople=people.filter(p=>p.faction===faction),farms=frontierEconomy.farms.filter(farm=>farm.faction===faction&&farm.active===true),workers=farms.filter(farm=>factionPeople.some(p=>p.job==="food"&&dist(farm,p)<.75)).length;advanceFoodEconomy(frontierEconomy.stock[faction],{walkers:factionPeople.length,houses:factionHouses.length,residents:factionHouses.reduce((sum,h)=>sum+h.pop,0),farms:farms.length,workers,dt});}}const orderedHouses=frontierEconomy?[...houses].sort((a,b)=>a.faction.localeCompare(b.faction)||a.y-b.y||a.x-b.x):houses;for(const h of orderedHouses){h.grow+=dt;h.hp=Math.min(20+h.level*10,h.hp+dt*.3);if(frontierEconomy&&frontierEconomy.stock[h.faction].food<=0){h.grow=Math.max(0,h.grow-dt*.7);continue;}if(h.grow>dwellingGrowthInterval(h.level)*(frontierEconomy?2.2:1)){const emitted=advanceDwelling(h);if(frontierEconomy)frontierEconomy.stock[h.faction].food=Math.max(0,frontierEconomy.stock[h.faction].food-(1.5+h.level*.5));if(emitted){const veteranExperience=withdrawDwellingVeteran(h);if(!emitDwellingFollower(h,veteranExperience)){h.pop+=1;h.veteranExperience=dwellingVeteranExperience(h)+veteranExperience;}}h.grow=0;}}if(frontierEconomy&&simElapsed>=frontierEconomy.nextFarmAt){buildFrontierFarms();buildFrontierCauseways();frontierEconomy.nextFarmAt=simElapsed+15;}
+    if(frontierEconomy){refreshFrontierFarms();for(const faction of activeFactionDefs().map(def=>def.id)){const factionHouses=houses.filter(h=>h.faction===faction),factionPeople=people.filter(p=>p.faction===faction),farms=frontierEconomy.farms.filter(farm=>farm.faction===faction&&farm.active===true),workers=farms.filter(farm=>factionPeople.some(p=>p.job==="food"&&dist(farm,p)<.75)).length;advanceFoodEconomy(frontierEconomy.stock[faction],{walkers:factionPeople.length,houses:factionHouses.length,residents:factionHouses.reduce((sum,h)=>sum+h.pop,0),farms:farms.length,workers,dt});}}const orderedHouses=frontierEconomy?[...houses].sort((a,b)=>a.faction.localeCompare(b.faction)||a.y-b.y||a.x-b.x):houses;for(const h of orderedHouses){h.grow+=dt;h.hp=Math.min(20+h.level*10,h.hp+dt*.3);if(frontierEconomy&&frontierEconomy.stock[h.faction].food<=0){h.grow=Math.max(0,h.grow-dt*.7);continue;}if(h.grow>dwellingGrowthInterval(h.level)*(frontierEconomy?2.2:1)){const emitted=advanceDwelling(h);if(!emitted&&h.faction==="player")stats.souls++;if(frontierEconomy)frontierEconomy.stock[h.faction].food=Math.max(0,frontierEconomy.stock[h.faction].food-(1.5+h.level*.5));if(emitted){const veteranExperience=withdrawDwellingVeteran(h);if(!emitDwellingFollower(h,veteranExperience)){h.pop+=1;h.veteranExperience=dwellingVeteranExperience(h)+veteranExperience;}}h.grow=0;}}if(frontierEconomy&&simElapsed>=frontierEconomy.nextFarmAt){buildFrontierFarms();buildFrontierCauseways();frontierEconomy.nextFarmAt=simElapsed+15;}
   }
 
   function farmRouteLength(home,farm){const blocked=(x,y)=>landmarks.some(item=>Math.floor(item.x)===x&&Math.floor(item.y)===y&&landmarkBlocksPath(item));return boundedFarmRoute({start:home,goal:farm,radius:12,canEnter:(x,y,current)=>x>=0&&y>=0&&x<N&&y<N&&dry(x,y)&&Math.abs(tileHeight(x,y)-tileHeight(current.x,current.y))<=1.6&&!blocked(x,y),diagonalClear:(current,dx,dy)=>!blocked(current.x+dx,current.y)&&!blocked(current.x,current.y+dy)});}
@@ -791,8 +896,27 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   function describeSettlementInspection(h){const state=settlementSupportState(h),owner=h.faction==="player"?"Your":`${factionName(h.faction)}'s`,veteran=dwellingVeteranExperience(h);return`${owner} ${settlementReadout(h,state.support,state.castleBlocked)}${veteran?` Veteran lineage held: ${veteran.toFixed(veteran%1?1:0)} XP; it returns with the next emigrant.`:""}`;}
   function safeEvacuationPoint(h,index){const safe=(x,y)=>{const point={x:x+.5,y:y+.5};return dry(x,y)&&!bogs.has(`${x},${y}`)&&!landmarks.some(item=>Math.floor(item.x)===x&&Math.floor(item.y)===y)&&landmarkPlacementClear(point,people,houses,.42);};for(let radius=1;radius<=8;radius++)for(let step=0;step<16;step++){const angle=(step+index*.37)*Math.PI/8,x=clamp(Math.floor(h.x+Math.cos(angle)*radius),0,N-1),y=clamp(Math.floor(h.y+Math.sin(angle)*radius),0,N-1);if(safe(x,y))return{x:x+.5,y:y+.5};}const tiles=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)tiles.push({x:x+.5,y:y+.5,tileX:x,tileY:y});return nearestSafeTile(h,tiles,tile=>safe(tile.tileX,tile.tileY));}
   function drownFloodedPeople(center,radius){let drowned=0;for(const p of [...people])if(dist(p,center)<radius&&tileHeight(clamp(Math.floor(p.x),0,N-1),clamp(Math.floor(p.y),0,N-1))<=water){drowned+=bandSize(p);killPerson(p);}return drowned;}
-  function evacuateSettlements(center,radius){const result={destroyed:0,evacuated:0,lost:0};for(const h of [...houses])if(dist(h,center)<radius){stats.destroyed++;if(h.faction==="player")stats.lost++;result.destroyed++;let veteranExperience=withdrawDwellingVeteran(h);for(let i=0;i<h.pop;i++){const point=safeEvacuationPoint(h,i);if(point){spawn(h.faction,point.x,point.y,false,1,veteranExperience);veteranExperience=0;result.evacuated++;}else result.lost++;}houses.splice(houses.indexOf(h),1);}return result;}
-  function reconcileSettlements(){const summary={downgraded:0,destroyed:0,evacuated:0,lost:0};for(const h of [...houses]){const {support}=settlementSupportState(h),result=applySettlementSupport(h,support);if(frontierEconomy&&result.level>result.previousLevel){const purchase=purchaseUpgradePath(result.previousLevel,result.level,frontierEconomy.stock[h.faction]);frontierEconomy.stock[h.faction]=purchase.stock;if(purchase.level<result.level){h.level=purchase.level;h.cap=SETTLEMENT_STAGES[purchase.level].cap;result.level=purchase.level;result.destroyed=false;}}if(result.destroyed){summary.destroyed+=1;stats.destroyed++;if(h.faction==="player")stats.lost++;}else if(result.level<result.previousLevel){summary.downgraded+=1;h.hp=Math.min(h.hp,20+h.level*10);}let veteranExperience=result.destroyed?withdrawDwellingVeteran(h):0;for(let i=0;i<result.expelled;i++){const point=safeEvacuationPoint(h,i);if(point){spawn(h.faction,point.x,point.y,false,1,veteranExperience);veteranExperience=0;summary.evacuated+=1;}else summary.lost+=1;}if(result.destroyed)houses.splice(houses.indexOf(h),1);}return summary;}
+  // Keep evacuees together. A falling castle must not turn into fourteen
+  // independent building crews. The oldest group carries its lineage.
+  function relocate(h,count,xp,report){
+    for(let i=0;i<count;i+=4){
+      const point=safeEvacuationPoint(h,i),size=Math.min(4,count-i);
+      if(!point){report.lost+=size;continue}
+      const group=spawn(h.faction,point.x,point.y,false,size,xp);
+      group.settle=12;xp=0;report.evacuated+=size;
+    }
+  }
+  function evacuateSettlements(center,radius){
+    const result={destroyed:0,evacuated:0,lost:0};
+    for(const h of [...houses])if(dist(h,center)<radius){
+      stats.destroyed++;if(h.faction==="player")stats.lost++;
+      result.destroyed++;
+      relocate(h,h.pop,withdrawDwellingVeteran(h),result);
+      houses.splice(houses.indexOf(h),1);
+    }
+    return result;
+  }
+  function reconcileSettlements(){const summary={downgraded:0,destroyed:0,evacuated:0,lost:0};for(const h of [...houses]){const {support}=settlementSupportState(h),result=applySettlementSupport(h,support);if(frontierEconomy&&result.level>result.previousLevel){const purchase=purchaseUpgradePath(result.previousLevel,result.level,frontierEconomy.stock[h.faction]);frontierEconomy.stock[h.faction]=purchase.stock;if(purchase.level<result.level){h.level=purchase.level;h.cap=SETTLEMENT_STAGES[purchase.level].cap;result.level=purchase.level;result.destroyed=false;}}if(result.destroyed){summary.destroyed+=1;stats.destroyed++;if(h.faction==="player")stats.lost++;}else if(result.level<result.previousLevel){summary.downgraded+=1;h.hp=Math.min(h.hp,20+h.level*10);}relocate(h,result.expelled,result.destroyed?withdrawDwellingVeteran(h):0,summary);if(result.destroyed)houses.splice(houses.indexOf(h),1);}return summary;}
   function describeSettlementChange(result){if(!result)return"";const parts=[];if(result.downgraded)parts.push(`${result.downgraded} downgraded`);if(result.destroyed)parts.push(`${result.destroyed} collapsed`);if(result.evacuated)parts.push(`${result.evacuated} residents emerged`);if(result.lost)parts.push(`${result.lost} residents died with no safe land`);return parts.length?` ${parts.join(" · ")}.`:"";}
   function landmarkFeedback(){if(!landmarkChange)return"";if(landmarkChange.cleared)return` ${landmarkChange.cleared} landscape obstacle${landmarkChange.cleared===1?"":"s"} cleared.`;if(landmarkChange.primed)return` ${landmarkChange.primed} light stone${landmarkChange.primed===1?" is":"s are"} ready; lower the same ground to clear.`;return"";}
 
@@ -819,7 +943,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       if(frontierEconomy&&p.job==="food"){const farm=nearbyFrom(farmBuckets,p,.75).find(item=>item.faction===p.faction&&item.active===true);if(farm){p.retarget=0;continue;}}
       if(frontierEconomy&&p.job&&p.job!=="food"&&p.job!=="build"){const node=nearbyFrom(nodeBuckets,p,.7).find(item=>item.type===resourceForJob(p.job)&&item.amount>0);if(node){harvest(node,frontierEconomy.stock[p.faction],dt,p.job==="wood"?1.1:.8);p.retarget=0;continue;}}
       const enemyHouse=nearbyFrom(houseBuckets,p,.9).find(h=>h.faction!==p.faction);if(p.champion&&enemyHouse){assaultHouse(p,enemyHouse,dt);continue;}
-      const enemy=order==="reckoning"?null:nearbyFrom(peopleBuckets,p,.55).find(q=>q!==p&&q.faction!==p.faction&&alivePeople.has(q));if(enemy){faceToward(p,enemy);faceToward(enemy,p);const attackerRank=1+(bandTier(p)-1)*.12,defenderRank=1+(bandTier(enemy)-1)*.12,deaths=resolveCombatTick(p,enemy,dt*(p.champion?8:p.leader?4:2.2)*Math.sqrt(bandSize(p))*attackerRank*(elevation(enemy.x,enemy.y)>elevation(p.x,p.y)+.1?.8:1),dt*(enemy.champion?8:enemy.leader?4:2.2)*Math.sqrt(bandSize(enemy))*defenderRank*(elevation(p.x,p.y)>elevation(enemy.x,enemy.y)+.1?.8:1));p.lastHarmAt=enemy.lastHarmAt=simElapsed;p.combatUntil=enemy.combatUntil=elapsed+.3;if((Math.floor(elapsed*10)+p.id)%4===0)addBattleFx((p.x+enemy.x)/2,(p.y+enemy.y)/2);if(deaths.defenderDead){if(p.faction==="player")stats.defeated++;const casualty=loseBandMember(enemy);grantVeteranExperience(p,casualty.lost);if(casualty.dead)alivePeople.delete(enemy);}if(deaths.attackerDead){if(enemy.faction==="player")stats.defeated++;const casualty=loseBandMember(p);grantVeteranExperience(enemy,casualty.lost);if(casualty.dead)alivePeople.delete(p);}continue;}
+      const enemy=order==="reckoning"?null:nearbyFrom(peopleBuckets,p,.55).find(q=>q!==p&&q.faction!==p.faction&&alivePeople.has(q));if(enemy){faceToward(p,enemy);faceToward(enemy,p);const attackerRank=1+(bandTier(p)-1)*.12,defenderRank=1+(bandTier(enemy)-1)*.12,deaths=resolveCombatTick(p,enemy,dt*(p.champion?8:p.leader?4:2.2)*Math.sqrt(bandSize(p))*attackerRank*combatScale(enemy)*(elevation(enemy.x,enemy.y)>elevation(p.x,p.y)+.1?.8:1),dt*(enemy.champion?8:enemy.leader?4:2.2)*Math.sqrt(bandSize(enemy))*defenderRank*combatScale(p)*(elevation(p.x,p.y)>elevation(enemy.x,enemy.y)+.1?.8:1));p.lastHarmAt=enemy.lastHarmAt=simElapsed;p.combatUntil=enemy.combatUntil=elapsed+.3;if((Math.floor(elapsed*10)+p.id)%4===0)addBattleFx((p.x+enemy.x)/2,(p.y+enemy.y)/2);if(deaths.defenderDead){if(p.faction==="player")stats.defeated++;const casualty=loseBandMember(enemy);grantVeteranExperience(p,casualty.lost);if(casualty.dead)alivePeople.delete(enemy);}if(deaths.attackerDead){if(enemy.faction==="player")stats.defeated++;const casualty=loseBandMember(p);grantVeteranExperience(enemy,casualty.lost);if(casualty.dead)alivePeople.delete(p);}continue;}
       if(enemyHouse){assaultHouse(p,enemyHouse,dt);continue;}
       const ally=p.faction!=="player"&&nearbyFrom(peopleBuckets,p,.25).find(q=>q!==p&&q.faction===p.faction&&!q.leader&&!p.leader&&p.hp<6&&bandSize(q)<4&&alivePeople.has(q));if(ally){mergeFollowerBands(ally,p);addBattleFx(ally.x,ally.y,"merge",colors[p.faction]);if(p.members===0){alivePeople.delete(p);people.splice(people.indexOf(p),1);}continue;}
       const atGoal=Math.hypot(p.x-p.tx,p.y-p.ty)<.19;
@@ -830,7 +954,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
         if(local){
           p.surveying=false;p.tx=local.target.x;p.ty=local.target.y;
           p.path=local.path;p.retarget=p.settle=1.5;
-        }else if(p.faction==="player"?order==="settle"||order==="fightsettle":!p.raiding){
+        }else if(p.faction==="player"?order==="settle"||order==="fightsettle"||marchIndex!==null&&!onExpedition(p):!p.raiding){
           if(trySettle(p)){alivePeople.delete(p);continue}
         }
       }
@@ -846,7 +970,9 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
 
   function killPerson(p){const index=people.indexOf(p);if(index<0)return;addBattleFx(p.x,p.y,"fall",colors[p.faction]);people.splice(index,1);}
 
-  function assaultHouse(p,house,dt){house.threat=simElapsed+5;faceToward(p,house);house.hp-=dt*(p.champion?21:p.leader?10:6)*Math.sqrt(bandSize(p));p.hp-=dt*(p.champion?.5:.75+house.level*.28);p.lastHarmAt=simElapsed;p.combatUntil=elapsed+.3;if((Math.floor(elapsed*10)+p.id)%4===0)addBattleFx((p.x+house.x)/2,(p.y+house.y)/2,"hit",colors[p.faction]);if(house.hp<=0){if(house.faction==="player")stats.lost++;conquests[p.faction]+=1;captureDwelling(house,p.faction,bandSize(p),p.experience);addBattleFx(house.x,house.y,"hit",colors[p.faction]);playCue("capture");const index=people.indexOf(p);if(index>=0)people.splice(index,1);updateWorldState();say(p.faction==="player"?"Your people seize a dwelling.":`${factionName(p.faction)}'s people seize a dwelling.`);}}
+  function assaultHouse(p,house,dt){house.threat=simElapsed+5;faceToward(p,house);house.hp-=dt*combatScale(house)*(p.champion?21:p.leader?10:6)*Math.sqrt(bandSize(p));p.hp-=dt*combatScale(p)*(p.champion?.5:.75+house.level*.28);p.lastHarmAt=simElapsed;p.combatUntil=elapsed+.3;if((Math.floor(elapsed*10)+p.id)%4===0)addBattleFx((p.x+house.x)/2,(p.y+house.y)/2,"hit",colors[p.faction]);if(house.hp<=0){const houseWasOurs=house.faction==="player";if(houseWasOurs)stats.lost++;conquests[p.faction]+=1;captureDwelling(house,p.faction,bandSize(p),p.experience);const captured=p.faction==="player";
+    addBattleFx(house.x,house.y,"rank",colors[p.faction],captured?"CAPTURED":factionName(p.faction));
+    if(captured||houseWasOurs)playCue(captured?"capture":"lost");const index=people.indexOf(p);if(index>=0)people.splice(index,1);updateWorldState();say(p.faction==="player"?"Your people seize a dwelling.":`${factionName(p.faction)}'s people seize a dwelling.`);}}
 
   function movePerson(p,dt){let target=p.path.length?p.path[0]:{x:p.tx,y:p.ty};let dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);if(d<.16&&p.path.length){p.path.shift();target=p.path.length?p.path[0]:{x:p.tx,y:p.ty};dx=target.x-p.x;dy=target.y-p.y;d=Math.hypot(dx,dy);}if(d<.15)return;const formationScale=1-(bandSize(p)-1)*.06,rate=Math.min(d,order==="reckoning"
       ?Math.max(dt*1.45,d*dt/Math.max(.08,battleClock.march-.2))
@@ -922,16 +1048,26 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     p.siteProblem=p.blocked=null;p.scouting=p.surveying=p.raiding=false;p.retarget=rand(frontierEconomy?4:1.5,frontierEconomy?8:4);
     if(frontierEconomy&&p.job==="food"){const farm=chooseFarmForWorker(p,frontierEconomy.farms.filter(item=>item.faction===p.faction&&item.active===true),dist);if(farm){setDestination(p,farm.x,farm.y);return;}}
     if(frontierEconomy&&p.job&&p.job!=="food"&&p.job!=="build"){const type=resourceForJob(p.job),candidates=frontierEconomy.nodes.filter(node=>node.type===type&&node.amount>0).sort((a,b)=>dist(p,a)-dist(p,b)).slice(0,4);for(const node of candidates){const path=findPath(p.x,p.y,node.x,node.y);if(path.length||dist(p,node)<1){p.tx=node.x;p.ty=node.y;p.path=path;return;}}}
+    if(p.faction!=="player"&&!p.leader&&!p.champion&&p.id%difficulties[difficulty].patrol===0){
+      const homes=houses.filter(h=>h.faction===p.faction);
+      if(homes.length>=4){
+        const home=homes.find(h=>h.threat>simElapsed)||homes[p.id%homes.length];
+        const intruder=nearestTo(home,people.filter(q=>q.faction!==p.faction&&dist(q,home)<6));
+        p.raiding=true;
+        setDestination(p,intruder?.x??home.x+rand(-1,1),intruder?.y??home.y+rand(-1,1));
+        return;
+      }
+    }
     const site=strategicTarget(p);
     if(site){p.raiding=true;setDestination(p,site.x+rand(-.65,.65),site.y+rand(-.65,.65));return}
-    if(p.faction==="player"&&order==="gather"){const leader=people.find(q=>q.faction==="player"&&q.leader);const guide=p.leader||!leader?beacon:leader;setDestination(p,guide.x+rand(-.6,.6),guide.y+rand(-.6,.6));return;}
+    if(p.faction==="player"&&order==="gather"&&marchIndex===null){const leader=people.find(q=>q.faction==="player"&&q.leader);const guide=p.leader||!leader?beacon:leader;setDestination(p,guide.x+rand(-.6,.6),guide.y+rand(-.6,.6));return;}
     if(p.faction==="player"&&order==="fightsettle"){const local=findLocalFightTarget(p);if(local){p.tx=local.target.x;p.ty=local.target.y;p.path=local.path;return;}if(p.champion){setDestination(p,beacon.x+rand(-1.5,1.5),beacon.y+rand(-1.5,1.5));return;}}
     if(p.faction==="player"&&order==="roam"&&priority){
       if(targetReachableHouse(p,priority))return;
       const enemy=nearestTo(p,people.filter(q=>q.faction===priority));
       if(enemy){setDestination(p,enemy.x,enemy.y);if(!p.blocked)return}
     }
-    const foe=nearestTo(p,people.filter(q=>q.faction!==p.faction)),foeHouse=nearestTo(p,houses.filter(h=>h.faction!==p.faction));if(p.champion&&targetReachableHouse(p))return;if((p.faction==="player"&&order==="roam"||p.faction!=="player"&&(houses.some(h=>h.faction===p.faction)||p.leader)&&worldRandom()<(WORLDS[currentWorld].aggression+RIVAL_PLANS[p.faction].raid)*difficulties[difficulty].raid)&&(foe||foeHouse)){p.raiding=true;if(foeHouse&&worldRandom()<.65&&targetReachableHouse(p))return;const target=foe||foeHouse;setDestination(p,target.x,target.y);return;}
+    const foe=nearestTo(p,people.filter(q=>q.faction!==p.faction)),foeHouse=nearestTo(p,houses.filter(h=>h.faction!==p.faction));if(p.champion&&targetReachableHouse(p))return;if((p.faction==="player"&&order==="roam"||p.faction!=="player"&&(houses.some(h=>h.faction===p.faction)||p.leader)&&simElapsed>=difficulties[difficulty].grace&&worldRandom()<Math.min(.72,(WORLDS[currentWorld].aggression+RIVAL_PLANS[p.faction].raid)*difficulties[difficulty].raid))&&(foe||foeHouse)){p.raiding=true;if(foeHouse&&worldRandom()<.65&&targetReachableHouse(p))return;const target=foe||foeHouse;setDestination(p,target.x,target.y);return;}
     if(!frontierEconomy&&!p.leader&&!p.champion){
       if(surveyPlot(p))return;
       if(p.faction==="player")p.siteProblem="No free plot nearby · level land or open a crossing";
@@ -942,21 +1078,44 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   function trySettle(p){
     const x=clamp(Math.floor(p.x),0,N-1),y=clamp(Math.floor(p.y),0,N-1);p.surveying=false;p.retarget=0;p.settle=rand(3,6);if(!isFlat(x,y)||!dry(x,y)||bogs.has(x+","+y))return false;
     if(control.sites.some(s=>dist(s,p)<2)||currentWorld===0&&simElapsed<45&&Object.values(factionStarts).some(a=>Math.max(Math.abs(a.x-x),Math.abs(a.y-y))<=1))return false;const area=flatArea(x,y),supportedStage=settlementStageForSupport(area),stage=frontierEconomy?SETTLEMENT_STAGES[1]:supportedStage,site={x:x+.5,y:y+.5,level:stage.level},stock=frontierEconomy?.stock[p.faction];if(area<1||stock&&(stock.food<20||stock.wood<12)||!settlementSiteClear(site,houses)||landmarks.some(item=>landmarkBlocksSettlementSite(site,item))||(frontierEconomy?.nodes||[]).some(node=>node.amount>0&&dist(site,node)<1.2))return false;if(stock){stock.food-=20;stock.wood-=12;}
-    if(p.faction==="player")stats.founded++;houses.push({builtAt:simElapsed,faction:p.faction,x:x+.5,y:y+.5,level:stage.level,cap:stage.cap,pop:bandSize(p),veteranExperience:Math.max(0,Number(p.experience)||0),hp:20+stage.level*10,grow:0,support:area});people.splice(people.indexOf(p),1);reservePlot(site.x,site.y);if(frontierEconomy)reconcileSettlements();playCue("settle");if(p.faction==="player")setStatus(frontierEconomy?`A walker raises a hut. Flat land permits ${supportedStage.name}; wood and stone govern upgrades.`:`A band of ${bandSize(p)} raises the largest dwelling this land supports: ${stage.name}. Its veteran lineage will return with a later emigrant.`);return true;
+    if(p.faction==="player")stats.founded++;houses.push({builtAt:simElapsed,faction:p.faction,x:x+.5,y:y+.5,level:stage.level,cap:stage.cap,pop:bandSize(p),veteranExperience:Math.max(0,Number(p.experience)||0),hp:20+stage.level*10,grow:0,support:area});people.splice(people.indexOf(p),1);reservePlot(site.x,site.y);if(frontierEconomy)reconcileSettlements();if(p.faction==="player")playCue("settle");if(p.faction==="player")setStatus(frontierEconomy?`A walker raises a hut. Flat land permits ${supportedStage.name}; wood and stone govern upgrades.`:`A band of ${bandSize(p)} raises the largest dwelling this land supports: ${stage.name}. Its veteran lineage will return with a later emigrant.`);return true;
   }
 
   function realmSector(target){if(!target)return"the wilderness";const vertical=target.y<N*.4?"north":target.y>N*.6?"south":"central",horizontal=target.x<N*.4?"west":target.x>N*.6?"east":"";return`${vertical}${horizontal?`-${horizontal}`:""} realm`;}
   function rivalAct({id,name,color},index){
     const own=people.filter(p=>p.faction===id),court=courts[id];
     if(!own.length||over)return;
+    // Keep one settler active when the last dwelling has fallen.
+    if(!houses.some(h=>h.faction===id)&&!own.some(p=>!p.leader&&!p.champion)){
+      const survivor=own.find(p=>!p.champion)||own[0];
+      survivor.leader=survivor.champion=survivor.raiding=false;
+      survivor.retarget=0;
+    }
     const homes=houses.filter(h=>h.faction===id);
     const scout=own.find(p=>p.champion)||own.find(p=>p.leader)||own[0];
-    const plan=RIVAL_PLANS[id],doctrine=rivalDoctrineAt(simElapsed+index*13);
+    const plan=RIVAL_PLANS[id],doctrine=simElapsed<difficulties[difficulty].grace?0:rivalDoctrineAt(simElapsed+index*13);
     const enemies=houses.filter(h=>h.faction!==id);
     // Distance, size and recent pressure apply equally to human and CPU plots.
     const score=h=>dist(scout,h)-h.level*2-h.pop*.23+(simElapsed-(h.lastTargetedAt??-100)<30?N:0);
     enemies.sort((a,b)=>score(a)-score(b));
     const target=enemies.find(h=>findPath(scout.x,scout.y,h.x,h.y).length||dist(h,scout)<1.2);
+    // Try the same paid recovery tools as the player after a failed route.
+    if(simElapsed>=(court.recoverAt||0)){
+      const stranded=own.find(p=>p.blocked);
+      const home=homes.find(h=>h.threat>simElapsed);
+      const refuge=home||stranded||scout;
+      const tile={x:Math.floor(refuge.x),y:Math.floor(refuge.y)};
+      const repair=miraclePlan("renew",tile);
+      if(repair&&!repair.error&&court.mana>=COST.renew&&(stranded||repair.mud.length+repair.rubble.length>=3)){
+        court.mana-=COST.renew;castMiracle("renew",tile,repair,id);court.recoverAt=simElapsed+20;
+      }else if(home&&difficulty!=="relaxed"&&court.mana>=COST.ward&&!warded(home,control.wards,simElapsed)){
+        court.mana-=COST.ward;castMiracle("ward",tile,miraclePlan("ward",tile),id);court.recoverAt=simElapsed+30;
+      }else if(!target&&court.mana>=80&&simElapsed>=difficulties[difficulty].send){
+        const destination=strategicTarget(scout)||enemies[0]||nearestTo(scout,people.filter(p=>p.faction!==id));
+        if(destination)roadTo(destination,id,scout);
+        court.recoverAt=simElapsed+25;
+      }
+    }
     const author=target?.faction==="player"?"your people":factionName(target?.faction);
     court.intent=!doctrine?"Reinforcing":!target?"Scouting":(doctrine===1?"Marching on ":"Threatening ")+author;
     if(court.phase!==doctrine){
@@ -964,7 +1123,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       rivalIntent=name+" · "+court.intent;
       if(target?.faction==="player"){setStatus(rivalIntent);playCue("doctrine")}
     }
-    if(difficulty==="ruthless"&&doctrine===1&&target){
+    if(difficulty==="ruthless"&&doctrine===1&&target&&homes.length>=3){
       for(const p of own.filter(p=>!p.surveying&&!strategicTarget(p)).slice(0,8)){
         p.raiding=true;setDestination(p,target.x,target.y);p.retarget=9;
       }
@@ -988,7 +1147,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       const joint=nearestTo(home,rim);
       if(joint&&shape(joint,Math.sign(level-at(joint.x,joint.y)),id))court.mana-=8;
     }
-    if(doctrine===1){
+    if(doctrine===1&&simElapsed>=difficulties[difficulty].grace){
       if(simElapsed>plan.champion-currentWorld*14&&court.mana>=300&&!own.some(q=>q.champion)){
         scout.champion=true;scout.hp=Math.max(scout.hp,110);court.mana-=300;
         say(name+" crowns a champion.",true,scout);
@@ -997,7 +1156,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
         setDestination(q,target.x,target.y);q.retarget=5;
       }
     }
-    if(doctrine!==2||!target)return;
+    if(doctrine!==2||!target||simElapsed<difficulties[difficulty].grace)return;
     const h=target;
     if(court.mana>=210&&worldRandom()<plan.bog){
       for(const cell of powerAffectedCells("bog",{x:Math.floor(h.x),y:Math.floor(h.y)},N))
@@ -1038,7 +1197,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     for(const button of $$(".order"))button.disabled=order==="reckoning";
     const stranded=order==="reckoning"?[]:people.filter(p=>p.faction==="player"&&(p.blocked||p.siteProblem));
     const note=$("#advice");
-    note.textContent=order==="reckoning"?"The last surviving army wins.":stranded.length?(stranded[0].blocked||stranded[0].siteProblem):order==="settle"?"Level connected plots to grow homes":$("#order-help").textContent;
+    note.textContent=power?POWER_INFO[power].area:order==="reckoning"?"The last surviving army wins.":stranded.length>=Math.max(1,people.filter(p=>p.faction==="player").length*.25)?(stranded[0].blocked||stranded[0].siteProblem):order==="settle"?"Level connected plots to grow homes":$("#order-help").textContent;
     const totals=realmPopulations(),enemies=council();
     $("#player-pop").textContent=totals.player;
     $("#rival-label").textContent=rivals===1?firstRival().name:rivals+" CPUs";
@@ -1070,10 +1229,10 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       }
       button.title=factionName(id)+" · "+houses.filter(h=>h.faction===id).length+" homes · "+(courts[id]?.intent||"");
     }
-    if(frontierEconomy){const stock=frontierEconomy.stock.player,shortage=stock.food<20?" · FOOD SHORTAGE":stock.wood<28?" · wood needed":"";$("#frontier-stock").textContent=`Food ${Math.floor(stock.food)} · Wood ${Math.floor(stock.wood)} · Stone ${Math.floor(stock.stone)}${shortage}`;}$("#mana-value").textContent=Math.floor(mana);$("#mana-fill").style.width=`${Math.min(100,mana/9.99)}%`;$$(`[data-power]`).forEach(b=>{const name=b.dataset.power,state=powerAvailability(name);b.disabled=!state.available;if(name==="armageddon")b.querySelector("small").textContent=matchVariant!=="classic"?"Classic":control.earned||reckoningTestMode?"580":"Hold 15s";b.title=`${POWER_INFO[name].name}: ${COST[name]} influence · ${POWER_INFO[name].summary}. ${state.reason}.`;b.setAttribute("aria-label",b.title);});}
+    if(frontierEconomy){const stock=frontierEconomy.stock.player,shortage=stock.food<20?" · FOOD SHORTAGE":stock.wood<28?" · wood needed":"";$("#frontier-stock").textContent=`Food ${Math.floor(stock.food)} · Wood ${Math.floor(stock.wood)} · Stone ${Math.floor(stock.stone)}${shortage}`;}$("#mana-value").textContent=Math.floor(mana);$("#mana-fill").style.width=`${Math.min(100,mana/9.99)}%`;$$(`[data-power]`).forEach(b=>{const name=b.dataset.power,state=powerAvailability(name);b.disabled=!state.available;if(name==="armageddon")b.querySelector("small").textContent=matchVariant!=="classic"?"Classic":control.earned||reckoningTestMode?"580":"Hold 15s";b.title=`${POWER_INFO[name].name}: ${COST[name]} influence · ${POWER_INFO[name].summary||POWER_INFO[name].area}. ${state.reason}.`;b.setAttribute("aria-label",b.title);});}
   function setTool(v){touchPrimedCorner=null;tool=v;power=null;$$('.tool').forEach(b=>b.classList.toggle("active",b.dataset.tool===v));$("#beacon").classList.toggle("active",v==="beacon");if(v!=="inspect"&&$("#inspect-readout"))$("#inspect-readout").textContent="";const copy={raise:"Raise a terrain corner. Cyan frontier marks the exact reach of your influence.",lower:"Lower a terrain corner. Cyan frontier marks the exact reach of your influence.",inspect:"Inspect land, people, and dwellings. Click again to cycle overlapping targets.",beacon:"Choose dry land for the beacon. Your followers can be ordered to gather there."};$("#tool-hint").textContent=copy[v];}
   function selectPower(v){setTool("inspect");power=v;$$('[data-power]').forEach(b=>b.classList.toggle("selected",b.dataset.power===v));if(v){const info=POWER_INFO[v];showFocusCue(info.name+" · choose a target");$("#tool-hint").textContent=`${info.name} · ${COST[v]} influence · hover to preview ${info.area}, then click to cast. Select again to cancel.`;}}
-  function setOrderIndicator(label){$("#order-state").textContent=`Current will · ${label}`;const help={settle:"Walkers seek open flat land and build.",gather:"The leader follows the beacon; the tribe follows the leader.",roam:"Walkers pursue reachable enemies across the world.",fightsettle:"Local leash: six tiles and at most eight route steps. Ordinary walkers settle when clear; champions patrol the beacon."};if($("#order-help"))$("#order-help").textContent=marchIndex!==null?"Bands hold the shrine. Choose Settle to release them.":help[order]||"";$$('.order').forEach(b=>b.classList.toggle("active",b.dataset.order===order));}
+  function setOrderIndicator(label){$("#order-state").textContent=`Current will · ${label}`;const help={settle:"Walkers seek open flat land and build.",gather:"The leader follows the beacon; the tribe follows the leader.",roam:"Walkers pursue reachable enemies across the world.",fightsettle:"Local leash: six tiles and at most eight route steps. Ordinary walkers settle when clear; champions patrol the beacon."};if($("#order-help"))$("#order-help").textContent=marchIndex!==null?"Marchers hold the shrine. Reserves build. Settle recalls the march.":help[order]||"";$$('.order').forEach(b=>b.classList.toggle("active",b.dataset.order===order));}
   function updateWorldState(){
     if(!paused)backgroundPause=false;
     const resume=$("#resume-battle");
@@ -1090,7 +1249,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   function updateEventHistory(){for(const [selector,limit] of [["#event-history",5],["#modal-event-history",12]]){const list=$(selector);if(!list)continue;list.replaceChildren(...eventHistoryItems(limit));list.scrollTop=list.scrollHeight;}}
   function recordImportantEvent(text,target=null){if(eventHistory.at(-1)?.text===text)return;const event={at:Math.max(0,simElapsed),text};if(Number.isFinite(target?.x)&&Number.isFinite(target?.y)){event.x=clamp(target.x,0,N);event.y=clamp(target.y,0,N);}eventHistory.push(event);if(eventHistory.length>12)eventHistory.shift();updateEventHistory();}
   function say(s,priority=false,target=null){const level=priority==="notice"?1:priority?2:0,locked=elapsed<statusLockUntil;if(level)recordImportantEvent(s,target);if(alertAction(statusPriority,level,locked)==="queue"){if(statusQueue.at(-1)?.message!==s){statusQueue.push({message:s,priority,target});if(statusQueue.length>4)statusQueue.shift();}return;}if(locked&&level>statusPriority&&statusPriority===1&&currentStatusMessage)statusQueue.unshift({message:currentStatusMessage,priority:"notice",target:null});if(level===2)statusQueue=statusQueue.filter(item=>item.priority==="notice");statusPriority=level;currentStatusMessage=s;statusLockUntil=elapsed+(level?6:4);setStatus(s,true);const t=$("#toast"),focusable=Number.isFinite(target?.x)&&Number.isFinite(target?.y);t.textContent=s;t.dataset.focusX=focusable?String(target.x):"";t.dataset.focusY=focusable?String(target.y):"";t.classList.toggle("focusable",focusable);t.title=focusable?"Focus the reported location":"";t.setAttribute("aria-label",focusable?`${s} Focus the reported location.`:s);t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>{t.classList.remove("show","focusable");t.dataset.focusX="";t.dataset.focusY="";},level?3600:2300);playTone(330,.06,"sine",.025);}
-  function playTone(frequency,duration,type="sine",volume=.03){if(!soundEnabled||soundVolume<=0)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});const oscillator=audioCtx.createOscillator(),gain=audioCtx.createGain(),now=audioCtx.currentTime;oscillator.type=type;oscillator.frequency.setValueAtTime(frequency,now);gain.gain.setValueAtTime(Math.max(.0001,volume*soundVolume),now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);oscillator.connect(gain).connect(audioCtx.destination);oscillator.start(now);oscillator.stop(now+duration);}catch{soundEnabled=false;$("#sound").textContent="Sound unavailable";$("#sound").setAttribute("aria-pressed","false");}}
+  function playTone(frequency,duration,type="sine",volume=.03){if(document.hidden||!soundEnabled||soundVolume<=0)return;try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==="suspended")audioCtx.resume().catch(()=>{});const oscillator=audioCtx.createOscillator(),gain=audioCtx.createGain(),now=audioCtx.currentTime;oscillator.type=type;oscillator.frequency.setValueAtTime(frequency,now);gain.gain.setValueAtTime(Math.max(.0001,volume*soundVolume),now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);oscillator.connect(gain).connect(audioCtx.destination);oscillator.start(now);oscillator.stop(now+duration);}catch{soundEnabled=false;$("#sound").textContent="Sound unavailable";$("#sound").setAttribute("aria-pressed","false");}}
   function playNoise(duration=1,volume=.012,frequency=620){if(!soundEnabled||!audioCtx||audioCtx.state!=="running"||soundVolume<=0)return;const length=Math.ceil(audioCtx.sampleRate*duration),buffer=audioCtx.createBuffer(1,length,audioCtx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<length;i++)data[i]=(Math.random()*2-1)*(1-i/length);const source=audioCtx.createBufferSource(),filter=audioCtx.createBiquadFilter(),gain=audioCtx.createGain(),now=audioCtx.currentTime;source.buffer=buffer;filter.type="lowpass";filter.frequency.value=frequency;gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume*soundVolume,now+.12);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);source.connect(filter).connect(gain).connect(audioCtx.destination);source.start(now);}
   function musicStatus(message){const status=$("#music-status");if(status)status.textContent=message;}
   function syncMusicControls(){const label=musicEnabled?"Music on":"Music off";[$("#music"),$("#launch-music")].forEach(button=>{if(!button)return;button.textContent=label;button.setAttribute("aria-pressed",String(musicEnabled));});[$("#music-volume"),$("#launch-music-volume")].forEach(input=>{if(input)input.value=String(Math.round(musicVolume*100));});musicPlayer.volume=effectiveMusicVolume(musicEnabled,musicVolume,musicDuckFactor);}
@@ -1108,7 +1267,12 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   function unlockCombatSfx(){if(!soundEnabled||soundVolume<=0)return;for(const name of ["sword1","sword2"])for(const audio of sfxPool(name)){audio.volume=0;audio.play().then(()=>{audio.pause();audio.currentTime=0;audio.volume=Math.min(1,soundVolume*SFX[name].gain);}).catch(reportBlockedSfx);}}
   function playSfx(name){const config=SFX[name];if(document.hidden||!config||!soundEnabled||soundVolume<=0)return false;const pool=sfxPool(name),audio=pool.find(item=>item.paused||item.ended)||pool[0];audio.pause();audio.currentTime=0;audio.volume=Math.min(1,soundVolume*config.gain);activeSfx.add(audio);audio.play().catch(error=>{activeSfx.delete(audio);reportBlockedSfx(error);});if(config.duck)duckMusic(config.duck,config.duckFactor);return true;}
   function stopSfx(){for(const audio of activeSfx){audio.pause();audio.currentTime=0;}activeSfx.clear();clearTimeout(musicDuckTimer);musicDuckFactor=1;syncMusicControls();}
-  function playCue(name){if(SFX[name]){playSfx(name);return;}if(name==="catastrophe"){playSfx("impact");return;}const cues={warning:[[196,0],[147,.13]],doctrine:[[247,0],[196,.16]],settle:[[392,0],[523,.12]],capture:[[165,0],[220,.12],[330,.26]],victory:[[330,0],[440,.14],[660,.3]],defeat:[[220,0],[165,.16],[110,.34]]};for(const [frequency,delay] of cues[name]||[])setTimeout(()=>playTone(frequency,.18,"triangle",.035),delay*1000);}
+  const cueReady=new Map();
+  function playCue(name){if(SFX[name]){playSfx(name);return;}if(name==="catastrophe"){playSfx("impact");return;}if(!soundEnabled||document.hidden)return;
+    const now=performance.now();
+    if(now<(cueReady.get(name)||0))return;
+    cueReady.set(name,now+(name==="settle"?1600:650));
+    const cues={renew:[[392,0],[588,.12],[784,.24]],ward:[[294,0],[440,.09],[587,.19]],rift:[[147,0],[98,.12],[65,.26]],lost:[[294,0],[196,.16],[147,.32]],warning:[[196,0],[147,.13]],doctrine:[[247,0],[196,.16]],settle:[[392,0],[523,.12]],capture:[[165,0],[220,.12],[330,.26]],victory:[[330,0],[440,.14],[660,.3]],defeat:[[220,0],[165,.16],[110,.34]]};for(const [frequency,delay] of cues[name]||[])setTimeout(()=>playTone(frequency,.25,"triangle",name==="settle"?.015:.035),delay*1000);}
   function updateSoundscape(realTime){if(!soundEnabled||!audioCtx||audioCtx.state!=="running"||paused||over||realTime<nextAmbientReal)return;nextAmbientReal=realTime+5+Math.random()*5;playNoise(2.6,.008,520+Math.random()*260);const root=[82.4,98,110,92.5][currentWorld];playTone(root,2.2,"sine",.009);setTimeout(()=>playTone(root*1.5,1.5,"sine",.006),260);}
   function showSaveWarning(message=""){if(populousTerrainMode)message="Terrain prototype is temporary. Your existing Meddle save remains untouched.";saveIssue=message;const warning=$("#save-warning");if(warning){warning.hidden=!message;warning.textContent=message;}const introWarning=$("#intro-save-warning");if(introWarning&&$("#intro")?.open){introWarning.hidden=!message;introWarning.textContent=message;}}
   function saveIdentity(snapshot){return snapshot?.revision||snapshot?.savedAt||null;}
@@ -1120,17 +1284,19 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     difficulty=Object.hasOwn(difficulties,snapshot.difficulty)?snapshot.difficulty:"standard";
     season=resolveSeason(snapshot.season,snapshot.worldSeed);seasonTheme=SEASON_THEMES[season];
     stats={...freshStats(),...snapshot.stats};control=snapshot.control||objectives(N,matchVariant);
+    control.reignId??=snapshot.sessionId+"-"+snapshot.worldSeed;
+    if(snapshot.stats?.souls===undefined)stats.souls=Math.max(9,stats.peak);
     marchIndex=Number.isInteger(snapshot.marchIndex)&&control.sites[snapshot.marchIndex]?snapshot.marchIndex:null;scoutIndex=marchIndex??0;inspected=null;
     priority=council().some(d=>d.id===snapshot.priority)?snapshot.priority:"";landKey="";navigation=null;
     resetWorldRefresh();
-    courts=Object.fromEntries(council().map(({id})=>[id,{mana:snapshot.courts?.[id]?.mana??snapshot.rivalMana,intent:"Regrouping",phase:-1}]));
+    courts=Object.fromEntries(council().map(({id})=>[id,{mana:snapshot.courts?.[id]?.mana??snapshot.rivalMana,recoverAt:snapshot.courts?.[id]?.recoverAt||0,flooded:!!snapshot.courts?.[id]?.flooded,intent:"Regrouping",phase:-1}]));
     currentWorld=snapshot.currentWorld;worldSeed=snapshot.worldSeed>>>0;worldRandom=seededRandom(worldSeed^(Math.floor(snapshot.simElapsed*1000)>>>0));heights=normalizePopulousTerrain(snapshot.heights);bogs=new Set(snapshot.bogs);houses=snapshot.houses.map(h=>({...h,veteranExperience:dwellingVeteranExperience(h)}));people=snapshot.people.map(p=>({...p,lastHarmAt:Number.isFinite(p.lastHarmAt)?p.lastHarmAt:snapshot.simElapsed,path:Array.isArray(p.path)?p.path.map(point=>({...point})):[]}));landmarks=Array.isArray(snapshot.landmarks)?snapshot.landmarks.filter(item=>item&&["tree","rock"].includes(item.type)&&Number.isFinite(item.x)&&Number.isFinite(item.y)).map(item=>({...item})):[];frontierEconomy=null;frontierOceanWorld=false;mana=snapshot.mana;water=snapshot.water;worldTideStage=Math.max(0,Math.min(2,Number(snapshot.worldTideStage)||0));beacon={...snapshot.beacon};tool=snapshot.tool||"raise";power=null;order=["settle","gather","roam","fightsettle","reckoning"].includes(snapshot.order)?snapshot.order:"settle";speed=[.5,1,2,4].includes(snapshot.speed)?snapshot.speed:1;elapsed=snapshot.elapsed;simElapsed=snapshot.simElapsed;nextRivalAct=Number.isFinite(snapshot.nextRivalAct)?snapshot.nextRivalAct:simElapsed+5;nextId=snapshot.nextId;battleClock=order==="reckoning"?reckoningClock(realmPopulations(),snapshot.battleClock,Number.isFinite(snapshot.reckoningAt)?7-(elapsed-snapshot.reckoningAt):0):null;camera={...snapshot.camera};conquests={...Object.fromEntries(activeIds().map(id=>[id,0])),...snapshot.conquests};factionStarts=structuredClone(snapshot.factionStarts);eventHistory=Array.isArray(snapshot.eventHistory)?snapshot.eventHistory.filter(event=>event&&Number.isFinite(event.at)&&typeof event.text==="string").slice(-12).map(event=>({at:Math.max(0,event.at),text:event.text.slice(0,240)})):[];pointerView={x:-1,y:-1,inside:false};dragView=null;keys=new Set();hoverCorner=null;over=false;wonLast=false;settlementChange=null;battleFx=[];reckoningPhase=battleClock?(battleClock.march?"march":"clash"):"";lastRivalDoctrine=-1;nextAmbientReal=0;statusQueue=[];statusLockUntil=0;paused=false;sessionStarted=true;reconcileSettlements();setTool(tool);setSpeed(speed);setOrderIndicator(order==="fightsettle"?"Fight + settle":order==="roam"?"Roam":order==="gather"?"Gather":order==="reckoning"?"Reckoning":"Settle");$("#pause").textContent="Pause";resize();updateCameraReadout();updateWorldState();updateUI();updateEventHistory();setStatus(`Resumed ${WORLDS[currentWorld].name} on a ${N}×${N} map from ${new Date(snapshot.savedAt||Date.now()).toLocaleString()}.`);return true;}
   function saveProfile(patch){if(storageTestMode==="failure")return;try{let existing={},raw=storageTestMode==="corrupt"?"{broken":localStorage.getItem("meddleProfile");if(raw!==null){try{const parsed=JSON.parse(raw);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("invalid profile");existing=parsed;}catch{const backupKey=localStorage.getItem("meddleProfileCorruptBackup")===null?"meddleProfileCorruptBackup":`meddleProfileCorruptBackup.${Date.now()}`;localStorage.setItem(backupKey,raw);existing={recoveredFromCorruptProfile:true};}}localStorage.setItem("meddleProfile",JSON.stringify({...existing,version:1,...patch}));}catch{}}
   function completeOnboarding(){onboarding.showTutorial=false;saveProfile({played:true,tutorial:"completed",lastPlayedAt:new Date().toISOString()});}
   function showOnboarding(recordStart=true,resumePaused=false){if(recordStart)saveProfile({tutorial:"started"});introResumePaused=resumePaused;paused=true;$("#pause").textContent="Resume";updateWorldState();updateUI();const warning=$("#intro-save-warning");warning.hidden=!saveIssue;warning.textContent=saveIssue;if(!$("#intro").open)$("#intro").showModal();}
   function showOutcomeConflict(message="A newer saved world exists in another tab. Reload to protect and continue from that world."){if(!$("#outcome").open)return;$("#outcome-save-warning").hidden=false;$("#outcome-save-warning").textContent=message;$("#rematch").disabled=true;$("#play-again").disabled=true;$("#outcome-continue-unsaved").hidden=true;$("#outcome-reload").hidden=false;}
-  function finish(win){const final=mode==="campaign"&&currentWorld===WORLDS.length-1,wasReckoning=order==="reckoning",survivors=win?population("player"):activeFactionDefs().filter(def=>def.id!=="player").reduce((sum,def)=>sum+population(def.id),0),resultText=wasReckoning?`${win?"Your":"The enemy"} host won the Reckoning with ${survivors} ${survivors===1?"survivor":"survivors"}.`:win?`${WORLDS[currentWorld].name} was won with ${population("player")} souls.`:`${rivals>1?"The rival pantheon":firstRival().name} claimed ${WORLDS[currentWorld].name}.`,expectsSave=!(storageTestMode&&storageTestMode!=="failure")&&!settlementTestMode&&!reckoningTestMode&&!combatTestMode&&!artTestMode&&!landmarkTestMode&&!previewTestMode;recordImportantEvent(resultText);const alreadyFinished=typeof control.finished==="boolean";control.finished=win;const terminalSaved=alreadyFinished||saveGame(),conflict=!terminalSaved&&/newer|another tab/i.test(saveIssue),storageBlocked=expectsSave&&!terminalSaved&&!conflict;over=true;paused=true;wonLast=win;playCue(win?"victory":"defeat");$("#outcome-title").textContent=win?(final?"The four worlds endure":"Your people endure"):rivals>1?"The rival pantheon claims the world":firstRival().name+" claims the world";const warning=$("#outcome-save-warning"),advance=$("#play-again"),unsaved=$("#outcome-continue-unsaved"),reload=$("#outcome-reload");warning.hidden=!(conflict||storageBlocked);warning.textContent=conflict?"A newer saved world exists in another tab. This result was not saved, and advancing here is blocked to protect that world.":storageBlocked?"This result could not be saved. Reloading or closing now will lose it.":"";advance.disabled=conflict||storageBlocked;unsaved.hidden=!storageBlocked;reload.hidden=!conflict;$("#tally").textContent=Math.floor(simElapsed/60)+"m "+Math.floor(simElapsed%60)+"s  ·  "+conquests.player+" captured  ·  "+survivors+" survivors";
-    showRecord(win);$("#outcome").showModal();}
+  function finish(win){const final=mode==="campaign"&&currentWorld===WORLDS.length-1,wasReckoning=order==="reckoning",survivors=win?population("player"):activeFactionDefs().filter(def=>def.id!=="player").reduce((sum,def)=>sum+population(def.id),0),resultText=wasReckoning?`${win?"Your":"The enemy"} host won the Reckoning with ${survivors} ${survivors===1?"survivor":"survivors"}.`:win?`${WORLDS[currentWorld].name} was won with ${population("player")} souls.`:`${rivals>1?"The rival pantheon":firstRival().name} claimed ${WORLDS[currentWorld].name}.`,expectsSave=!(storageTestMode&&storageTestMode!=="failure")&&!settlementTestMode&&!reckoningTestMode&&!combatTestMode&&!artTestMode&&!landmarkTestMode&&!previewTestMode;recordImportantEvent(resultText);const alreadyFinished=typeof control.finished==="boolean";control.finished=win;const terminalSaved=alreadyFinished||saveGame(),conflict=!terminalSaved&&/newer|another tab/i.test(saveIssue),storageBlocked=expectsSave&&!terminalSaved&&!conflict;over=true;paused=true;wonLast=win;duckMusic(1.2,.35);playCue(win?"victory":"defeat");$("#outcome-title").textContent=win?(final?"The four worlds endure":"Your people endure"):rivals>1?"The rival pantheon claims the world":firstRival().name+" claims the world";const warning=$("#outcome-save-warning"),advance=$("#play-again"),unsaved=$("#outcome-continue-unsaved"),reload=$("#outcome-reload");warning.hidden=!(conflict||storageBlocked);warning.textContent=conflict?"A newer saved world exists in another tab. This result was not saved, and advancing here is blocked to protect that world.":storageBlocked?"This result could not be saved. Reloading or closing now will lose it.":"";advance.disabled=conflict||storageBlocked;unsaved.hidden=!storageBlocked;reload.hidden=!conflict;$("#tally").textContent=Math.floor(simElapsed/60)+"m "+Math.floor(simElapsed%60)+"s  ·  "+conquests.player+" captured  ·  "+survivors+" survivors";
+    showRecord(win);if(!conflict&&!testMode)remember(win);$("#outcome").showModal();}
   function togglePause(){if(over)return;paused=!paused;
     if(paused){saveGame();resetGesture();stopSfx();musicRequest++;musicPlayer.pause();audioCtx?.suspend().catch(()=>{});}
     else {playMusic();audioCtx?.resume().catch(()=>{});}
@@ -1339,6 +1505,18 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     for(const [id,n] of Object.entries(totals))if(n>stats.size){stats.size=n;stats.largest=id}
     if(mode==="sandbox"){mana=999;return}
     if(order==="reckoning")return;
+    if(order==="settle"&&marchIndex===null&&!houses.some(h=>h.faction==="player")){
+      const own=people.filter(p=>p.faction==="player");
+      if(own.length&&own.every(p=>p.leader||p.champion)){
+        const founder=own.find(p=>!p.champion)||own[0];
+        founder.leader=founder.champion=false;
+        founder.retarget=founder.settle=0;
+        say("Last settler · rebuilding your realm",true,founder);
+      }
+    }
+    let engaged=0;
+    for(const p of people)if(p.combatUntil>elapsed)engaged+=bandSize(p);
+    stats.battle=Math.max(stats.battle,engaged);
     if(currentWorld===2&&simElapsed>=63&&!control.warned){control.warned=true;say("Eruption in 12 seconds · watch the inner slopes",true,factionStarts.player)}
     if(currentWorld===2&&simElapsed>=75&&!control.erupted){
       control.erupted=true;
@@ -1356,16 +1534,18 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     });
     const earned=control.earned;
     const winner=contest(control,armies,step);
-    if(!earned&&control.earned)say("Crown secured · Reckoning unlocked",true,control.sites[0]);
+    if(!earned&&control.earned){playCue("ward");say("Crown secured · Ward it before Reckoning for protection",true,control.sites[0])}
     return winner;
   }
 
+  // Assign by persistent band ID so a marcher never switches jobs mid-route.
+  function onExpedition(p){return p.leader||p.champion||p.id%3===0}
   function strategicTarget(p){
-    if(p.faction==="player")return marchIndex===null?null:control.sites[marchIndex];
+    if(p.faction==="player")return marchIndex!==null&&onExpedition(p)?control.sites[marchIndex]:null;
     const plan=difficulties[difficulty],sites=control.sites;
-    if(!sites.length||simElapsed<plan.send)return null;
+    if(!sites.length||simElapsed<plan.send||!houses.some(h=>h.faction===p.faction))return null;
     if(!p.leader&&p.id%plan.formation!==0)return null;
-    if(sites.length===1)return control.earned?null:sites[0];
+    if(sites.length===1)return control.earned&&difficulty!=="ruthless"?null:sites[0];
     const goals=sites.filter(s=>s.owner!==p.faction||s.contested);
     return goals[p.id%goals.length]||sites[0];
   }
@@ -1382,11 +1562,12 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     }
     return null;
   }
-  function roadTo(site){
-    const start=nearestTo(site,people.filter(p=>p.faction==="player"))||houses.find(h=>h.faction==="player");
+  function roadTo(site,id="player",origin=null){
+    const start=origin||nearestTo(site,people.filter(p=>p.faction===id))||houses.find(h=>h.faction===id);
     if(!start||dist(start,site)<2||findPath(start.x,start.y,site.x,site.y).length)return;
     // A paid public causeway prevents an isolated last army or shrine.
-    if(!spend(80))return;
+    if(id==="player"){if(!spend(80))return}
+    else{if(courts[id].mana<80)return;courts[id].mana-=80}
     const floor=Math.floor(water)+1;
     carveViableRoute(start,site,floor);
     for(const key of viableRouteCells(start,site,N)){
@@ -1396,7 +1577,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       bogs.delete(key);
     }
     landmarks=landmarks.filter(l=>!landmarkBlocksPath(l)||!onSegment(l,start,site));
-    boundRelief(true);navigation=null;reconcileSettlements();say("Causeway raised · 80 influence",true,site);
+    boundRelief(true);navigation=null;reconcileSettlements();say(factionName(id)+" raised a crossing · 80 influence",true,site);
   }
   function onSegment(p,a,b){return dist(p,a)+dist(p,b)-dist(a,b)<.2}
   function refreshOrders(totals){
@@ -1411,7 +1592,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     $("#pace").textContent=(speed===.5?"½":speed)+"× · "+(marchIndex!==null?"March "+control.sites[marchIndex].name:order==="fightsettle"?"Fight + settle":order==="roam"&&priority?"Raid "+factionName(priority):order);
     const owner=s?.contested?"Contested":s?.claim||s?.owner?factionName(s.claim||s.owner):"Open";
     $("#objective").textContent=solo?"Sandbox · Restore":!s?(left.length===1?"Last rival · ":"Scout · ")+factionName(target):
-      classic?(control.earned?"Crown ✓ · 580":owner+" · Crown "+Math.floor(s.time)+"/15s"):
+      classic?(control.earned?(crownGuard()?"Crown ✓ · Guarded":"Crown ✓ · "+(s.owner==="player"?"Held":owner)):owner+" · Crown "+Math.floor(s.time)+"/15s"):
       s.name+" · "+owner+" · "+(control.majority?factionName(control.majority)+" "+Math.floor(control.seconds)+"/45s":"Hold 2/3");
     $("#march").hidden=solo;
     $("#march").textContent=s?"March · "+s.name:order==="roam"?"Attacking "+(priority?factionName(priority):"nearest"):"Attack "+factionName(target);
@@ -1440,7 +1621,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       const cut=findCrossing(start,s);
       if(cut){focusPoint(cut,"Raise a crossing here · Attack offers a causeway");return}
     }
-    focusPoint(s,s.name?(control.sites.length>1?"March to claim · tap again to cycle":"March and hold alone for 15s"):"Enemy pocket");
+    focusPoint(s,s.name?(control.sites.length>1?"March to claim · tap again to cycle":control.earned?"Reckoning unlocked · Ward a held Crown for protection":"March and hold alone for 15s"):"Enemy pocket");
     refreshOrders(realmPopulations());
   };
   $("#march").onclick=()=>{
@@ -1469,9 +1650,14 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   }
   $("#cast").onclick=()=>closeAction(true);$("#dismiss").onclick=()=>closeAction(false);
   $("#invoke").oncancel=e=>{e.preventDefault();closeAction(false)};
+  function crownGuard(){
+    const crown=control.sites[0];
+    if(matchVariant!=="classic"||!crown?.owner||crown.contested)return null;
+    return warded({...crown,faction:crown.owner},control.wards,simElapsed)?crown.owner:null;
+  }
   function confirmPower(name){
     const flooded=houses.filter(h=>tileHeight(Math.floor(h.x),Math.floor(h.y))<=Math.min(4,water+1)+.05);
-    const detail=name==="armageddon"?"All "+houses.length+" dwellings will be abandoned. No turning back. "+activeFactionDefs().map(d=>d.name+" "+population(d.id)).join(" · "):
+    const detail=name==="armageddon"?(crownGuard()?(crownGuard()==="player"?"Your army":factionName(crownGuard()))+" holds the warded Crown and has a defensive advantage. ":"A Ward over a held Crown protects its army in the final battle. ")+"All "+houses.length+" dwellings will be abandoned. No turning back. "+activeFactionDefs().map(d=>d.name+" "+population(d.id)).join(" · "):
       name==="flood"?"Raise water everywhere. "+flooded.length+" homes will flood, including "+flooded.filter(h=>h.faction==="player").length+" of yours.": "Crown a walker and order your people to attack.";
     confirmAction(POWER_INFO[name].name+" · "+COST[name],detail,()=>usePower(name,null));
   }
@@ -1536,6 +1722,23 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       }
     }
   }
+  function remember(win){
+    if(mode==="sandbox"||testModeLabel()||storageTestMode||flowTestMode||previewTestMode)return;
+    try{
+      recordResult(localStorage,{
+        id:control.reignId,at:Date.now(),day:control.day,world:currentWorld,mode,win,
+        level:difficulty,seconds:simElapsed,peak:stats.peak,towns:stats.founded,
+        battle:stats.battle||0,souls:stats.souls??stats.peak
+      });
+    }catch{$("#outcome-copy").textContent+=" · Records unavailable"}
+  }
+  $("#hall-open").onclick=()=>{
+    const root=$("#hall-body");
+    try{renderRecords(root,localStorage,WORLDS,progress())}
+    catch{root.textContent="Records are unavailable. Allow browser storage to keep your results."}
+    $("#hall").showModal();$("#hall").scrollTop=0;
+  };
+  $("#hall-close").onclick=()=>$("#hall").close();
   function showRecord(win){
     const decision=control.seconds>=45?"Dominion · "+factionName(control.majority):order==="reckoning"?"Reckoning":"Conquest";
     $("#outcome-kicker").textContent="Chronicle of your reign · "+decision;
@@ -1550,7 +1753,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     drawOverview();$("#final-map").getContext("2d").drawImage(overview,0,0,240,128);
     $("#rematch").disabled=$("#play-again").disabled;
     $("#play-again").textContent=mode==="campaign"&&win&&currentWorld<3?"Next world":"Play again";
-    if(win&&mode==="campaign"){
+    if(win&&mode==="campaign"&&!flowTestMode){
       const book=progress(),best=book[currentWorld]?.time??Infinity;
       if(simElapsed<best){
         book[currentWorld]={time:simElapsed,difficulty};

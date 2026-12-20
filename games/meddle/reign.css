@@ -95,3 +95,53 @@ body.calm *{animation:none!important;transition:none!important}
  #outcome #record{flex-direction:column}
  #outcome #final-map{width:65%}
 }
+#hall{width:min(94vw,560px);max-height:92dvh;background:#121722;color:#f6edda;overflow:auto;border:1px solid #998253}
+#hall .modal-card{width:100%;box-sizing:border-box;text-align:left;overflow:visible;max-height:none}
+#hall h2{font-size:clamp(24px,4vw,33px);margin:7px 0 16px}
+#hall h3{font:600 12px system-ui;letter-spacing:.1em;color:#ebc776;text-transform:uppercase;margin:18px 0 6px}
+#hall-body div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #343944;font:14px system-ui;color:#c6ccc9}
+#hall-body strong{font-variant-numeric:tabular-nums;color:#95e8db}
+#hall-body section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#hall-body section div{display:flex;flex-direction:column;gap:5px;font-size:12px;padding:9px;background:#202634;border:1px solid #383e4b;border-radius:4px}
+#hall-body section strong{font:700 21px Georgia;color:#f9e7c4;overflow-wrap:anywhere}
+#hall #hall-close{position:sticky;top:4px;float:right;width:auto;margin:0;padding:8px 15px}
+#hall .modal-card>p:last-child{margin:16px 0 0;font:12px/1.5 system-ui;color:#b6b8c0}
+#credits{display:flex;align-items:center;color:#b7b3aa;justify-content:center;gap:6px;order:10}
+#launch #studio-info{padding:0;min-height:22px}
+#launch #hall-open{padding-inline:14px}
+#launch .launch-copy{gap:9px}
+.sidebar .powers button:is([data-power=renew],[data-power=ward],[data-power=rift]) b{color:#8fe5db}
+.sidebar .powers button[data-power=rift] b{color:#f5a36a}
+.sidebar .powers button[data-power=ward] b{color:#a9ceff}
+.sidebar .powers button.selected{background:#3b3426}
+@media(max-width:650px) and (orientation:portrait){
+ .sidebar[data-panel=powers] .powers-panel .powers{grid-template-rows:repeat(3,42px);gap:3px}
+ .sidebar[data-panel=powers] .powers button{display:grid;grid-template-columns:auto auto;column-gap:5px;grid-template-rows:18px 14px;min-height:41px;height:42px;align-content:center;justify-content:center}
+ .sidebar[data-panel=powers] .powers button small{grid-column:1/-1}
+ #hall .modal-card{padding:15px}
+ #hall-body section div{font-size:11px;padding:7px}
+ #hall-body section strong{font-size:17px}
+ #launch .launch-copy{gap:7px}
+}
+/* Keep the mode switch and the main action on-screen on short displays. */
+@media(max-height:550px) and (min-width:620px){
+ #launch .launch-copy{display:grid;grid-template-columns:1.12fr 1fr;align-content:start;align-items:center;gap:7px 17px;padding:10px max(env(safe-area-inset-right),16px) 10px max(env(safe-area-inset-left),16px)}
+ #launch #launch-title{grid-area:1/1;font-size:24px}
+ #launch #launch-tagline{display:none}
+ #launch #modes{grid-area:2/1}
+ #launch #journey,#launch #options{grid-area:3/1/6/2;align-self:start}
+ #launch #journey button{min-height:100px}
+ #launch #challenge{grid-area:6/1}
+ #launch #continue-card{grid-area:1/2/3/3}
+ #launch #brief{grid-area:3/2}
+ #launch #traits{grid-area:4/2}
+ #launch #start-row{grid-area:5/2}
+ #launch .launch-audio{grid-area:6/2}
+ #launch #credits{grid-area:7/2}
+ #launch #resume-detail,#launch #mission,#launch #traits{font-size:11.5px}
+ #launch #launch-new,#launch #launch-resume,#launch #hall-open{padding:8px 6px;font-size:13px}
+ #launch #options{gap:4px}
+ #launch #sizes label{font-size:11px}
+ .sidebar[data-panel=powers] .powers button{min-height:43px;height:43px;display:grid;grid-template-columns:auto auto;column-gap:4px;grid-template-rows:17px 14px}
+ .sidebar[data-panel=powers] .powers button small{grid-column:1/-1}
+}

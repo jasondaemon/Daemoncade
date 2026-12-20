@@ -1,7 +1,7 @@
 export const difficulties = {
-  relaxed: {raid:.52, interval:8, send:65, formation:6},
-  standard: {raid:1, interval:5, send:45, formation:4},
-  ruthless: {raid:1.3, interval:4, send:32, formation:3}
+  relaxed: {patrol:3, grace:42, raid:.55, interval:8, send:75, formation:6},
+  standard: {patrol:6, grace:18, raid:.95, interval:5, send:47, formation:4},
+  ruthless: {patrol:12, grace:10, raid:1.08, interval:4, send:32, formation:3}
 };
 export const campaign = [
   [34,1,"Expand the valley. Level the land around your homes."],
@@ -63,7 +63,7 @@ export function supportField(cx,cy,n,water,at){
 }
 
 export function freshStats(){
-  return {peak:0,largest:"player",size:0,founded:0,lost:0,destroyed:0,champions:0,defeated:0,terrain:0,powers:0};
+  return {souls:9,battle:0,peak:0,largest:"player",size:0,founded:0,lost:0,destroyed:0,champions:0,defeated:0,terrain:0,powers:0};
 }
 export function clock(seconds){
   return Math.floor(seconds/60)+"m "+Math.floor(seconds%60)+"s";
