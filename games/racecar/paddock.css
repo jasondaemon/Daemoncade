@@ -479,13 +479,6 @@ body #room-dialog #room-exit {
 #cabinet #boost {
   height: 5px;
 }
-#cabinet #notice {
-  border: 0;
-  border-radius: 0;
-  background: var(--ink);
-  color: var(--paper);
-  font-style: italic;
-}
 @media (max-width: 850px) {
   #cabinet .hud {
     display: block;
