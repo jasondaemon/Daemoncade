@@ -267,7 +267,7 @@ dialog button {
 [hidden] {
   display: none !important;
 }
-@media (max-width: 820px) and (orientation: portrait), (max-width: 620px) {
+@media (max-width: 820px) and (orientation: portrait), (max-width: 519px) {
   body {
     display: block;
     padding-inline: 8px;
@@ -345,9 +345,9 @@ dialog button {
     margin-top: 10px;
   }
 }
-@media (orientation: landscape) and (max-height: 570px) and (min-width: 621px) {
+@media (orientation: landscape) and (max-height: 570px) and (min-width: 520px) {
   body {
-    padding: 5px 10px;
+    padding: max(5px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(5px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
     display: block;
   }
   main {
@@ -432,4 +432,20 @@ dialog button {
     font-size: 12px;
     padding: 0 6px;
   }
+}
+@media (orientation: landscape) and (max-height: 570px) and (min-width: 520px) {
+  #board {
+    position:sticky;
+    top:max(5px,env(safe-area-inset-top));
+    width:min(100%,calc(98dvh - max(5px,env(safe-area-inset-top)) - max(5px,env(safe-area-inset-bottom))));
+  }
+  #setup {min-width:0}
+  #setup select {min-width:0;flex:1}
+  header {align-items:stretch}
+  #players {grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+  .player {gap:4px;font-size:12px}
+  .player small {display:none}
+  .player::before {width:10px;height:10px}
+  #tools {gap:4px}
+  #tools button {padding-inline:4px}
 }

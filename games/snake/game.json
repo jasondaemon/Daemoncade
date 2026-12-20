@@ -1,17 +1,21 @@
 {
   "title": "Snake",
   "slug": "snake",
-  "version": "0.1.0-alpha.1",
-  "release_stage": "alpha",
+  "version": "1.0.0",
+  "release_stage": "stable",
   "order": 10,
   "category": "Arcade",
   "source": "DaemonOS",
-  "players": "Solo",
-  "controls": "Arrow keys, WASD, or touch",
-  "summary": "Eat, grow, accelerate, and avoid becoming your own biggest obstacle.",
+  "players": "Solo, local or online for two",
+  "controls": "Keyboard, mouse, or touch",
+  "summary": "Collect fruit to grow, then cut off a rival in Battle. Play solo with wraparound edges or solid walls.",
   "accent": "cyan",
   "mark": "▰",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }

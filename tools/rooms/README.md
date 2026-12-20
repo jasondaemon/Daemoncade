@@ -157,6 +157,12 @@ slash selects another deployment. This uses Chrome touch emulation and
 checks portrait and landscape layouts, checker dragging, column taps
 between discs, and board state after rotation.
 
+Run `node tools/rooms/duels.cjs dots-and-boxes` separately for Dots and Boxes.
+The host picks a 3 × 3 board and shares an invitation. The test completes
+a double capture, reconnects, finishes the round, and verifies the guest
+opens the rematch with the same board size. The mobile suite also exercises
+dot-to-dot strokes on all three sizes. Run the rules tests with
+`node --test games/dots-and-boxes/rules.test.mjs`.
 ## Returning after accidental navigation
 
 The arcade profile lists active rooms for the current tab. Resume restores the
@@ -167,3 +173,56 @@ navigation preserve a checkpoint; explicit Leave, rejection, expiry or room
 closure clears the entry. A closed tab or another device cannot use it.
 Host adapters must implement checkpoint() and restore their authoritative state
 from the sixth start argument. Guests receive fresh state from the host.
+
+## Mobile gestures
+
+Run `node tools/rooms/mobile-input.cjs http://127.0.0.1:18149/` with a static
+checkout running at that address and Playwright with Chrome installed.
+This checks gesture handling in all seven games without opening rooms.
+For device QA, long-press a piece, start a diagonal drag near either screen
+edge, switch apps mid-stroke, then return and make another move. Check that
+the room code can still be pasted and the finished sketch saved. Test on
+Safari and Android with gesture navigation enabled. Browser emulation cannot
+reproduce OS back gestures or the native iOS touch menu.
+
+## Board game layouts
+
+Run `node tools/rooms/table-layout.cjs http://127.0.0.1:4174/` against a static
+checkout with Playwright and Chrome. It checks the shared tabletop layout
+on desktop and simulated touch devices, including the Hangman and iMines
+variants. The four match games also check rules, turns and restart.
+
+## Hangman
+
+Two seats, relay ID `hangman`, protocol `1.1.0`. The host sets the first
+puzzle. The setter alternates on each same-room rematch. The setter checks
+letters and sends the mask, ordered guesses and category. The solver checks
+that a reply matches the requested letter and all prior reveals. A setter
+can still choose an unfair word. This is a private game among friends.
+
+Only the setter needs the unrevealed answer. Either seat may now preserve
+a tab-scoped checkpoint on navigation when the game opts in. Never include
+a private phrase in profile stats, room invitations or logs. After six
+misses or a solve the answer is visible to both players.
+
+Run `node --test games/hangman/rules.test.mjs` for the deck and validation.
+Run `node tools/rooms/hangman.cjs` with Chrome and Playwright on the LAN
+for host approval, both roles, reloads, outcomes and rematch. For production,
+enable the same two-seat game and protocol on the public relay before
+promoting the catalog. Production activation is a separate operation.
+
+## Retro arcade checks
+
+Serve the checkout with `./scripts/serve.sh 18151`. With Playwright and Chrome installed, run
+`node tools/rooms/retro-mobile.cjs` for the phone and tablet checks and
+`node tools/rooms/retro-loop.cjs` for launcher, result and replay coverage.
+The loop test advances the browser clock and places an apple ahead of the snake.
+Run `node --test games/shared/retro/retro.test.mjs` for game rules and wire validation.
+
+Run `node tools/rooms/retro.cjs` against dev for Paddle Duel, Spacefighter and Canyon Crawler.
+It creates three private matches, tests an invited guest, pause and guest reload,
+then closes each room. Paddle Duel also exercises the result and rematch flow.
+Run `node tools/rooms/retro.cjs --pair` for Snake Battle and Orbit Run, including results and rematches. Allow the relay creation budget to refill between suites.
+The optional `--local` flag targets a separate Colyseus test relay on loopback
+port 18152 allowing origin http://127.0.0.1:18152 and the selected games on protocol
+1.1.0. Playwright serves the game files from port 18151 in that test only.

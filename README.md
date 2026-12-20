@@ -1,6 +1,6 @@
 # Daemoncade
 
-Daemoncade is Jason Daemon's collection of small, self-contained browser games. The games run locally in the browser, require no account or game server, and keep scores and saved state on the player's device.
+Daemoncade is Jason Daemon's collection of small, self-contained browser games. The games run locally in the browser, require no account, and keep scores and saved state on the player's device.
 
 The public arcade is integrated into [www.jasondaemon.net/games](https://www.jasondaemon.net/games/), but this repository is deliberately independent of the Hugo website that presents it. Daemoncade owns each game's code, catalog metadata, and icon; the website supplies only its surrounding page shell and visual style.
 
@@ -32,8 +32,8 @@ Opening files directly with `file://` works for some games, but a local HTTP ser
 
 ## Design boundaries
 
-- Games must work without backend APIs.
-- Multiplayer means two players sharing one device, not network play.
+- Solo and shared-device play work locally. Online modes use [private rooms](tools/rooms/README.md).
+- Follow the [mobile readiness standard](docs/MOBILE.md) for new games and mobile optimization.
 - Scores and resumable state use local browser storage.
 - Runtime dependencies must be committed locally; production games do not load code from CDNs.
 - Each game owns its HTML, styles, scripts, metadata, and assets in a named directory under `games/`.

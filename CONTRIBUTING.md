@@ -14,9 +14,15 @@ games/game-slug/
 
 Existing games may use additional modules or shared libraries. Keep paths relative so the same directory works locally and at `/games/<slug>/` on jasondaemon.net.
 
+## Mobile readiness
+
+Apply the [mobile readiness standard](docs/MOBILE.md) to new games, mobile
+optimization requests and changes to mobile-ready games. It defines the
+`mobile_ready` catalog flag and the checks to run before marking a game ready.
+
 ## Browser and security rules
 
-- Do not add server calls, accounts, remote score submission, advertising, analytics, or network multiplayer.
+- Do not add server calls, accounts, remote score submission, advertising, analytics, or new network services. Existing online games use the [shared private-room system](tools/rooms/README.md).
 - Do not load runtime JavaScript, styles, fonts, audio, or images from third-party hosts.
 - Use local storage only for game preferences, saves, and local high scores.
 - Treat stored values as untrusted input and validate them before use.

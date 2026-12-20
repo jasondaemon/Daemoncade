@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="controls.css?v=20261109-22">
   <link rel="stylesheet" href="command.css?v=reign1">
 <link rel="stylesheet" href="reign.css?v=gold1">  <link rel="stylesheet" href="rooms.css">
+  <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+  <script defer src="../shared/play-input.js?v=1"></script>
 </head>
 <body>
   <main class="game-shell">
@@ -28,7 +30,7 @@
 
     <section class="play-area">
       <div class="world-wrap">
-        <div id="field-orders"><button id="objective"></button><button id="march"></button><button id="danger" hidden></button><button id="pace"></button></div><canvas id="world" width="1280" height="760" aria-label="Isometric world. Click terrain corners to raise or lower the land."></canvas>
+        <div id="field-orders"><button id="objective"></button><button id="march"></button><button id="danger" hidden></button><button id="pace"></button></div><canvas id="world" data-play="world" width="1280" height="760" aria-label="Isometric world. Click terrain corners to raise or lower the land."></canvas>
         <nav id="map-navigation" class="map-navigation top-right" aria-label="Map navigation">
           <div class="camera-grid"><button data-pan="up" type="button" aria-label="Pan up">▲</button><button data-pan="left" type="button" aria-label="Pan left">◀</button><button id="home-view" type="button" aria-label="Return to your people">⌂</button><button data-pan="right" type="button" aria-label="Pan right">▶</button><button data-pan="down" type="button" aria-label="Pan down">▼</button><button id="rotate-left" type="button" title="Rotate view left" aria-label="Rotate view left">↺</button><button id="zoom-out" type="button" aria-label="Zoom out">−</button><button id="zoom-in" type="button" aria-label="Zoom in">＋</button><button id="rotate-right" type="button" title="Rotate view right" aria-label="Rotate view right">↻</button></div>
         </nav>
@@ -68,7 +70,7 @@
 
         <section class="overview-panel">
           <p class="eyebrow">Realm overview</p>
-          <canvas id="overview" width="240" height="128" tabindex="0" role="img" aria-describedby="overview-legend overview-help" aria-label="Strategic map of terrain, settlements, separated follower groups, beacon, obstacles, and the current rotated camera view."></canvas>
+          <canvas id="overview" data-play="map" width="240" height="128" tabindex="0" role="img" aria-describedby="overview-legend overview-help" aria-label="Strategic map of terrain, settlements, separated follower groups, beacon, obstacles, and the current rotated camera view."></canvas>
           <div id="overview-legend" class="overview-legend"><span><i class="cyan"></i>You</span><span><i class="crimson"></i><span class="rival-key">Rival</span></span><span id="orun-legend" hidden><i class="gold"></i>Orun</span><span><i class="battle-ring"></i>Battle</span><span><i class="gold-ring"></i>Beacon</span><span><i class="view-box"></i>View</span></div>
           <p id="overview-help" class="overview-help">Click to survey · arrows move view · Home finds your leader</p>
           <p id="rival-intent" class="rival-intent">Scouting the terrain.</p>
@@ -169,6 +171,6 @@
     <p id="room-note" role="status"></p>
     <button id="room-exit">Return to arcade</button>
   </dialog>
-  <script type="module" src="game.js?v=resume-1"></script>
+  <script type="module" src="game.js?v=stable-batch-1"></script>
 <dialog id="invoke" class="modal"><div class="modal-card"><p class="eyebrow">Divine power</p><h2 id="invoke-title"></h2><p id="impact"></p><button id="cast">Invoke</button><button id="dismiss">Cancel</button></div></dialog></body>
 </html>

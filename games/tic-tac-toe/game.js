@@ -59,6 +59,7 @@
     });
     lastPlaced = -1;
     $("turn").textContent = over ? "—" : turn;
+    $("turn").closest(".status").dataset.active = over ? "done" : turn === "X" ? "first" : "second";
     if (action) return;
     const s = stats();
     $("stats").innerHTML =
@@ -155,7 +156,7 @@
     over = false;
     lastPlaced = -1;
     $("result").textContent = "In play";
-    $("message").textContent = $("mode").value === "cpu" ? "You are X. Choose a square." : "X goes first.";
+    $("message").textContent = $("mode").value === "cpu" ? "Choose an empty square." : "X goes first.";
     $("difficulty").hidden = $("mode").value !== "cpu";
     render();
   }
@@ -175,7 +176,7 @@
 
   if (action) {
     $("board").inert = true;
-    const { duel } = await import("../../arcade/rooms/duel.mjs?v=resume-1");
+    const { duel } = await import("../../arcade/rooms/duel.mjs?v=stable-batch-1");
     room = duel(action, {
       slug: "tic-tac-toe",
       winner: () => outcome,

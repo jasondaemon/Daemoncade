@@ -11,7 +11,9 @@
     <title>Squigglekin · Daemoncade</title>
     <link rel="icon" href="icon.png" />
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=touch" />
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
     <header><a href="../../" id="back">‹ Arcade</a><b>Squigglekin</b><button id="help">Rules</button></header>
@@ -87,7 +89,7 @@
             <p id="sub"></p>
           </div>
           <div id="canvas-wrap">
-            <canvas width="1000" height="720" id="paper" aria-label="Shared drawing paper"></canvas>
+            <canvas width="1000" height="720" id="paper" data-play="draw" aria-label="Shared drawing paper"></canvas>
           </div>
           <div id="tools">
             <div id="colors"></div>
@@ -164,6 +166,6 @@
       <p id="room-note" role="status"></p>
       <button id="room-exit">Return to arcade</button>
     </dialog>
-    <script type="module" src="game.mjs?v=resume-1"></script>
+    <script type="module" src="game.mjs?v=stable-batch-1"></script>
   </body>
 </html>

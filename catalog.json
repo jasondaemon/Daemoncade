@@ -3,8 +3,8 @@
     {
       "title": "Squigglekin",
       "slug": "squigglekin",
-      "version": "1.0.0-beta.3",
-      "release_stage": "beta",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 30,
       "category": "Party",
       "source": "Daemoncade",
@@ -148,18 +148,23 @@
     {
       "title": "Spacefighter",
       "slug": "spacefighter",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 23,
       "category": "Arcade",
       "source": "DaemonOS",
-      "players": "Solo",
-      "controls": "Keyboard",
-      "summary": "Thread a nimble fighter through dense enemy patterns, collect weapon upgrades, and unleash missiles and bombs.",
+      "players": "Solo, local or online for two",
+      "controls": "Keyboard, mouse, or touch",
+      "summary": "Break formations and battle bosses. Fly solo or share hulls with a wingmate while competing for points.",
       "accent": "violet",
       "mark": "△",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Space Defender",
@@ -232,18 +237,23 @@
     {
       "title": "Canyon Crawler",
       "slug": "canyon-crawler",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 18,
       "category": "Arcade",
       "source": "OIAB",
-      "players": "Solo or local co-op",
+      "players": "Solo, local or online for two",
       "controls": "Keyboard, mouse, or touch",
-      "summary": "Defend your rover from segmented trail worms and the hazards filling the canyon wash.",
+      "summary": "Split sandworms in the canyon. Chase a repeatable score run or share the fight with a second rover.",
       "accent": "gold",
       "mark": "⌁",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Blockfall",
@@ -265,18 +275,23 @@
     {
       "title": "Orbit Run",
       "slug": "orbit-run",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 16,
       "category": "Arcade",
       "source": "OIAB",
-      "players": "Solo",
+      "players": "Solo, local or online for two",
       "controls": "Keyboard, mouse, or touch",
-      "summary": "Circle the tunnel, fire inward, and survive enemies spiraling out from its center.",
+      "summary": "Guard the rim against spirals and bosses. Fly solo or share lives while competing for individual scores.",
       "accent": "violet",
       "mark": "◎",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Chess",
@@ -365,69 +380,86 @@
     {
       "title": "Dots and Boxes",
       "slug": "dots-and-boxes",
-      "version": "1.0.0-beta.1",
-      "release_stage": "beta",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 11,
       "category": "Board",
       "source": "OIAB",
-      "players": "Solo or local two-player",
-      "controls": "Mouse or touch",
-      "summary": "Draw one line at a time, close boxes, and hold the turn long enough to own the board.",
+      "players": "Solo, local or online for two",
+      "controls": "Tap a line or drag between dots",
+      "summary": "Join neighboring dots and claim boxes to keep your turn. Play the computer, share a screen or invite a friend.",
       "accent": "cyan",
       "mark": "□",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Snake",
       "slug": "snake",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 10,
       "category": "Arcade",
       "source": "DaemonOS",
-      "players": "Solo",
-      "controls": "Arrow keys, WASD, or touch",
-      "summary": "Eat, grow, accelerate, and avoid becoming your own biggest obstacle.",
+      "players": "Solo, local or online for two",
+      "controls": "Keyboard, mouse, or touch",
+      "summary": "Collect fruit to grow, then cut off a rival in Battle. Play solo with wraparound edges or solid walls.",
       "accent": "cyan",
       "mark": "▰",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Hangman",
       "slug": "hangman",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 9,
       "category": "Word",
       "source": "OIAB",
-      "players": "Solo or local setter",
+      "players": "Solo, pass and play or online for two",
       "controls": "Keyboard, mouse, or touch",
-      "summary": "Solve a random phrase or let someone nearby enter a secret one for you.",
+      "summary": "Crack a phrase before six misses. Play solo or take turns setting puzzles with a friend.",
       "accent": "violet",
       "mark": "A",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Paddle Duel",
       "slug": "paddle-duel",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 8,
       "category": "Arcade",
       "source": "DaemonOS",
-      "players": "Solo or local two-player",
+      "players": "Solo, local or online for two",
       "controls": "Keyboard, mouse, or touch",
-      "summary": "Practice against the wall, challenge the computer, or share the keyboard for a local paddle match.",
+      "summary": "Angle your returns against the CPU or a friend, or chase a wall-ball streak.",
       "accent": "gold",
       "mark": "↔",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Space Rocks!",
@@ -483,8 +515,8 @@
     {
       "title": "Missiles Away",
       "slug": "missiles-away",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 4,
       "category": "Arcade",
       "source": "DaemonOS",
@@ -494,39 +526,42 @@
       "accent": "cyan",
       "mark": "⌁",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Chilopodophobia",
       "slug": "chilopodophobia",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 3,
       "category": "Arcade",
       "source": "DaemonOS",
       "players": "Solo",
-      "controls": "Keyboard or touch",
+      "controls": "Keyboard, mouse, or touch",
       "summary": "Blast a splitting centipede through mushrooms while spiders, fleas, and scorpions invade the field.",
       "accent": "lime",
       "mark": "⌇",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Road Hopper",
       "slug": "road-hopper",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 2,
       "category": "Arcade",
       "source": "DaemonOS",
       "players": "Solo",
-      "controls": "Keyboard or touch",
-      "summary": "Cross increasingly busy lanes, reach safety, and keep your remaining lives intact.",
+      "controls": "Keyboard, mouse, or touch",
+      "summary": "Dodge traffic, ride logs and reach the far bank in a race against ever faster lanes.",
       "accent": "gold",
       "mark": "↑",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Jungle Jumper",

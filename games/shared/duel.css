@@ -1,68 +1,151 @@
-#identity:empty,
-[hidden] {
-  display: none !important;
+.connect-four {
+  --ratio: 1.166667;
+  --first: #f25152;
+  --second: #ffd348;
 }
-.online .title p,
-.online .board.watch .selectable::after,
-.online .board.watch .target::after {
+.checkers {
+  --first: #dd4b45;
+  --second: #13151a;
+}
+.tic-tac-toe {
+  --first: #f3ca87;
+  --second: #87d4cb;
+  --table: min(630px, var(--height));
+}
+.dots-and-boxes {
+  --first: var(--coral);
+  --second: var(--sky);
+}
+.heading,
+.seats > div,
+.seats b {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.heading {
+  justify-content: space-between;
+  font:
+    22px Georgia,
+    serif;
+  color: var(--gold);
+}
+.heading button {
+  border: none;
+  background: none;
+  color: var(--gold);
+  padding: 0 2px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.heading #result::first-letter {
+  text-transform: uppercase;
+}
+.status:not([data-active="done"]) #result,
+[data-active="done"] .suffix,
+[data-active="done"]:has(#result) .current,
+.seats .local,
+.shell:has(#mode option[value="local"]:checked) .solo,
+#identity:empty,
+.online .seats {
+  display: none;
+}
+.shell:has(#mode option[value="local"]:checked) .local {
+  display: inline;
+}
+.seats {
+  display: grid;
+  gap: 4px;
+}
+.seats > div {
+  justify-content: space-between;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 10px;
+}
+.seats small {
+  color: var(--muted);
+}
+.seats b::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 23%, #ffffff66, transparent 58%), var(--first);
+  box-shadow:
+    inset 0 -3px 4px #0004,
+    0 0 0 1px #ffffff50,
+    0 2px 3px #0005;
+}
+.seats div + div b::before {
+  background-color: var(--second);
+}
+.tic-tac-toe .seats b::before {
+  display: none;
+}
+.tic-tac-toe .seats b {
+  font: 700 19px system-ui;
+  color: var(--first);
+}
+.tic-tac-toe .seats div + div b {
+  color: var(--second);
+}
+.dots-and-boxes .seats b::before {
+  border-radius: 3px;
+}
+[data-active="first"] .seats > div:first-child,
+[data-active="second"] .seats > div:last-child {
+  background: #e6ba661f;
+  border-color: var(--gold);
+}
+#identity {
+  white-space: pre-wrap;
+  color: var(--gold);
+}
+#counts,
+#score {
+  font-size: 14px;
+  color: var(--muted);
+}
+.message {
+  min-height: 2.8em;
+}
+.message.mine {
+  color: var(--good);
+}
+#rules {
+  width: min(360px, 94vw);
+  color: var(--ink);
+  line-height: 1.6;
+}
+#rules::backdrop {
+  background: #08070abb;
+}
+#rules h2 {
+  font-size: 26px;
+}
+#rules button {
+  width: 100%;
+}
+.online .board.watch :is(.selectable, .target)::after {
   display: none;
 }
 .online .board.watch .selected {
   box-shadow: none;
 }
-.online #identity {
-  color: var(--accent);
-  text-align: center;
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-}
-.online .message.mine {
-  color: var(--good);
-  font-weight: 700;
-}
-.online .message {
-  min-height: 0;
-}
 .online .board.watch button {
   cursor: default;
 }
-.online .topbar {
-  flex-flow: row wrap;
-  align-items: center;
-  gap: 8px;
-}
-.online h1 {
-  font-size: clamp(21px, 4vw, 34px);
-}
-.online .controls button {
-  padding: 0 12px;
-}
-#room-body > div {
-  flex-wrap: wrap;
-}
-/* Keep the board independent of the height of the turn text. */
-body {
-  --safe-x: max(8px, env(safe-area-inset-left), env(safe-area-inset-right));
-  --safe-top: max(6px, env(safe-area-inset-top));
-  --safe-bottom: max(6px, env(safe-area-inset-bottom));
-}
-.shell,
-.game-layout,
-.panel,
-.controls {
-  min-width: 0;
-}
-.controls > *,
-#room-dialog button {
-  touch-action: manipulation;
+#room-dialog {
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+  margin: auto;
 }
 #room-dialog button {
   min-height: 44px;
 }
-#room-dialog {
-  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
-  overscroll-behavior: contain;
-  margin: auto;
+#room-body > div {
+  flex-wrap: wrap;
 }
 #room-body > div b {
   min-width: 0;
@@ -77,53 +160,28 @@ body {
 #room-name {
   font-size: 16px;
 }
-@media (max-width: 820px) and (orientation: portrait),
+
+@media (orientation: portrait) and (max-width: 1000px),
+  (max-width: 539px),
   (orientation: landscape) and (max-height: 820px) and (max-width: 1100px) {
-  body {
-    display: block;
-    min-height: 100dvh;
-    padding: var(--safe-top) var(--safe-x) var(--safe-bottom);
-  }
-  .shell,
-  .game-layout,
-  .status {
-    gap: 10px;
-  }
-  .title p {
-    display: none;
-  }
-  .topbar,
-  .online .topbar {
+  .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 9px 12px;
-    gap: 8px;
-    border-radius: 18px;
+    gap: 7px;
   }
   .controls {
     display: contents;
   }
-  .topbar h1,
-  .online .topbar h1 {
-    font-size: clamp(21px, 5.8vw, 32px);
-    line-height: 1.1;
+  .controls > * {
+    min-width: 0;
+    padding: 0 8px;
   }
   #new {
     grid-column: 2;
     grid-row: 1;
   }
-  .topbar select {
-    min-width: 0;
-    width: 100%;
-    font-size: 16px;
-    padding: 0 8px;
-    font-weight: 600;
-  }
-  .topbar button,
-  .online .controls button {
-    font-size: 14px;
-    padding: 0 12px;
+  #mode:has(+ [hidden]) {
+    grid-column: 1/-1;
   }
   .online .topbar {
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -131,118 +189,42 @@ body {
   .online #new {
     grid-column: 3;
   }
-  .online #identity {
-    font-size: 14px;
-    white-space: normal;
-  }
-  .game-layout {
-    width: 100%;
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .game-layout > .panel:first-child {
-    border: 0;
-    padding: 0;
-    background: none;
-    box-shadow: none;
-    align-self: center;
-  }
-  .board {
-    width: min(100%, 680px);
-    -webkit-tap-highlight-color: transparent;
-  }
-  .board button {
-    -webkit-touch-callout: none;
-  }
-  .status {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    padding: 10px;
-    gap: 8px;
-    border-radius: 18px;
-  }
-  .online .status .message.mine {
-    color: var(--good);
-  }
-  .status .message {
-    grid-column: 1/-1;
-    grid-row: 1;
-    min-height: 0;
-    text-align: center;
-    font-size: 15px;
-    line-height: 1.3;
-    color: var(--ink);
-    overflow-wrap: anywhere;
-  }
-  .status .stats {
-    grid-column: 1/-1;
-    text-align: center;
-    padding-top: 6px;
-    line-height: 1.35;
-  }
-  .status-card,
-  .online .status-card {
-    padding: 9px;
-    border-radius: 12px;
-  }
-  .status-card strong,
-  .online .status-card strong {
-    font-size: 16px;
-  }
-  .status-card #counts {
-    font-size: 14px;
-  }
-}
-@media (orientation: portrait) and (max-width: 820px) {
-  .shell {
-    max-width: 680px;
-    margin: auto;
-  }
-  .board {
-    max-width: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 184px);
-  }
-  .online .board {
-    max-width: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 172px);
-  }
-  #mode:has(+ [hidden]) {
-    grid-column: 1/-1;
-  }
-  .shell {
-    gap: clamp(6px, 2vh, 16px);
-  }
-}
-@media (max-width: 380px), (max-height: 680px) and (max-width: 820px) {
-  .shell,
-  .game-layout,
-  .status,
-  .online .shell,
-  .online .game-layout,
-  .online .status {
+  .title {
     gap: 6px;
   }
-  .topbar,
-  .online .topbar,
+  .title svg {
+    width: 20px;
+    height: 20px;
+  }
   .status {
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .heading {
+    font-size: 19px;
+  }
+  .seats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .seats > div {
     padding: 6px;
-  }
-  .topbar button,
-  .online .controls button {
-    padding: 0 9px;
-  }
-  .topbar select {
-    padding: 0 4px;
-  }
-  .status .message {
+    gap: 2px;
     font-size: 14px;
   }
-  .status-card,
-  .online .status-card {
-    padding: 6px 8px;
+  .seats b {
+    gap: 6px;
   }
-  .status-card strong,
-  .online .status-card strong {
+  .seats b::before {
+    width: 13px;
+    height: 13px;
+  }
+  .message {
     font-size: 14px;
+    min-height: 0;
   }
-  .status-card #counts {
-    font-size: 13px;
+  .stats {
+    padding-top: 6px;
+    font-size: 12px;
   }
   .stats br {
     display: none;
@@ -250,109 +232,84 @@ body {
   .stats strong {
     margin-left: 6px;
   }
-  .status .stats {
-    font-size: 12px;
+  #identity {
+    white-space: normal;
+    font-size: 14px;
   }
 }
-@media (orientation: landscape) and (max-height: 820px) and (max-width: 1100px) {
-  .shell,
+@media (orientation: portrait) and (max-width: 1000px), (max-width: 539px) {
+  .shell {
+    width: min(100%, max(250px, 100dvh - var(--safe-top) - var(--safe-bottom) - 310px));
+  }
   .online .shell {
-    --available: calc(100dvh - var(--safe-top) - var(--safe-bottom));
-    --board-width: min(680px, var(--available));
-    grid-template-columns: minmax(0, var(--board-width)) minmax(238px, 1fr);
-    grid-template-rows: auto auto 1fr;
+    width: min(100%, max(250px, 100dvh - var(--safe-top) - var(--safe-bottom) - 248px));
+  }
+}
+@media (max-width: 380px), (max-height: 680px) {
+  .shell {
+    gap: 7px;
+    --gap: 8px;
+  }
+  .status {
+    gap: 4px;
+    padding: 6px 10px;
+  }
+  .topbar .title svg {
+    display: none;
+  }
+  .online h1 {
+    font-size: 18px;
+  }
+  .topbar .controls > * {
+    padding-inline: 6px;
+  }
+  .seats > div {
+    padding: 4px 6px;
+  }
+}
+@media (orientation: landscape) and (max-height: 820px) and (max-width: 1100px),
+  (orientation: landscape) and (max-height: 525px) and (min-width: 540px) {
+  .shell {
+    --side: clamp(246px, 34vw, 310px);
+    --height: calc(100dvh - var(--safe-top) - var(--safe-bottom));
+    grid-template-columns: minmax(0, 1fr) var(--side);
+    grid-template-rows: auto auto;
+    align-items: center;
     gap: 8px 12px;
-    align-items: start;
-    max-width: calc(var(--board-width) + 382px);
-    margin: auto;
   }
   .game-layout {
     display: contents;
   }
   .game-layout > .panel:first-child {
     grid-column: 1;
-    grid-row: 1/4;
-    align-self: start;
+    grid-row: 1/3;
     position: sticky;
     top: var(--safe-top);
   }
   .topbar,
-  #identity,
   .status {
     grid-column: 2;
   }
-  .topbar,
-  .online .topbar {
-    padding: 7px;
-    gap: 6px;
+  .topbar {
+    align-self: end;
   }
-
-  .topbar select {
-    font-size: 16px;
-  }
-  .status,
-  .online .status {
-    gap: 6px;
-  }
-  .status .message {
-    font-size: 14px;
-  }
-  .status-card strong,
-  .online .status-card strong {
-    font-size: 14px;
-  }
-  .status .stats {
-    font-size: 12px;
+  .status {
+    align-self: start;
   }
   .online .topbar {
     grid-template-columns: 1fr 1fr;
   }
+  .online #new {
+    grid-column: 2;
+    grid-row: 2;
+  }
   .online .title {
     grid-column: 1/-1;
   }
-  .online #new {
-    grid-row: 2;
-    grid-column: 2;
+  h1 {
+    font-size: clamp(18px, 2.8vw, 24px);
   }
-
-  .topbar h1,
-  .online .topbar h1 {
-    font-size: clamp(18px, 2.8vw, 26px);
-  }
-  .topbar button {
-    font-size: 14px;
-    padding-inline: 8px;
-  }
-  .topbar select {
-    padding-inline: 4px;
-  }
-}
-@media (max-height: 620px) and (orientation: portrait) {
-  .status,
-  .online .status {
-    padding: 5px;
-    gap: 4px;
-  }
-  .status-card,
-  .online .status-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 3px;
-    flex-wrap: wrap;
-  }
-  .status-card strong,
-  .online .status-card strong {
-    margin: 0;
-  }
-  .status-card span {
-    letter-spacing: 0.04em;
-  }
-  .status-card:has(#counts) span {
-    display: none;
-  }
-  .shell,
-  .online .shell {
-    gap: 6px;
+  .stats {
+    line-height: 1.35;
   }
 }
