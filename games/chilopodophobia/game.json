@@ -1,16 +1,17 @@
 {
   "title": "Chilopodophobia",
   "slug": "chilopodophobia",
-  "version": "0.1.0-alpha.1",
-  "release_stage": "alpha",
+  "version": "1.0.0-beta.1",
+  "release_stage": "beta",
   "order": 3,
   "category": "Arcade",
   "source": "DaemonOS",
   "players": "Solo",
-  "controls": "Keyboard or touch",
+  "controls": "Keyboard, mouse, or touch",
   "summary": "Blast a splitting centipede through mushrooms while spiders, fleas, and scorpions invade the field.",
   "accent": "lime",
   "mark": "⌇",
   "icon": "icon.webp",
-  "metric": "score"
+  "metric": "score",
+  "mobile_ready": true
 }

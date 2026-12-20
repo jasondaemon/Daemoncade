@@ -1,26 +1,144 @@
-(() => {
-  "use strict";
-  const SETTINGS_KEY="jasondaemon.game.snake.settings.v1";
-  const difficulty={easy:{start:5,ramp:50,max:11},normal:{start:6,ramp:40,max:13},hard:{start:7,ramp:30,max:15}};
-  const canvas=document.getElementById("game"),ctx=canvas.getContext("2d"),message=document.getElementById("message"),grid=20,cell=canvas.width/grid;
-  let settings={difficulty:"normal",walls:"wrap",sound:true};try{settings={...settings,...JSON.parse(localStorage.getItem(SETTINGS_KEY)||"{}")}}catch{}
-  let snake,direction,pending,queue,food,special,score,speed,mode="intro",accumulator=0,lastTime=performance.now(),audio;
-  const $=id=>document.getElementById(id);
-  const best=()=>GameScores.game("snake").best[`solo:${settings.difficulty}:score`]?.value||0;
-  function saveSettings(){localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings))}
-  function tone(freq,duration=.07,type="square"){if(!settings.sound)return;audio=audio||new (window.AudioContext||window.webkitAudioContext)();if(audio.state!=="running")audio.resume().catch(()=>{});const osc=audio.createOscillator(),gain=audio.createGain();osc.frequency.value=freq;osc.type=type;gain.gain.value=.14;osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(audio.currentTime+duration)}
-  function available(excludeFood=false){const occupied=new Set(snake.map(segment=>`${segment.x},${segment.y}`)),out=[];for(let y=0;y<grid;y++)for(let x=0;x<grid;x++)if(!occupied.has(`${x},${y}`)&&(!excludeFood||x!==food.x||y!==food.y))out.push({x,y});return out}
-  function spawnFood(){const cells=available();food=cells[Math.floor(Math.random()*cells.length)]||{x:0,y:0}}
-  function reset(){snake=[{x:10,y:10}];direction={x:1,y:0};pending=direction;queue=[];special=null;score=0;speed=difficulty[settings.difficulty].start;accumulator=0;spawnFood();updateScore();showMessage("Snake","Use arrow keys, WASD, or the controls below.","Press Space to start · P to pause · R to restart")}
-  function start(){reset();mode="playing";message.hidden=true;tone(330,.05,"triangle")}
-  function showMessage(title,text,hint){message.hidden=false;message.querySelector("strong").textContent=title;message.querySelector("span").textContent=text;message.querySelector("small").textContent=hint}
-  function updateScore(){$("score").textContent=score;$("best").textContent=best()}
-  function queueDirection(next){const last=queue.length?queue[queue.length-1]:pending;if(last.x+next.x===0&&last.y+next.y===0)return;queue.push(next)}
-  function end(){mode="gameover";tone(115,.2,"sawtooth");const result=GameScores.record({game:"snake",difficulty:settings.difficulty,metric:"score",value:score,meta:{walls:settings.walls}});updateScore();showMessage("Game over",`Score ${score}${result?.best?" · New local best!":""}`,"Press R or tap Start game")}
-  function step(dt){if(mode!=="playing")return;accumulator+=dt;const tick=1/speed;while(accumulator>=tick){accumulator-=tick;if(queue.length){const next=queue.shift();if(direction.x+next.x!==0||direction.y+next.y!==0)pending=next}direction=pending;const head=snake[0],next={x:head.x+direction.x,y:head.y+direction.y};if(settings.walls==="wrap"){next.x=(next.x+grid)%grid;next.y=(next.y+grid)%grid}else if(next.x<0||next.x>=grid||next.y<0||next.y>=grid){end();return}if(snake.some(segment=>segment.x===next.x&&segment.y===next.y)){end();return}snake.unshift(next);let ate=false;if(next.x===food.x&&next.y===food.y){score+=10;ate=true;tone(520);spawnFood();if(Math.random()<.18){const cells=available(true);special=cells[Math.floor(Math.random()*cells.length)]||null}}else if(special&&next.x===special.x&&next.y===special.y){score+=30;ate=true;special=null;tone(680,.1,"triangle")}if(!ate)snake.pop();const level=difficulty[settings.difficulty];speed=Math.min(level.max,level.start+Math.floor(score/level.ramp));updateScore()}}
-  function draw(){const gradient=ctx.createLinearGradient(0,0,0,canvas.height);gradient.addColorStop(0,"#0d1d2b");gradient.addColorStop(1,"#07111b");ctx.fillStyle=gradient;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.strokeStyle="rgba(255,255,255,.045)";ctx.lineWidth=1;for(let i=0;i<=grid;i++){ctx.beginPath();ctx.moveTo(i*cell,0);ctx.lineTo(i*cell,canvas.height);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*cell);ctx.lineTo(canvas.width,i*cell);ctx.stroke()}ctx.fillStyle="#ff6f91";ctx.beginPath();ctx.arc(food.x*cell+cell/2,food.y*cell+cell/2,cell*.34,0,Math.PI*2);ctx.fill();if(special){ctx.fillStyle="#ffd166";ctx.beginPath();ctx.arc(special.x*cell+cell/2,special.y*cell+cell/2,cell*.39,0,Math.PI*2);ctx.fill()}snake.forEach((segment,index)=>{ctx.fillStyle=index===0?"#55c7ff":"#62e4bd";ctx.beginPath();ctx.roundRect(segment.x*cell+2,segment.y*cell+2,cell-4,cell-4,5);ctx.fill();if(index===0){ctx.fillStyle="#07111b";ctx.beginPath();ctx.arc(segment.x*cell+cell/2+direction.x*5,segment.y*cell+cell/2+direction.y*5,2.7,0,Math.PI*2);ctx.fill()}})}
-  function loop(now){const dt=Math.min(.05,(now-lastTime)/1000);lastTime=now;step(dt);draw();requestAnimationFrame(loop)}
-  const directions={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};
-  addEventListener("keydown",event=>{const key=event.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(key))event.preventDefault();if(key==="r")start();else if(key==="p"&&mode==="playing"){mode="paused";showMessage("Paused","The snake can wait.","Press P to continue")}else if(key==="p"&&mode==="paused"){mode="playing";message.hidden=true}else if(key===" "&&mode!=="playing")start();else if(mode==="playing"){if(key==="arrowup"||key==="w")queueDirection(directions.up);if(key==="arrowdown"||key==="s")queueDirection(directions.down);if(key==="arrowleft"||key==="a")queueDirection(directions.left);if(key==="arrowright"||key==="d")queueDirection(directions.right)}});
-  document.querySelectorAll("[data-direction]").forEach(button=>button.addEventListener("pointerdown",event=>{event.preventDefault();if(mode!=="playing")start();queueDirection(directions[button.dataset.direction])}));$("start").addEventListener("click",start);$("difficulty").value=settings.difficulty;$("walls").value=settings.walls;$("difficulty").addEventListener("change",event=>{settings.difficulty=event.target.value;saveSettings();reset();mode="intro"});$("walls").addEventListener("change",event=>{settings.walls=event.target.value;saveSettings()});$("sound").addEventListener("click",event=>{settings.sound=!settings.sound;event.currentTarget.textContent=settings.sound?"Sound on":"Sound off";event.currentTarget.setAttribute("aria-pressed",String(settings.sound));saveSettings()});reset();requestAnimationFrame(loop);
-})();
+import {
+  rect,
+  sprite,
+  backdrop,
+  gradient,
+  seed,
+  colors,
+  white,
+  yellow,
+  burst,
+} from "../shared/retro/art.mjs";
+const W = 360,
+  H = 360,
+  N = 20,
+  S = 18;
+const garden = backdrop((c) => {
+  gradient(c, W, H, "#0a2c28", "#102337");
+  const r = seed(51);
+  for (let i = 0; i < 400; i++) {
+    const x = (i % N) * S,
+      y = Math.floor(i / N) * S;
+    if ((i + Math.floor(i / N)) % 2) rect(c, x, y, S, S, "#76cc8c0b");
+    if (r() < 0.21) {
+      rect(c, x + 7, y + 9, 2, 3, "#84e0772a");
+      rect(c, x + 10, y + 7, 2, 4, "#84e0772a");
+    }
+  }
+});
+function place(s) {
+  const free = new Set(Array.from({ length: 400 }, (_, i) => i));
+  for (const p of s.snake) free.delete(p);
+  free.delete(s.food);
+  free.delete(s.bonus);
+  return [...free][Math.floor(Math.random() * free.size)] ?? -1;
+}
+export default {
+  slug: "snake",
+  title: "Snake",
+  accent: "#baf764",
+  W,
+  H,
+  kind: "grid",
+  modes: { wrap: "Wrap edges", solid: "Solid walls" },
+  hint: "Swipe or tap a direction. Apples grow your snake.",
+  help: "Turn with arrows, WASD or swipes. Apples score 10, golden pears score 30. As you grow you move faster. In wrap mode the opposite edge is a shortcut. Fill the board to win.",
+  make(o, demo) {
+    const s = {
+      snake: demo
+        ? [
+            148, 147, 146, 145, 144, 143, 142, 162, 182, 202, 222, 242, 262, 263, 264, 265, 266, 267, 268,
+            269, 270, 250, 230, 210,
+          ]
+        : [210, 209, 208, 207],
+      dx: 1,
+      dy: 0,
+      tick: 0,
+      bonus: -1,
+      food: 155,
+      speed: 5 + o.level,
+    };
+    if (demo) s.bonus = 286;
+    else s.food = place(s);
+    return s;
+  },
+  tick(s, [p]) {
+    if (++s.tick < 60 / s.speed) return;
+    s.tick = 0;
+    while (p.queue.length) {
+      const [x, y] = p.queue.shift();
+      if (x * s.dx + y * s.dy !== 0) continue;
+      s.dx = x;
+      s.dy = y;
+      break;
+    }
+    const old = s.snake[0],
+      x = (old % N) + s.dx,
+      y = Math.floor(old / N) + s.dy;
+    const n = ((x + N) % N) + ((y + N) % N) * N;
+    const eating = n === s.food || n === s.bonus;
+    if (
+      (s.opts.mode === "solid" && (x < 0 || x >= N || y < 0 || y >= N)) ||
+      s.snake.slice(0, eating ? s.snake.length : -1).includes(n)
+    ) {
+      s.done = true;
+      return;
+    }
+    if (!eating) s.snake.pop();
+    s.snake.unshift(n);
+    if (!eating) return;
+    s.score[0] += n === s.bonus ? 30 : 10;
+    burst(s, x * S + 9, y * S + 9, 2);
+    if (s.snake.length === 400) {
+      s.done = true;
+      return;
+    }
+    if (n === s.food) {
+      s.food = place(s);
+      if (s.food === -1) {
+        s.food = s.bonus;
+        s.bonus = -1;
+      }
+      if (s.bonus === -1 && Math.random() < 0.22) s.bonus = place(s);
+    } else s.bonus = -1;
+    s.speed = Math.min(
+      11 + 2 * s.opts.level,
+      5 + s.opts.level + Math.floor(s.score[0] / (50 - s.opts.level * 10)),
+    );
+  },
+  draw(c, s) {
+    garden(c);
+    c.strokeStyle = s.opts.mode === "solid" ? "#ff967a" : "#5ec882";
+    c.lineWidth = 3;
+    c.strokeRect(0, 0, W, H);
+    for (const n of [s.food, s.bonus])
+      if (n >= 0)
+        sprite(
+          c,
+          n === s.food
+            ? "....01./...01../.22222./2212222/2222222/2222222/.22222."
+            : "....0../...00../..222../..222../.21222./2222222/.22222.",
+          (n % N) * S + 9,
+          Math.floor(n / N) * S + 9,
+          ["#9ddd5d", white, n === s.food ? "#ff546a" : yellow],
+        );
+    s.snake.forEach((n, i) => {
+      const x = (n % N) * S + 9,
+        y = Math.floor(n / N) * S + 9;
+      const col = i === 0 ? "#dcff72" : i % 4 === 0 ? "#52c56d" : "#7ce76a";
+      rect(c, x - 8, y - 7, 16, 15, col);
+      rect(c, x - 6, y - 8, 12, 16, col);
+      rect(c, x - 6, y + 5, 12, 3, "#16463766");
+      rect(c, x - 5, y - 6, 7, 2, "#ffffff55");
+      if (!i)
+        for (const v of [-1, 1]) {
+          const X = x + 3 * s.dx + 4 * s.dy * v,
+            Y = y + 3 * s.dy + 4 * s.dx * v;
+          rect(c, X - 2, Y - 2, 5, 5, white);
+          rect(c, X - 1, Y - 1, 3, 3, "#10122b");
+        }
+    });
+  },
+  hud: (s) => "Speed " + s.speed,
+  summary: (s) => (s.snake.length === 400 ? "Garden cleared!" : "Length " + s.snake.length),
+};

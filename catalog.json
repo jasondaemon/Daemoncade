@@ -148,18 +148,19 @@
     {
       "title": "Spacefighter",
       "slug": "spacefighter",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 23,
       "category": "Arcade",
       "source": "DaemonOS",
-      "players": "Solo",
-      "controls": "Keyboard",
-      "summary": "Thread a nimble fighter through dense enemy patterns, collect weapon upgrades, and unleash missiles and bombs.",
+      "players": "Solo or local two-player",
+      "controls": "Keyboard, mouse, or touch",
+      "summary": "Break formations and battle bosses. Fly solo or share hulls with a wingmate while competing for points.",
       "accent": "violet",
       "mark": "△",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Space Defender",
@@ -232,18 +233,19 @@
     {
       "title": "Canyon Crawler",
       "slug": "canyon-crawler",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 18,
       "category": "Arcade",
       "source": "OIAB",
-      "players": "Solo or local co-op",
+      "players": "Solo or local two-player",
       "controls": "Keyboard, mouse, or touch",
-      "summary": "Defend your rover from segmented trail worms and the hazards filling the canyon wash.",
+      "summary": "Split sandworms in the canyon. Chase a repeatable score run or share the fight with a second rover.",
       "accent": "gold",
       "mark": "⌁",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Blockfall",
@@ -265,8 +267,8 @@
     {
       "title": "Orbit Run",
       "slug": "orbit-run",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 16,
       "category": "Arcade",
       "source": "OIAB",
@@ -276,7 +278,8 @@
       "accent": "violet",
       "mark": "◎",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Chess",
@@ -386,14 +389,14 @@
     {
       "title": "Snake",
       "slug": "snake",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 10,
       "category": "Arcade",
       "source": "DaemonOS",
       "players": "Solo",
-      "controls": "Arrow keys, WASD, or touch",
-      "summary": "Eat, grow, accelerate, and avoid becoming your own biggest obstacle.",
+      "controls": "Keyboard, mouse, or touch",
+      "summary": "Chase apples and golden pears across a wraparound garden or risk solid walls.",
       "accent": "cyan",
       "mark": "▰",
       "icon": "icon.webp",
@@ -424,18 +427,19 @@
     {
       "title": "Paddle Duel",
       "slug": "paddle-duel",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 8,
       "category": "Arcade",
       "source": "DaemonOS",
       "players": "Solo or local two-player",
       "controls": "Keyboard, mouse, or touch",
-      "summary": "Practice against the wall, challenge the computer, or share the keyboard for a local paddle match.",
+      "summary": "Angle your returns against the CPU or a friend, or chase a wall-ball streak.",
       "accent": "gold",
       "mark": "↔",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Space Rocks!",
@@ -491,8 +495,8 @@
     {
       "title": "Missiles Away",
       "slug": "missiles-away",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 4,
       "category": "Arcade",
       "source": "DaemonOS",
@@ -502,39 +506,42 @@
       "accent": "cyan",
       "mark": "⌁",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Chilopodophobia",
       "slug": "chilopodophobia",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 3,
       "category": "Arcade",
       "source": "DaemonOS",
       "players": "Solo",
-      "controls": "Keyboard or touch",
+      "controls": "Keyboard, mouse, or touch",
       "summary": "Blast a splitting centipede through mushrooms while spiders, fleas, and scorpions invade the field.",
       "accent": "lime",
       "mark": "⌇",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Road Hopper",
       "slug": "road-hopper",
-      "version": "0.1.0-alpha.1",
-      "release_stage": "alpha",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
       "order": 2,
       "category": "Arcade",
       "source": "DaemonOS",
       "players": "Solo",
-      "controls": "Keyboard or touch",
-      "summary": "Cross increasingly busy lanes, reach safety, and keep your remaining lives intact.",
+      "controls": "Keyboard, mouse, or touch",
+      "summary": "Dodge traffic, ride logs and reach the far bank in a race against ever faster lanes.",
       "accent": "gold",
       "mark": "↑",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "mobile_ready": true
     },
     {
       "title": "Jungle Jumper",

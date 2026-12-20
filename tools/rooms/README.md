@@ -210,3 +210,18 @@ Run `node tools/rooms/hangman.cjs` with Chrome and Playwright on the LAN
 for host approval, both roles, reloads, outcomes and rematch. For production,
 enable the same two-seat game and protocol on the public relay before
 promoting the catalog. Production activation is a separate operation.
+
+## Retro arcade checks
+
+Serve the checkout with `./scripts/serve.sh 18151`. With Playwright and Chrome installed, run
+`node tools/rooms/retro-mobile.cjs` for the phone and tablet checks and
+`node tools/rooms/retro-loop.cjs` for launcher, result and replay coverage.
+The loop test advances the browser clock and places an apple ahead of the snake.
+Run `node --test games/shared/retro/retro.test.mjs` for game rules and wire validation.
+
+Run `node tools/rooms/retro.cjs` against dev once the three two-seat entries are enabled.
+It creates three private matches, tests an invited guest, pause and guest reload,
+then closes each room. Paddle Duel also exercises the result and rematch flow.
+The optional `--local` flag targets a separate Colyseus test relay on loopback
+port 18152 allowing origin http://127.0.0.1:18152 and the three games on protocol
+1.1.0. Playwright serves the game files from port 18151 in that test only.

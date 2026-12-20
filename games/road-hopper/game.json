@@ -1,16 +1,17 @@
 {
   "title": "Road Hopper",
   "slug": "road-hopper",
-  "version": "0.1.0-alpha.1",
-  "release_stage": "alpha",
+  "version": "1.0.0-beta.1",
+  "release_stage": "beta",
   "order": 2,
   "category": "Arcade",
   "source": "DaemonOS",
   "players": "Solo",
-  "controls": "Keyboard or touch",
-  "summary": "Cross increasingly busy lanes, reach safety, and keep your remaining lives intact.",
+  "controls": "Keyboard, mouse, or touch",
+  "summary": "Dodge traffic, ride logs and reach the far bank in a race against ever faster lanes.",
   "accent": "gold",
   "mark": "↑",
   "icon": "icon.webp",
-  "metric": "score"
+  "metric": "score",
+  "mobile_ready": true
 }

@@ -1,16 +1,17 @@
 {
   "title": "Spacefighter",
   "slug": "spacefighter",
-  "version": "0.1.0-alpha.1",
-  "release_stage": "alpha",
+  "version": "1.0.0-beta.1",
+  "release_stage": "beta",
   "order": 23,
   "category": "Arcade",
   "source": "DaemonOS",
-  "players": "Solo",
-  "controls": "Keyboard",
-  "summary": "Thread a nimble fighter through dense enemy patterns, collect weapon upgrades, and unleash missiles and bombs.",
+  "players": "Solo or local two-player",
+  "controls": "Keyboard, mouse, or touch",
+  "summary": "Break formations and battle bosses. Fly solo or share hulls with a wingmate while competing for points.",
   "accent": "violet",
   "mark": "△",
   "icon": "icon.webp",
-  "metric": "score"
+  "metric": "score",
+  "mobile_ready": true
 }

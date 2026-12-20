@@ -1,4 +1,4 @@
-import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=hangman-1";
+import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=retro-1";
 import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
 import { isRoomOrigin } from "./arcade/rooms/environment.mjs?v=multiplayer-1";
 import {
@@ -213,7 +213,7 @@ function select(
     const rooms = game.multiplayer?.online === true && isRoomOrigin(location.origin);
     $(".stage-actions").classList.toggle("has-rooms", rooms);
     $("#stage-mode-note").hidden = !rooms;
-    $("#stage-mode-note").textContent = ["tic-tac-toe","connect-four","checkers","dots-and-boxes","hangman"].includes(game.slug) ? "Private rooms · 2 players" : game.slug === "squigglekin" ? "Private rooms · 2–12 players" : game.slug === "chess" ? "Private rooms · 2–3 players" : "Private rooms · 2–4 players";
+    $("#stage-mode-note").textContent = ["tic-tac-toe","connect-four","checkers","dots-and-boxes","hangman","paddle-duel","spacefighter","canyon-crawler"].includes(game.slug) ? "Private rooms · 2 players" : game.slug === "squigglekin" ? "Private rooms · 2–12 players" : game.slug === "chess" ? "Private rooms · 2–3 players" : "Private rooms · 2–4 players";
     const playLabel = game.slug === "squigglekin" ? "One device" : rooms ? "Solo Play" : "Play now";
     play.querySelector("span").textContent = playLabel;
     for (const action of ["host", "join"]) {

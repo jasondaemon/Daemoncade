@@ -1,16 +1,17 @@
 {
   "title": "Paddle Duel",
   "slug": "paddle-duel",
-  "version": "0.1.0-alpha.1",
-  "release_stage": "alpha",
+  "version": "1.0.0-beta.1",
+  "release_stage": "beta",
   "order": 8,
   "category": "Arcade",
   "source": "DaemonOS",
   "players": "Solo or local two-player",
   "controls": "Keyboard, mouse, or touch",
-  "summary": "Practice against the wall, challenge the computer, or share the keyboard for a local paddle match.",
+  "summary": "Angle your returns against the CPU or a friend, or chase a wall-ball streak.",
   "accent": "gold",
   "mark": "↔",
   "icon": "icon.webp",
-  "metric": "score"
+  "metric": "score",
+  "mobile_ready": true
 }
