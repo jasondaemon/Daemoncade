@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {modelPaths,ASSET_LICENSES,MUSIC_TRACK} from '../games/sinkhole-city/metro/assets.js';
 
 export const REPO=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-export const RELEASE_VERSION='1.0.0';
+export const RELEASE_VERSION='1.4.0';
 const ENTRY='games/sinkhole-city/metro/index.html';
 const APP_ENTRY='games/sinkhole-city/app.html';
 export function resolveDependency(owner,spec){
@@ -16,8 +16,10 @@ export function resolveDependency(owner,spec){
  return rel;
 }
 export function dependencies(path,source){
+ // The prebundled room SDK includes example imports inside diagnostic strings.
+ if(path==='arcade/rooms/colyseus.js')return [];
  const refs=[];
- if(extname(path)==='.js'){
+ if(['.js','.mjs'].includes(extname(path))){
   // The local graph uses literal ES module imports/re-exports; ignore comments.
   const code=source.replace(/\/\*[\s\S]*?\*\//g,'').replace(/^\s*\/\/.*$/gm,'');
   for(const m of code.matchAll(/(?:^|[;\n])\s*(?:import\s*(?:[^;'"`]*?\bfrom\s*)?|export\s*[^;'"`]*?\bfrom\s*)['"]([^'"]+)['"]/g))refs.push(m[1]);
@@ -42,7 +44,7 @@ export async function packagePreview(out){
  // Never overwrite any directory. In particular, never use the checkout as output.
  if(target===REPO||target.startsWith(REPO+sep))throw new Error('Output must be outside the repository');
  await mkdir(target,{recursive:false});
- const files=new Set([ENTRY,'LICENSE.md','NOTICE.txt','games/sinkhole-city/metro/RELEASE-CANDIDATE.md','games/sinkhole-city/metro/RELEASE-QUALIFICATION.txt','games/sinkhole-city/metro/ASSET-PROVENANCE.txt','games/sinkhole-city/metro/qualification52-pacing.json',APP_ENTRY,'games/sinkhole-city/app-expedition.html','games/sinkhole-city/expedition-manifest.json','games/sinkhole-city/app-icon.png',...ASSET_LICENSES.map(a=>a.license)]);
+ const files=new Set([ENTRY,'games/sinkhole-city/metro/match.html','games/sinkhole-city/index.html','games/sinkhole-city/game.json','tools/rooms/MIT.txt','LICENSE.md','NOTICE.txt','games/sinkhole-city/metro/RELEASE-CANDIDATE.md','games/sinkhole-city/metro/RELEASE-QUALIFICATION.txt','games/sinkhole-city/metro/ASSET-PROVENANCE.txt','games/sinkhole-city/metro/qualification52-pacing.json',APP_ENTRY,'games/sinkhole-city/app-expedition.html','games/sinkhole-city/expedition-manifest.json','games/sinkhole-city/app-icon.png',...ASSET_LICENSES.map(a=>a.license)]);
  files.add(resolveDependency(ENTRY,MUSIC_TRACK));
  for(const world of['metro','basecamp','deep','alien','orbit'])for(const path of Object.values(modelPaths(world)))files.add(resolveDependency(ENTRY,path));
  const queue=[...files];
@@ -59,9 +61,9 @@ export async function packagePreview(out){
   const dest=resolve(target,path);await mkdir(dirname(dest),{recursive:true});await writeFile(dest,bytes);
   const attribution=ASSET_LICENSES.find(a=>path.startsWith(a.root));
   const music=path===resolveDependency(ENTRY,MUSIC_TRACK);
-  manifest.push({path,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),license:attribution?.spdx||'GPL-3.0-only',licenseFile:attribution?.license||'LICENSE.md',...(music?{rightsConfirmation:'owner-confirmed-2026-10-31',provenanceFile:'games/sinkhole-city/metro/ASSET-PROVENANCE.txt'}:{})});
+  manifest.push({path,bytes:bytes.length,sha256:createHash('sha256').update(bytes).digest('hex'),license:path==='arcade/rooms/colyseus.js'?'MIT':attribution?.spdx||'GPL-3.0-only',licenseFile:path==='arcade/rooms/colyseus.js'?'tools/rooms/MIT.txt':attribution?.license||'LICENSE.md',...(music?{rightsConfirmation:'owner-confirmed-2026-10-31',provenanceFile:'games/sinkhole-city/metro/ASSET-PROVENANCE.txt'}:{})});
  }
- const inventory={format:1,kind:'stable',version:RELEASE_VERSION,build:'qualification52',entry:ENTRY,installEntry:APP_ENTRY,files:manifest,totalBytes:manifest.reduce((n,f)=>n+f.bytes,0),thirdParty:ASSET_LICENSES,acceptance:{stable:true,approval:'Owner accepted v1 scope and authorized publication on 2026-10-31',music:'owner-confirmed-2026-10-31',verificationLimits:['Physical-device endurance and Android testing were not performed by the local agent','Automated diagnostic routes are not uncoached human playtests']}};
+ const inventory={format:1,kind:'beta',version:RELEASE_VERSION,build:'arena14',entry:ENTRY,installEntry:APP_ENTRY,files:manifest,totalBytes:manifest.reduce((n,f)=>n+f.bytes,0),thirdParty:ASSET_LICENSES,acceptance:{stable:false,approval:'Development build for multiplayer testing',music:'owner-confirmed-2026-10-31',verificationLimits:['Physical-device endurance and Android testing were not performed by the local agent','Automated diagnostic routes are not uncoached human playtests']}};
  await writeFile(resolve(target,'asset-manifest.json'),JSON.stringify(inventory,null,2)+'\n');
  await writeFile(resolve(target,'index.html'),`<!doctype html><meta charset="utf-8"><title>Sinkhole City · 1.0</title><meta http-equiv="refresh" content="0;url=${APP_ENTRY}"><a href="${APP_ENTRY}">Play Sinkhole City</a>`);
  return inventory;

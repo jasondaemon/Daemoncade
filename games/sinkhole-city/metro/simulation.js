@@ -88,7 +88,7 @@ export class DistrictRun {
   // and exploration so collecting a district is not a single high-speed sweep.
   const speed=this.world==='ascension'?3.6*Math.max(1,p.radius/1.8):!this.arena&&(this.contract||this.free)?Math.max(7.8,9.8-p.radius*.3):Math.max(9,14-p.radius*.45);
   p.vx+=(input.x*scale*speed-p.vx)*(1-Math.exp(-10*dt));p.vz+=(input.y*scale*speed-p.vz)*(1-Math.exp(-10*dt));
-  const limit=this.world==='ascension'?SCALE_LIMIT:51;
+  const limit=this.world==='ascension'?SCALE_LIMIT:(this.limit??51);
   p.x=Math.max(-limit,Math.min(limit,p.x+p.vx*dt));p.z=Math.max(-limit,Math.min(limit,p.z+p.vz*dt));
   p.radius+=((this.world==='ascension'?Math.sqrt(p.area):Math.min(8.5,Math.sqrt(p.area)))-p.radius)*(1-Math.exp(-7*dt));
  }

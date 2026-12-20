@@ -1,5 +1,6 @@
-import {DistrictRun} from './simulation.js?v=release48';
-import {MetroRenderer} from './renderer.js?v=qualification52';
+import {adaptive} from './mobile.js?v=14';
+import {DistrictRun} from './simulation.js?v=party14';
+import {MetroRenderer} from './renderer.js?v=party14';
 import {ArenaRun,DIFFICULTIES} from './arena.js?v=camp-life32';
 import {RunClock,readJSON,writeStorage} from '../runtime.js?v=foundation1';
 import {ALL_CONTRACTS as CONTRACTS,CAREER_KEY,normalizeCareer,unlocked,recordResult,recordExploration,RIMS,medalCount,rimFor,encodeBackup,decodeBackup,worldUnlocked,nextReward,earnedRewards} from './career.js?v=sculpt51';
@@ -22,7 +23,13 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Preserve explicit choices. Fresh touch installs favor sustained rendering
 // over peak refresh; input, physics and the timer still run at 60 Hz.
 let frameRate=[30,60].includes(prefs.fps)?prefs.fps:matchMedia('(pointer: coarse)').matches?30:60;const pacer=new RenderPacer(frameRate);
-let atTitle=true;
+let atTitle=true,auto=prefs.auto??!prefs.fps,adapt,steer=[32,48,70].includes(prefs.steer)?prefs.steer:48;
+$('steer').value=steer;$('steer').onchange=e=>{steer=Number(e.target.value);save()};
+$('adaptive').checked=auto;$('adaptive').onchange=e=>{auto=e.target.checked;adapt=null;renderer?.quality(low);save();soundUI()};
+const toggleMap=()=>$('map').classList.toggle('small-map');
+$('map').onclick=toggleMap;$('map').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleMap()}};
+$('medal-rim').onchange=e=>writeStorage('sinkhole.arena.rim',JSON.stringify(e.target.value));
+
 function screen(name){document.body.dataset.screen=name;$('title-screen').hidden=name!=='title';if(name==='title')$('panel').hidden=true;}
 function titleUI(){
  const medals=medalCount(career),played=Object.keys(career.records).length>0||Object.keys(career.exploration).length>0||Object.keys(career.arena).length>0;
@@ -72,6 +79,10 @@ function arenaOptions(){
  const record=career.arena[arenaDifficulty];$('arena-description').textContent=DIFFICULTIES[arenaDifficulty].description;$('arena-record').textContent=record?`Best ${record.score.toLocaleString()} · ${record.wins} wins / ${record.runs} matches`:'No completed matches yet.';
 }
 function collection(){
+ const stats=readJSON('sinkhole.arena.stats',{})||{};
+ $('records').textContent=['metro','basecamp'].map(k=>k.toUpperCase()+' · '+(stats.wins?.[k]||0)+' wins · best '+(stats.best?.[k]||0)).join(' / ')+' · '+(stats.played||0)+' matches · '+(stats.items||0)+' swallowed · '+(stats.tags||0)+' tags · longest chain '+(stats.chain||0)+'. Earn Segments at 10 in a chain, Crown for a Metro win and Vortex for a Basecamp win.';
+ $('medal-rim').replaceChildren(...['plain','segments','crown','vortex'].filter(k=>k==='plain'||stats.badges?.includes?.(k)).map(k=>new Option(k,k)));
+ $('medal-rim').value=readJSON('sinkhole.arena.rim','plain');
  const previewJob=++rimPreviewJob,previewQueue=[],showPreviews=$('locker').open;
  const chosen=rimFor(career,rim),total=medalCount(career),next=nextReward(career);rim=chosen.id;renderer?.setRim(chosen.color,chosen.style);$('rims').replaceChildren();
  $('collection-progress').textContent=next?`${total} / ${TOTAL_MEDALS} medals · ${next.name} at ${next.medals} (${next.medals-total} to go)`:`${total} / ${TOTAL_MEDALS} medals · Collection complete`;
@@ -128,8 +139,8 @@ function map(){
  ctx.beginPath();ctx.arc(pos(run.player.x),pos(run.player.z),4,0,Math.PI*2);ctx.fillStyle='#ffe18b';ctx.fill();ctx.strokeStyle='#112d34';ctx.lineWidth=1;ctx.stroke();
  for(const r of run.rivals||[]){ctx.beginPath();ctx.arc(pos(r.player.x),pos(r.player.z),3,0,Math.PI*2);ctx.fillStyle=`#${r.color.toString(16).padStart(6,'0')}`;ctx.fill();}
 }
-function save(){writeStorage('sinkhole.metro.preferences.v1',JSON.stringify({sound,ambience,music,low,rim,arenaDifficulty,world,fps:frameRate}));}
-function soundUI(){$('music').textContent=`Music ${music?'on':'off'}`;$('music').setAttribute('aria-pressed',String(music));$('sound').textContent=`Effects ${sound?'on':'off'}`;$('sound').setAttribute('aria-pressed',String(sound));$('ambience').textContent=`Ambience ${ambience?'on':'off'}`;$('ambience').setAttribute('aria-pressed',String(ambience));$('quality').setAttribute('aria-pressed',String(low));$('frame-rate').textContent=`${frameRate} FPS`;$('frame-rate').setAttribute('aria-label',`${frameRate} frames per second. Switch to ${frameRate===60?30:60}.`);}
+function save(){writeStorage('sinkhole.metro.preferences.v1',JSON.stringify({sound,ambience,music,low,rim,arenaDifficulty,world,auto,steer,fps:frameRate}));}
+function soundUI(){$('music').textContent=`Music ${music?'on':'off'}`;$('music').setAttribute('aria-pressed',String(music));$('sound').textContent=`Effects ${sound?'on':'off'}`;$('sound').setAttribute('aria-pressed',String(sound));$('ambience').textContent=`Ambience ${ambience?'on':'off'}`;$('ambience').setAttribute('aria-pressed',String(ambience));$('quality').setAttribute('aria-pressed',String(low));$('frame-rate').textContent=auto?'Auto FPS':`${frameRate} FPS`;$('frame-rate').setAttribute('aria-label',`${frameRate} frames per second. Switch to ${frameRate===60?30:60}.`);}
 function unlock(){
  if((sound||ambience)&&!document.hidden)audio.unlock();
 }
@@ -185,7 +196,8 @@ function frame(now){
    if(event.actor==='you'){consume(event.object);feedback.add(event.object,event.points,run.time,low);if(event.object.type==='landmark'){$('notice').textContent=`${worldFor(run.world).landmark} down`;noticeUntil=run.time+4;}}
   }
  }
- const renderDt=pacer.take(now,run.done);
+ if(auto&&!adapt)adapt=adaptive(renderer,{});
+ const renderDt=auto?(adapt(now)??(run.done?1/60:null)):pacer.take(now,run.done);
  if(renderDt!==null){
  renderer.render(run,renderDt);feedback.render(renderer,run.time,reduced);map();if(run.done||hudTime>run.time||run.time-hudTime>=.1)paintHUD();
  $('rival-tags').hidden=!run.arena;if(run.arena)run.rivals.forEach((r,i)=>{const v=renderer.screenPosition(r.player),tag=$('rival-tags').children[i];tag.hidden=!v.visible;tag.style.left=v.x+'%';tag.style.top=v.y+'%';});
@@ -212,9 +224,9 @@ function frame(now){
 }
 const surface=$('world');
 surface.addEventListener('pointerdown',e=>{if(phase!=='playing'||pointer!==null||(e.pointerType==='mouse'&&e.button!==0))return;e.preventDefault();unlock();pointer=e.pointerId;origin={x:e.clientX,y:e.clientY};$('stick').hidden=false;$('stick').style.left=e.clientX+'px';$('stick').style.top=e.clientY+'px';surface.setPointerCapture(pointer);});
-surface.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const dx=e.clientX-origin.x,dy=e.clientY-origin.y,d=Math.hypot(dx,dy),scale=d>48?48/d:1;input.x=dx*scale/48;input.y=dy*scale/48;$('stick').firstElementChild.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;});
+surface.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;const dx=e.clientX-origin.x,dy=e.clientY-origin.y,d=Math.hypot(dx,dy),scale=48/Math.max(d,steer);input.x=dx*scale/48;input.y=dy*scale/48;$('stick').firstElementChild.style.transform=`translate(${dx*scale}px,${dy*scale}px)`;});
 for(const name of['pointerup','pointercancel','lostpointercapture'])surface.addEventListener(name,e=>{if(e.pointerId===pointer)release();});
-surface.addEventListener('contextmenu',e=>e.preventDefault());
+surface.addEventListener('playcancel',release);surface.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if($('locker').open||$('arena-menu').open||$('options-menu').open||$('replace-run').open)return;const k=e.key.toLowerCase();if(k==='escape'){if(!e.repeat){if(phase==='menu'&&!atTitle){atTitle=true;menu();$('title-play').focus();}else(phase==='paused'?resume:pause)();}return;}if(k==='enter'&&atTitle&&e.target===document.body){e.preventDefault();$('title-play').click();return;}if(['arrowleft','arrowright','arrowup','arrowdown','w','a','s','d'].includes(k)){e.preventDefault();if(phase==='playing')keys.add(k);}});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
 addEventListener('blur',pause);addEventListener('pagehide',pause);addEventListener('resize',release);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});document.addEventListener('freeze',pause);
 addEventListener('message',e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.type==='daemoncade:suspend')pause();});
@@ -253,7 +265,7 @@ $('sound').onclick=()=>{sound=!sound;if(!sound)audio.stopVoices();if(phase!=='pl
 $('music').onclick=()=>{music=!music;if(music&&phase==='playing')soundtrack.start();else soundtrack.pause();save();soundUI();};
 $('ambience').onclick=()=>{ambience=!ambience;if(!ambience)audio.ambience.stop();if(phase!=='playing')silence();else if(!sound&&!ambience)audio.suspend();else unlock();save();soundUI();};
 $('quality').onclick=()=>{low=!low;renderer?.quality(low);save();soundUI();renderer?.render(run,0);};
-$('frame-rate').onclick=()=>{frameRate=frameRate===60?30:60;pacer.setRate(frameRate);save();soundUI();};
+$('frame-rate').onclick=()=>{auto=false;$('adaptive').checked=false;renderer?.quality(low);frameRate=frameRate===60?30:60;pacer.setRate(frameRate);save();soundUI();};
 soundUI();
 async function prepare(){
  ready=false;menu();phase='loading';$('start').disabled=$('free').disabled=$('arena').disabled=$('customize').disabled=true;$('title').textContent=worldFor(world).title;

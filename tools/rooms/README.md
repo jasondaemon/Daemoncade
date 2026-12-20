@@ -253,3 +253,41 @@ rematch. Use 2 or 3 to include CPU opponents. Run
 `node scripts/test-circuit-rush.mjs` for the offline mode and touch suite
 with the repository served on localhost port 4174 or CIRCUIT_URL pointing
 to the game directory.
+
+## Sinkhole City 1.4 beta
+
+The dev allowlist includes `"sinkhole-city":{"versions":["1.0.0"],"maxPlayers":4}`.
+Preserve this entry on relay configuration updates. Include it in production
+before promoting the game. The relay protocol version is independent of the
+game version. No additional services or accounts are required.
+
+From the arcade card, start a room or join via a private link or code.
+After the initial ready check, the host chooses Metro or Basecamp, rules,
+duration, difficulty and optional CPU seats. Guests confirm the settings
+before play. Hosts can shuffle teams or select two opposite players to swap
+them. An explicit guest departure hands the hole to a CPU. A disconnected
+seat has the standard one-minute recovery window. The host or pausing player
+can resume. Rematches return to event selection in the same room.
+
+* City Showdown ranks individual points. Chains multiply points up to 1.8×.
+* Team Takedown is always two versus two. Landmarks give both partners 500.
+* Predator is optional in both competitive modes. A 40% size advantage lets
+  you take 12% of an opponent's score. They return after 1.6 seconds with
+  reduced size and five seconds of protection.
+* Total Collapse shares growth. Clear all ordinary objects before time runs
+  out. Three-minute games with at least three holes have a second wave.
+  Gold meteors and the emergency convoy are optional.
+* New arena on the title screen runs local practice. The daily UTC challenge
+  uses a common district seed, three CPU rivals and 90 seconds. The collection
+  tracks match records and earned rims on this browser. Arena stats and daily
+  results are separate from expedition backups and never replace the solo run.
+
+The host owns physics, contest order, scoring, time and event changes. Peers
+send steering inputs. Clients regenerate the layout from the seed, then apply
+independent snapshots of removals, active transforms and players. These are
+casual private matches. Scores depend on the host and are not trusted rankings.
+
+Run `node tools/rooms/sinkhole-city.cjs 4` against dev with 2, 3 or 4 players.
+It uses real clients, reloads both roles and advances the timer near the end
+of each mode. Run `node scripts/test-sinkhole-showdown.mjs` locally against
+port 4174 or set SINKHOLE_BASE_URL to the arcade root without a trailing slash.

@@ -1,7 +1,7 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
 import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
 import {channel,enabled} from "./channel.mjs?v=resume-1";
-import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=circuit-1";
+import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=sink14";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -18,7 +18,8 @@ export function openLobby(action,game){
   let credentials,restorePending=false,restoring=false;
   const invited=enabled&&action==="join"&&consumeInvite(location,history);
   const dialog=$("#room-dialog"),title=$("#room-title"),body=$("#room-body"),note=$("#room-note");
-  const exit=()=>location.replace("../../");
+  const exit=()=>location.replace(game.arcadePath??"../../");
+  let recordedRound=saved?.recordedRound??0;
   let self,started=false,ended=false,disconnected=false,optedIn=false,pendingUpdate;
   const party={names:new Map(),votes:new Set(),round:1,players:[],finished:false};
   const host=()=>self?.role==="host";
@@ -36,7 +37,7 @@ export function openLobby(action,game){
       if(started&&host()&&checkpoint==null){removeSession(storage,game.slug,credentials.room);return;}
       const stored=saveSession(storage,{...credentials,game:game.slug,gameVersion:game.version,
         expiresAt:leaving?Math.min(credentials.expiresAt,Date.now()+58000):credentials.expiresAt,
-        round:party.round,names:[...party.names],finished:party.finished,checkpoint});
+        round:party.round,recordedRound,names:[...party.names],finished:party.finished,checkpoint});
       if(!stored)removeSession(storage,game.slug,credentials.room);
     }catch{}
   }
@@ -188,7 +189,14 @@ export function openLobby(action,game){
     const round=party.round;
     if(host())broadcast();
     const transport={
-      round,resuming:restoring,display,publish:net.publish,leave:net.leave,
+      round,resuming:restoring,display,
+      record(outcome){
+        if(ended||party.round!==round||recordedRound===round||(saved?.finished&&round===saved.round))return false;
+        recordedRound=round;
+        recordRound(game.slug,outcome);
+        return true;
+      },
+      publish:net.publish,leave:net.leave,
       state:value=>net.state(["play",round,value]),
       privateState(slot,value){
         const player=party.players.find(p=>p.slot===slot&&p.connected);
@@ -198,7 +206,7 @@ export function openLobby(action,game){
     };
     try{game.start(self,party.players,transport,leave,(result,summary,outcome)=>{
       if(ended||party.finished||party.round!==round)return;
-      if(!(saved?.finished&&round===saved.round))recordRound(game.slug,outcome);
+      transport.record(outcome);
       party.finished=true;
       title.textContent=result;
       $("#room-rules").textContent="Round "+round+" · "+summary;
