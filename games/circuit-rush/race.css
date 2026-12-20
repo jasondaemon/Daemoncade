@@ -301,9 +301,31 @@ select:focus-visible {
   }
 }
 @container (max-aspect-ratio: 17/10) {
+  #game-host, .cabinet-actions {
+    --field-space: calc(100cqw - clamp(110px, 23cqw, 180px));
+  }
   #game-host {
-    width: calc(100% - clamp(110px, 23cqw, 180px));
+    width: var(--field-space);
     margin: auto;
+  }
+}
+/* Match Phaser's centered 960 × 720 FIT canvas. The track label ends at
+   x=790, leaving the last 160 units of the 68-unit HUD for desktop controls. */
+@media (pointer: fine) {
+  .cabinet-actions {
+    --unit: min(calc(var(--field-space, 100cqw) / 960), calc(100cqh / 720));
+    flex-direction: row;
+    gap: 0;
+    width: min(168px, 160 * var(--unit));
+    right: calc(50% - 475 * var(--unit));
+    top: calc(50% - 326 * var(--unit));
+    transform: translateY(-50%);
+  }
+  .cabinet-actions .hud-icon {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    height: clamp(28px, 60 * var(--unit), 52px);
   }
 }
 @media (max-height: 580px) {

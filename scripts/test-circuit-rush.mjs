@@ -112,8 +112,42 @@ try {
   await app.locator("#rotate-device").waitFor();
   await p.setViewportSize({ width: 844, height: 390 });
   await app.locator('#pause[aria-label="Resume"]').waitFor();
+  const desktop = await browser.newPage({ viewport: { width: 1406, height: 1660 } });
+  desktop.on("pageerror", (e) => errors.push(e.message));
+  await desktop.goto(base);
+  await desktop.selectOption("#event", "quick");
+  await desktop.selectOption("#circuit", "5");
+  await desktop.click("#start");
+  await desktop.click("#pause");
+  async function checkHud() {
+    await desktop.waitForTimeout(250);
+    const field = await desktop.locator("canvas").boundingBox();
+    const unit = field.width / 960;
+    let edge = field.x + 790 * unit;
+    for (const id of ["settings", "pause", "fullscreen"]) {
+      const button = await desktop.locator("#" + id).boundingBox();
+      assert.ok(button.x >= edge - 1, id + " overlaps the label or another control");
+      assert.ok(Math.abs(button.y + button.height / 2 - (field.y + 34 * unit)) < 2, id + " outside HUD");
+      edge = button.x + button.width;
+    }
+    assert.ok(edge <= field.x + field.width);
+  }
+  await checkHud();
+  await desktop.click("#fullscreen");
+  await desktop.waitForFunction(() => document.fullscreenElement);
+  await checkHud();
+  await desktop.click("#fullscreen");
+  await desktop.waitForFunction(() => !document.fullscreenElement);
+  for (const [width, height] of [[1920, 900], [1366, 820], [960, 600]]) {
+    await desktop.setViewportSize({ width, height });
+    await checkHud();
+  }
+  await desktop.click("#settings");
+  await desktop.click("#close-settings");
+  await desktop.click("#pause");
+  await desktop.locator('#pause[aria-label="Pause"]').waitFor();
   assert.deepEqual(errors, []);
-  console.log("Circuit Rush mobile, interruption, ghost, mode and save checks passed");
+  console.log("Circuit Rush desktop HUD, mobile, interruption, ghost, mode and save checks passed");
 } finally {
   await browser.close();
 }
