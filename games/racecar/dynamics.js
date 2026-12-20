@@ -101,6 +101,9 @@ export function resolve(a, b, ra, rb, length) {
   impact(rb, lateral ? "side" : "bumper", energy, -side);
 }
 export function raceLine(p, others, i, time, bend) {
+  // Hold the grid lane through launch, then progressively permit racing-line changes.
+  const release = clamp((time - 1.35 - .14 * (i % 3)) / 1.25, 0, 1);
+  const freedom = release * release * (3 - 2 * release);
   const style = i % 3;
   const ahead = others
     .filter((o) => o !== p && o.finish == null && o.z > p.z && o.z - p.z < 36)
@@ -128,7 +131,7 @@ export function raceLine(p, others, i, time, bend) {
   )
     target = free.sort((x, y) => Math.abs(x - target) - Math.abs(y - target))[0];
   return {
-    target: clamp(target, -0.76, 0.76),
+    target: p.x + freedom * (clamp(target, -0.76, 0.76) - p.x),
     draft,
     lapse,
     boost: style === 2 && Math.abs(bend) < 0.1 && !!behind && !ahead,

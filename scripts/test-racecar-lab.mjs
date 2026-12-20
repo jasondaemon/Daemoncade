@@ -30,6 +30,22 @@ try {
     "rain",
     true,
   ]);
+  // Freeze the camera, rain and car so only the grandstand pose can change pixels.
+  const crowd = await p.evaluate(() => {
+    const { view, run } = probe();
+    const fans = view.scene.getObjectByName("Grandstand fans");
+    function capture(time, reduced) {
+      view.crowd({ ...run, time }, reduced);
+      view.renderer.render(view.scene, view.camera);
+      return view.renderer.domElement.toDataURL();
+    }
+    return {
+      animated: capture(0, false) !== capture(0.3, false),
+      still: capture(0, true) === capture(0.3, true),
+      instances: fans.count,
+    };
+  });
+  assert.deepEqual(crowd, { animated: true, still: true, instances: 240 });
   for (let i = 1; i <= 3; i++) {
     await p.tap("#camera");
     await p.waitForFunction((i) => probe().view.lens === i % 3, i);

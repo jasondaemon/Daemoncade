@@ -1,4 +1,4 @@
-import {climate,landmarks} from './atmosphere.js?v=50';
+import {climate,landmarks} from './atmosphere.js?v=51';
 import {raceFurniture} from './track-detail.js?v=43';
 import * as THREE from "../vendor/three/three.module.min.js";
 import {detailSurface} from './surfaces.js?v=50';
@@ -376,7 +376,8 @@ export class RoadScene {
     railPosts.forEach((p,i)=>{supportPose.position.set(p.x,.425,p.y);supportPose.updateMatrix();supports.setMatrixAt(i,supportPose.matrix);});
     supports.userData.owned=true;supports.computeBoundingSphere();this.static.add(supports);
     this.mesh(edge, run.route.accent);
-    if(this.track.closed){raceFurniture(this.static,this.track,length);landmarks(this.static,this.track,run.route)}
+    if(this.track.closed)raceFurniture(this.static,this.track,length);
+    this.crowd=this.track.closed?landmarks(this.static,this.track,run.route):null;
     this.mesh(lines, 0xb9c9d0);
     const finishS = this.track.closed ? 0 : run.goal;
     for (let row = 0; row < 2; row++)
@@ -624,6 +625,7 @@ export class RoadScene {
         this.objects.delete(id);
       }
     this.renderer.shadowMap.enabled=!this.reduced&&this.scale>.75;
+    this.crowd?.(run,this.reduced);
     this.drivingEffects.update(run,player,this.reduced,active);
     this.sun.castShadow=!this.reduced;
     followShadowLight(this.sun,this.look);
