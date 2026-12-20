@@ -1,0 +1,655 @@
+/* Shared race livery. Leave room and career layout rules in grid.css. */
+:root {
+  --ink: #101318;
+  --paper: #fff9eb;
+  --muted: #c4c6ca;
+  --accent: #ff5934;
+  --flag: repeating-conic-gradient(currentColor 0 25%, transparent 0 50%) 0 0/14px 14px;
+  --display: italic 950 1em/1 system-ui, sans-serif;
+}
+body {
+  color: var(--paper);
+  background: var(--ink);
+}
+#overlay {
+  background: linear-gradient(110deg, #090b10fa 25%, #141921ea);
+}
+#overlay:has(.is-splash),
+#grid::backdrop,
+#room-dialog::backdrop {
+  background:
+    linear-gradient(90deg, #090c12 8%, #090c12f5 32%, #090c1266 56%, #090c1200 85%),
+    url(icon.webp) right 60% / max(72vw, 100dvh) auto no-repeat,
+    #090c12;
+}
+#overlay:has(.is-paused) {
+  background: linear-gradient(100deg, #080b10f5 4%, #0c1119e6 28%, #090e1666 57%, #0002);
+}
+#overlay:has(:is(.is-splash, .is-paused)) {
+  justify-content: flex-start;
+  padding: clamp(14px, 4vh, 42px) 7vw;
+}
+#overlay .menu-card,
+body :is(#grid, #room-dialog) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--paper);
+}
+#overlay .menu-card:is(.is-splash, .is-paused) {
+  width: min(430px, 100%);
+  text-align: left;
+  padding: 0;
+}
+#overlay :is(.eyebrow, .splash-intro),
+body :is(#grid, #room-dialog) > small,
+#stage-label {
+  font: 850 11px/1.4 system-ui;
+  color: var(--paper);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+#overlay .eyebrow,
+body :is(#grid, #room-dialog) > small {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+#overlay .is-career .eyebrow,
+#overlay .is-results .eyebrow {
+  display: none;
+}
+.eyebrow:before,
+body :is(#grid, #room-dialog) > small:before,
+#career-tabs:before,
+.is-results h1:before {
+  content: "";
+  display: inline-block;
+  width: 39px;
+  height: 15px;
+  transform: skewX(-23deg);
+  background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 12px);
+}
+#overlay .menu-card h1,
+body :is(#grid, #room-dialog) h2 {
+  font: var(--display);
+  font-size: clamp(38px, 6vw, 78px);
+  letter-spacing: -0.062em;
+  line-height: 1.04;
+  margin: 10px 0 24px;
+  text-shadow: 0 4px #0004;
+  text-transform: uppercase;
+}
+#overlay .is-splash #title {
+  font-size: clamp(48px, min(11vw, 11vh), 89px);
+  transform: none;
+}
+#overlay .splash-intro {
+  color: var(--muted);
+  margin: 0 0 9px;
+}
+#splash .difficulty {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+#splash .difficulty button {
+  display: grid;
+  grid-template-columns: 27% 1fr;
+  gap: 3px 14px;
+  text-align: left;
+  min-height: 58px;
+  padding: 9px 18px;
+  background: #161b23ec;
+  border: 0;
+  border-left: 4px solid #454b53;
+  border-radius: 0;
+  box-shadow: none;
+  color: white;
+}
+#splash .difficulty button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--paper);
+  color: var(--ink);
+}
+#splash .difficulty strong {
+  grid-row: 1/3;
+  font: var(--display);
+  font-size: 17px;
+}
+#splash .difficulty span {
+  font-weight: 750;
+}
+#splash .difficulty small {
+  color: inherit;
+  opacity: 0.84;
+}
+#overlay .career-help {
+  font-size: 12px;
+  margin: 12px 0;
+  color: var(--muted);
+}
+#overlay #start,
+body #grid #launch,
+body #room-dialog :is(#room-ready, #room-rematch) {
+  font: var(--display);
+  font-size: 18px;
+  text-align: left;
+  color: #110e0c;
+  background: #ff6741;
+  border: 0;
+  border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%);
+  padding: 0 28px 0 18px;
+  letter-spacing: 0;
+}
+#overlay #start:after {
+  content: "❯❯";
+  float: right;
+  letter-spacing: -3px;
+}
+#overlay #start:focus-visible,
+body #grid #launch:focus-visible,
+body #room-dialog :is(#room-ready, #room-rematch):focus-visible {
+  box-shadow: inset 0 0 0 3px white;
+}
+#overlay .menu-card:not(.is-career) #start {
+  width: 100%;
+  margin: 14px 0 4px;
+}
+#overlay :is(#online, #menu, #settings) {
+  margin: 0;
+  width: 100%;
+}
+#overlay #online {
+  gap: 2px;
+}
+#overlay :is(#menu, #online a, #settings summary),
+#overlay .result-breakdown summary {
+  color: var(--paper);
+  font: italic 850 14px/1.25 system-ui;
+  text-transform: uppercase;
+  background: #181e27db;
+  border: 0;
+  border-bottom: 1px solid #ffffff38;
+  border-radius: 0;
+  min-height: 46px;
+  padding: 14px 18px;
+  text-align: left;
+  cursor: pointer;
+}
+#overlay #online a {
+  flex: 1;
+}
+#overlay #settings {
+  font-size: 14px;
+  background: #10141aeb;
+  padding: 0;
+}
+#settings[open] > :not(summary) {
+  margin: 14px;
+  max-width: calc(100% - 28px);
+}
+#overlay #settings input {
+  max-width: 100%;
+  accent-color: var(--accent);
+}
+#overlay #settings summary {
+  color: #d7dbe0;
+}
+#splits {
+  display: flex;
+  justify-content: space-between;
+  padding: 13px 0 17px;
+  border-block: 1px solid #fff4;
+  text-transform: uppercase;
+  font: 750 11px system-ui;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+#splits strong {
+  display: block;
+  color: var(--paper);
+  font: var(--display);
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  margin-top: 6px;
+}
+#overlay .is-paused #start {
+  margin-top: 24px;
+}
+#overlay:has(.is-career),
+#overlay:has(.is-results) {
+  background: linear-gradient(115deg, #101317, #1c222b 70%, #101317);
+}
+#overlay .is-career {
+  max-width: 1280px;
+  width: 100%;
+  max-height: 990px;
+}
+#overlay .is-career #career-tabs {
+  align-items: center;
+  gap: 2px;
+}
+#career-tabs:before {
+  margin: 0 19px 0 6px;
+}
+#overlay .is-career #career-tabs button,
+#garage :is(#upgrade-list, #car-list, #car-actions, #car-pages) button,
+#overlay .is-career #circuit-list button,
+body :is(#grid, #room-dialog) button,
+body #setup select,
+#settings button {
+  color: var(--paper);
+  background: #292f38;
+  border: 0;
+  border-radius: 0;
+  font-weight: 800;
+  font-style: italic;
+  box-shadow: none;
+}
+#overlay .is-career #career-tabs button[aria-pressed="true"],
+#garage #car-list button[aria-pressed="true"],
+body #room-sharing #room-share {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 -4px var(--accent);
+}
+#overlay #garage,
+#overlay #track-list > div,
+#overlay #series-standings,
+#overlay #map-wrap,
+#overlay .result-highlights > div,
+#overlay .podium-scene {
+  background: #11151bcc;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+#overlay #track-list > div.current {
+  box-shadow: inset 4px 0 var(--accent);
+}
+#overlay #garage .garage-heading,
+#overlay #stage-name,
+#overlay .result-highlights strong {
+  color: var(--paper);
+  font-style: italic;
+  font-weight: 900;
+}
+#overlay #stage-label,
+#overlay #career-status,
+#overlay #mode-note,
+#overlay #title-screen,
+#overlay .result-highlights span {
+  color: #d6d9dd;
+}
+#overlay #stage-name {
+  font-size: clamp(17px, 2.4vw, 29px);
+}
+#overlay #stage-label {
+  letter-spacing: 0.08em;
+}
+#overlay #garage #upgrade-list small {
+  color: #e5e6e7;
+  font-style: normal;
+  font-weight: 500;
+}
+#overlay #garage #upgrade-list button:enabled:last-child,
+#overlay #garage #car-actions button:enabled {
+  background: var(--accent);
+  color: #100e0c;
+}
+#overlay #garage #car-paint button[aria-pressed="true"] {
+  outline: 2px solid var(--paper);
+  outline-offset: 1px;
+}
+#overlay .is-results h1 {
+  font-size: clamp(28px, 5vw, 56px);
+  margin-bottom: 10px;
+}
+.is-results h1:before {
+  background: var(--flag);
+  height: 28px;
+  width: 42px;
+  margin-right: 18px;
+}
+#overlay .result-highlights > div {
+  border-top: 2px solid var(--accent);
+}
+#overlay .is-results #start {
+  text-align: center;
+}
+body :is(#grid, #room-dialog) {
+  width: min(500px, 94vw);
+  background: var(--ink);
+  border-left: 5px solid var(--accent);
+  padding: clamp(14px, 3vw, 32px);
+}
+body :is(#grid, #room-dialog) h2 {
+  font-size: clamp(28px, 5vw, 40px);
+}
+body :is(#room-dialog, #grid) :is(label, p, li, #room-body > div span) {
+  color: #dadedf;
+}
+body :is(#room-dialog, #grid) :is(button, select) {
+  min-height: 44px;
+}
+body #room-dialog input,
+body #drivers li {
+  background: #222832;
+  color: var(--paper);
+  border-radius: 0;
+}
+body #room-dialog #room-invite {
+  color: var(--paper);
+  font-style: normal;
+  border: 1px dashed #ff7755;
+}
+body #grid #launch {
+  margin-left: 0;
+}
+body #room-dialog #room-exit {
+  font: italic 800 14px system-ui;
+  text-transform: uppercase;
+}
+@media (hover: hover) {
+  #overlay button:enabled:hover,
+  #overlay #online a:hover,
+  #overlay #settings summary:hover,
+  dialog button:enabled:hover {
+    filter: brightness(1.23);
+    box-shadow: inset 4px 0 var(--accent);
+  }
+}
+/* One instrument strip with its progress line anchored edge to edge. */
+#cabinet .hud {
+  width: 100%;
+  inset: 0 0 auto;
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 3vw;
+  height: 82px;
+  background: linear-gradient(180deg, #090b10f7, #0e121af0);
+  color: var(--paper);
+  border-bottom: 1px solid #0008;
+}
+#route-progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0;
+  height: 4px;
+  background: #454952;
+}
+#route-progress::-webkit-progress-bar {
+  background: #454952;
+}
+#route-progress::-webkit-progress-value,
+#boost::-webkit-progress-value {
+  background: var(--accent);
+}
+#cabinet .route-line {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 14px;
+  width: 23%;
+}
+.route-line:before {
+  content: "";
+  display: block;
+  width: 28px;
+  height: 28px;
+  grid-row: 1/3;
+  background: var(--flag);
+  transform: skewX(-12deg);
+}
+#route {
+  font-size: 12px;
+  align-self: end;
+}
+#corner {
+  align-self: start;
+  color: #ffbf61;
+}
+#corner.hot {
+  color: #ff8664;
+}
+#cabinet .instruments {
+  flex: 1;
+  max-width: 950px;
+  margin-right: 170px;
+  gap: 0;
+}
+#cabinet .instruments > div {
+  flex: 1;
+  text-align: left;
+  border-left: 1px solid #ffffff35;
+  padding-left: 2vw;
+}
+#cabinet .instruments span {
+  color: #bec4cd;
+}
+#cabinet .instruments strong {
+  font-size: clamp(19px, 2vw, 34px);
+  letter-spacing: -0.035em;
+}
+#cabinet #speed {
+  color: #ff845c;
+}
+#cabinet .actions {
+  top: 17px;
+  right: 16px;
+  gap: 3px;
+}
+#cabinet .actions button {
+  background: #ffffff12;
+  border: 0;
+  border-radius: 0;
+}
+#cabinet .track-map {
+  top: 98px;
+  left: 16px;
+  border: 0;
+  border-radius: 0;
+  background: #0c1019c9;
+}
+#cabinet #race-gap {
+  right: 16px;
+  top: 98px;
+  left: auto;
+  max-width: 50%;
+  background: #0c1019ce;
+  padding: 7px 11px;
+  font-style: italic;
+}
+#race-gap:empty {
+  display: none;
+}
+#cabinet .boost-hud {
+  color: var(--paper);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  background: #0b101ac9;
+  padding: 10px;
+}
+#cabinet #boost {
+  height: 5px;
+}
+#cabinet #notice {
+  border: 0;
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font-style: italic;
+}
+@media (max-width: 850px) {
+  #cabinet .hud {
+    display: block;
+    height: 96px;
+    padding: 10px 12px 0;
+  }
+  #cabinet .route-line {
+    width: auto;
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 9px;
+  }
+  #cabinet .route-line:before,
+  #career-tabs:before {
+    display: none;
+  }
+  #cabinet .instruments {
+    margin: 0;
+  }
+  #cabinet .instruments > div:first-child {
+    border: 0;
+    padding: 0;
+  }
+  #cabinet .instruments > div:last-child {
+    text-align: right;
+    flex: 1.22;
+  }
+  #cabinet .actions {
+    top: 108px;
+    right: 12px;
+  }
+  #cabinet .actions button {
+    background: #0c1019df;
+  }
+  #cabinet .track-map {
+    top: 108px;
+    left: 12px;
+    height: auto;
+    max-width: 30%;
+  }
+  #cabinet #race-gap {
+    top: 160px;
+    right: 12px;
+    max-width: 56%;
+  }
+  #overlay:has(.is-splash) {
+    background:
+      linear-gradient(0deg, #090c12 4%, #090c12c9 62%, #090c1233),
+      url(icon.webp) center 52% / cover;
+  }
+  #overlay:has(:is(.is-splash, .is-paused)) {
+    justify-content: center;
+    padding: 14px;
+  }
+  #overlay:has(.is-paused) {
+    background: #080d15bb;
+  }
+  #overlay .is-career #start {
+    padding: 0 10px;
+    font-size: 15px;
+  }
+  #overlay .is-career #start:after {
+    display: none;
+  }
+  #overlay #stage-name {
+    font-size: 16px;
+  }
+  #overlay #stage-label {
+    font-size: 9px;
+  }
+}
+@media (max-width: 500px) {
+  #splash .difficulty strong {
+    font-size: 14px;
+  }
+  #splash .difficulty button {
+    padding: 8px 10px;
+    gap: 3px 8px;
+  }
+  #splash .difficulty small {
+    font-size: 11px;
+  }
+  #overlay #start:after {
+    display: none;
+  }
+  #overlay .is-splash #title {
+    font-size: 15vw;
+  }
+  #overlay .is-splash #start {
+    font-size: 16px;
+  }
+  #overlay .is-results #subtitle {
+    font-size: 12px;
+  }
+  #route {
+    font-size: 10px;
+  }
+  #cabinet .instruments span {
+    font-size: 9px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #cabinet .hud {
+    display: block;
+    height: 67px;
+    padding: 6px 168px 0 12px;
+  }
+  #cabinet .route-line {
+    display: flex;
+    width: 100%;
+    margin: 0 0 4px;
+  }
+  #cabinet .route-line:before {
+    display: none;
+  }
+  #route {
+    font-size: 9px;
+  }
+  #cabinet .instruments {
+    margin: 0;
+  }
+  #cabinet .instruments strong {
+    font-size: 16px;
+  }
+  #cabinet .actions {
+    top: 10px;
+  }
+  #cabinet .track-map,
+  #cabinet #race-gap {
+    top: 74px;
+  }
+  #overlay:has(:is(.is-splash, .is-paused)) {
+    justify-content: flex-start;
+    background-color: #090c1277;
+  }
+  #overlay .is-paused #title {
+    font-size: 36px;
+    margin: 5px 0;
+  }
+  #overlay .is-paused #splits {
+    padding: 6px 0;
+  }
+  #overlay .is-paused #start {
+    margin-top: 10px;
+  }
+  #overlay .is-paused #splits strong {
+    font-size: 18px;
+  }
+}
+body:not(.in-game) #cabinet .track-map {
+  visibility: hidden;
+}
+#overlay #map-wrap,
+#overlay #career-map {
+  border: 0;
+  border-radius: 0;
+}
+#cabinet .boost-hud {
+  min-width: 155px;
+}
+@media (max-width: 480px) {
+  #cabinet .boost-hud {
+    padding: 6px 9px;
+    font-size: 9px;
+    min-width: 136px;
+  }
+}

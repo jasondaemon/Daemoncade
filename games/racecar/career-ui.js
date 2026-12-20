@@ -74,12 +74,34 @@ export function renderCareerGarage(p,view,changed) {
   $('career-status').textContent=`${money(p.wallet)} · ${p.owned.length} / ${CARS.length} owned · ${p.races} races`;
   $('circuit-list').replaceChildren();
   const map=$('career-map'),ctx=map.getContext('2d');
-  const sea=ctx.createLinearGradient(0,0,480,260);sea.addColorStop(0,'#14384b');sea.addColorStop(1,'#082030');ctx.fillStyle=sea;ctx.fillRect(0,0,480,260);
-  ctx.fillStyle='#355447';ctx.beginPath();ctx.moveTo(0,65);ctx.bezierCurveTo(100,15,200,95,270,40);ctx.bezierCurveTo(370,0,450,25,480,50);ctx.lineTo(480,260);ctx.lineTo(0,260);ctx.fill();
-  ctx.strokeStyle='#769981';ctx.lineWidth=2;ctx.stroke();
+  ctx.setTransform(2,0,0,2,0,0);
+  ctx.fillStyle='#162836';ctx.fillRect(0,0,480,260);
+  const coast=new Path2D('M0 84 Q57 26 114 57 T192 66 L210 45 L239 52 Q268 57 300 19 L368 3 L402 19 L417 14 L480 47 V260 H0Z');
+  ctx.fillStyle='#27353c';ctx.fill(coast);ctx.lineWidth=2;ctx.strokeStyle='#58828b';ctx.stroke(coast);
+  ctx.save();ctx.clip(coast);
+  ctx.strokeStyle='#39454a';ctx.lineWidth=1;
+  for(let i=0;i<22;i++){
+    ctx.beginPath();
+    for(let x=0;x<=480;x+=3)ctx.lineTo(x,i*15+16*Math.sin(x*.03+i*.36)+7*Math.cos(x*.064-i*.24));
+    ctx.stroke();
+  }
+  ctx.restore();
   const locations=[[55,190],[150,125],[245,180],[325,75],[425,110]];
-  ctx.strokeStyle='#d4c399';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.beginPath();locations.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](x,y));ctx.stroke();ctx.setLineDash([]);
-  locations.forEach(([x,y],i)=>{ctx.fillStyle=p.admitted.includes(i)?'#ffd578':'#557082';ctx.beginPath();ctx.arc(x,y,p.circuit===i?15:10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#eef6fa';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText(CIRCUITS[i].name,x,y+30);});ctx.textAlign='left';
+  ctx.lineCap='round';ctx.lineJoin='round';
+  const path=new Path2D('M55 190 Q40 149 96 147 T150 125 Q213 95 197 146 T245 180 C310 167 259 75 325 75 S370 135 425 110');
+  ctx.strokeStyle='#111921';ctx.lineWidth=9;ctx.stroke(path);
+  ctx.strokeStyle='#b9c3c9';ctx.lineWidth=2;ctx.setLineDash([6,5]);ctx.stroke(path);ctx.setLineDash([]);
+  locations.forEach(([x,y],i)=>{
+    const active=p.circuit===i;
+    ctx.fillStyle=active?'#ff673d':p.admitted.includes(i)?'#fff9eb':'#465660';
+    ctx.beginPath();ctx.arc(x,y,active?16:12,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#14171e';ctx.stroke();
+    ctx.textAlign='center';ctx.font='italic 900 12px system-ui';
+    ctx.fillStyle=p.admitted.includes(i)?'#121417':'white';ctx.fillText('0'+(i+1),x,y+4);
+    ctx.font='bold 12px system-ui';ctx.lineWidth=4;ctx.strokeText(CIRCUITS[i].name,x,y+32);
+    ctx.fillStyle='#fff9eb';ctx.fillText(CIRCUITS[i].name,x,y+32);ctx.lineWidth=2;
+  });
+  ctx.textAlign='left';
   $('map-nodes').replaceChildren();
   CIRCUITS.forEach((c,i)=>{
     const owned=p.admitted.includes(i);
@@ -102,12 +124,12 @@ export function renderCareerGarage(p,view,changed) {
   $('series-standings').textContent=series(p).points.map((points,i)=>`${['You','Kai','Mara','Sol'][i]} ${points}`).join(' · ');
   $('circuit-advice').textContent=`Recommended top speed: ${[170,200,240,280,320][p.circuit]}+ km/h · ${p.difficulty} career · Earn a championship podium to qualify for the next circuit.`;
   CIRCUITS[p.circuit].tracks.forEach((name,round)=>{
-    const item=document.createElement('div'),canvas=document.createElement('canvas');canvas.width=110;canvas.height=75;
+    const item=document.createElement('div'),canvas=document.createElement('canvas');canvas.width=330;canvas.height=225;
     const track=careerTrack(p.circuit,round);item.title=track.character;
     const g=canvas.getContext('2d'),points=track.circuit;
     const xs=points.map(p=>p.x),ys=points.map(p=>p.y),x0=Math.min(...xs),y0=Math.min(...ys),scale=Math.min(90/(Math.max(...xs)-x0),55/(Math.max(...ys)-y0));
     const offsetX=(110-(Math.max(...xs)-x0)*scale)/2,offsetY=(75-(Math.max(...ys)-y0)*scale)/2;
-    g.strokeStyle=round===series(p).round?'#ffdb78':'#88adb9';g.lineWidth=3;g.beginPath();points.forEach((p,i)=>g[i?'lineTo':'moveTo'](offsetX+(p.x-x0)*scale,offsetY+(p.y-y0)*scale));g.stroke();
+    g.scale(3,3);g.strokeStyle=round===series(p).round?'#ff6741':'#bec4cd';g.lineWidth=3;g.beginPath();points.forEach((p,i)=>g[i?'lineTo':'moveTo'](offsetX+(p.x-x0)*scale,offsetY+(p.y-y0)*scale));g.stroke();
     const label=document.createElement('small');label.textContent=`${round+1}. ${name}`;
     const character=document.createElement('small');character.className='track-character';character.textContent=track.character;
     item.classList.toggle('current',round===series(p).round);item.append(canvas,label,character);$('track-list').append(item);

@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="../shared/play-input.css?v=1">
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
     <link rel="stylesheet" href="grid.css?v=42">
+    <link rel="stylesheet" href="paddock.css?v=43">
     <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
@@ -87,10 +88,11 @@
         <div class="menu-card">
           <p class="eyebrow">CAREER</p>
           <h1 id="title">RACECAR</h1>
+          <div id="splits" hidden></div>
           <p id="subtitle" hidden></p>
           <nav id="career-tabs" aria-label="Career views"><button id="show-map" type="button" aria-pressed="true">CIRCUITS</button><button id="show-garage" type="button" aria-pressed="false">CARS</button><button id="show-upgrades" type="button" aria-pressed="false">UPGRADES</button></nav>
           <div id="splash" hidden>
-            <p class="splash-intro">Choose a career</p>
+            <p class="splash-intro">Select career</p>
             <div
               class="segmented difficulty"
               role="group"
@@ -100,12 +102,12 @@
               ><button data-difficulty="normal">NORMAL</button
               ><button data-difficulty="hard">HARD</button>
             </div>
-            <p class="career-help">Your cars, cash, and progress are saved separately for each difficulty.</p>
+            <p class="career-help">Each difficulty has its own cars, cash and progress.</p>
           </div>
-          <button id="title-screen" type="button" hidden>← Change career</button>
+          <button id="title-screen" type="button" hidden>← Careers</button>
           <div id="options" hidden>
             <p id="mode-note"></p>
-            <div id="map-wrap"><canvas id="career-map" width="480" height="260" aria-hidden="true"></canvas><div id="map-nodes" aria-label="Circuit selection"></div></div>
+            <div id="map-wrap"><canvas id="career-map" width="960" height="520" aria-hidden="true"></canvas><div id="map-nodes" aria-label="Circuit selection"></div></div>
             <div id="circuit-list" aria-label="Circuit selection"></div>
             <div id="track-list" aria-label="Circuit tracks"></div>
             <p id="series-standings" aria-label="Championship points"></p>
@@ -132,7 +134,7 @@
           <nav id="online" hidden><a href="?room=host">Start room</a><a href="?room=join">Join room</a></nav>
           <details id="settings">
             <summary>Settings & controls</summary>
-            <label><input id="assist" type="checkbox"> Stabilize steering on straights</label><p>Hold a drift through a bend and release on the road to bank nitro.</p><p id="build-version">Racecar 1.1.0-beta.1 · Build 42</p>
+            <label><input id="assist" type="checkbox"> Stabilize steering on straights</label><p>Hold a drift through a bend and release on the road to bank nitro.</p><p id="build-version">Racecar 1.1.0-beta.2 · Build 43</p>
             <p>
               Steer: A / D, ← / →, or drag.<br />Brake: S / ↓. Circuit throttle:
               W / ↑.<br />Hold Shift + steer to drift (always available). Nitro: Space. Pause: P / Esc.
@@ -153,7 +155,7 @@
     <output id="performance" hidden></output>
     <div id="steering-stick" hidden aria-hidden="true"><span class="stick-axis"></span><span class="stick-center"></span><span class="stick-thumb"></span></div>
     <dialog id="room-dialog" aria-labelledby="room-title">
-      <small>Racecar · Private race</small><h2 id="room-title"></h2>
+      <small>Racecar / Private race</small><h2 id="room-title"></h2>
       <p id="room-rules">2–4 drivers · The host picks the track and car class.</p>
       <div id="room-body"></div><p id="room-note" role="status"></p>
       <button id="room-exit">Leave room</button>
@@ -168,6 +170,6 @@
       <ol id="drivers"></ol><p id="grid-note" role="status"></p>
       <button id="launch"></button><button id="quit-grid">Leave room</button>
     </dialog>
-    <script type="module" src="game.js?v=42"></script>
+    <script type="module" src="game.js?v=43"></script>
   </body>
 </html>

@@ -1,5 +1,6 @@
 import * as THREE from '../vendor/three/three.module.min.js';
-import { VehicleFactory } from './vehicle.js?v=39';
+import { mergeGeometries } from '../vendor/three/addons/utils/BufferGeometryUtils.js';
+import { VehicleFactory } from './vehicle.js?v=43';
 import { CARS } from './garage.js?v=39';
 import { FINISHES, isPaintSlot } from './finishes.js?v=39';
 import {buildHover} from './hover-models.js?v=39';
@@ -17,8 +18,12 @@ export class ImportedVehicles extends VehicleFactory {
     for(let i=0;i<512;i+=128)ctx.fillRect(i,52,88,15);
     env=new THREE.CanvasTexture(studio);env.mapping=THREE.EquirectangularReflectionMapping;env.colorSpace=THREE.SRGBColorSpace;
     }
-    this.rim=new THREE.TorusGeometry(.53,.055,8,36);
-    this.hub=new THREE.CylinderGeometry(.17,.17,.075,24);
+    // Hub, forged lip and spokes share one geometry and one draw per wheel.
+    const rimParts=[new THREE.TorusGeometry(.53,.055,6,32).rotateY(Math.PI/2),
+      new THREE.CylinderGeometry(.17,.17,.075,16).rotateZ(Math.PI/2)];
+    for(let i=0;i<6;i++)rimParts.push(new THREE.BoxGeometry(.05,.39,.08).translate(0,.34,0).rotateX(i*Math.PI/3));
+    this.alloy=mergeGeometries(rimParts);
+    rimParts.forEach(g=>g.dispose());
     await Promise.all(CARS.map(async car=>{
       if(car.procedural)return;
       const response=await fetch(new URL(`./assets/${car.source||'quaternius-cars'}/${car.model}.json`,import.meta.url));
@@ -60,6 +65,23 @@ export class ImportedVehicles extends VehicleFactory {
     }
     for(const w of v.wheels) root.remove(w.pivot);
     v.wheels=[];
+    // These four shells share the same 4.3 m wheel-to-bumper envelope.
+    if(['metro','touring','sport','apex'].includes(type)){
+      const trim=new THREE.Group(),dark=this.mat(0x171b20,.3,.42),polished=this.mat(0xd9dce2,.5,.27);
+      const part=(mat,x,y,z,w,h,d)=>this.boxAt(trim,[w,h,d],[x,y,z],mat);
+      const height={metro:.78,touring:.89,sport:.83,apex:.91}[type];
+      const wing=type==='sport'||type==='apex';
+      part(dark,0,.23,2.035,1.45,.13,.17);
+      for(let i=-2;i<=2;i++)part(dark,i*.16,.19,2.07,.025,.12,.17);
+      for(const side of [-1,1]){
+        part(polished,side*.54,.245,2.14,.21,.094,.076);
+        part(dark,side*.54,.245,2.18,.175,.065,.02);
+        part(dark,side*.45,height-.09,1.88,.05,wing?.52:.23,.1);
+      }
+      part(dark,0,height+(wing?.18:.03),1.92,wing?1.68:1.44,.044,.18);
+      part(v.brakes,0,height+.008,2.015,.41,.031,.025);
+      this.batch(trim);v.body.add(trim);
+    }
     const wheelGroups=new Map();
     for(const part of parts) {
       const material=/taillight/i.test(part.materialName)?v.brakes:/headlight/i.test(part.materialName)?v.headlights:part.material;
@@ -83,11 +105,8 @@ export class ImportedVehicles extends VehicleFactory {
       spin.add(group);pivot.add(spin);pivot.position.copy(center);root.add(pivot);
       const radius=(bounds.max.y-bounds.min.y)/2;
       const face=Math.sign(center.x)*((bounds.max.x-bounds.min.x)/2+.004);
-      for(const shape of [this.rim,this.hub]){
-        const trim=new THREE.Mesh(shape,this.mat(0xc9d6df,.48,.26));
-        trim.rotation[shape===this.rim?'y':'z']=Math.PI/2;
-        trim.scale.setScalar(radius);trim.position.x=face;spin.add(trim);
-      }
+      const trim=new THREE.Mesh(this.alloy,this.mat(0xd3dfe7,.46,.26));
+      trim.scale.setScalar(radius);trim.position.x=face;spin.add(trim);
       v.wheels.push({pivot,spin,front:name.startsWith('front'),radius:(bounds.max.y-bounds.min.y)/2});
     }
     return root;
