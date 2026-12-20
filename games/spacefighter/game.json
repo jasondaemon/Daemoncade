@@ -6,12 +6,16 @@
   "order": 23,
   "category": "Arcade",
   "source": "DaemonOS",
-  "players": "Solo or local two-player",
+  "players": "Solo, local or online for two",
   "controls": "Keyboard, mouse, or touch",
   "summary": "Break formations and battle bosses. Fly solo or share hulls with a wingmate while competing for points.",
   "accent": "violet",
   "mark": "△",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }

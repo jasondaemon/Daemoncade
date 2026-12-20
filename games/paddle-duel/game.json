@@ -6,12 +6,16 @@
   "order": 8,
   "category": "Arcade",
   "source": "DaemonOS",
-  "players": "Solo or local two-player",
+  "players": "Solo, local or online for two",
   "controls": "Keyboard, mouse, or touch",
   "summary": "Angle your returns against the CPU or a friend, or chase a wall-ball streak.",
   "accent": "gold",
   "mark": "↔",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }
