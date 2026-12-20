@@ -143,6 +143,14 @@ const probe = `
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForFunction(() => testFlight.read().state === "paused");
     await page.tap("#start");
+    await page.evaluate(() => testFlight.ready());
+    const right = await point("[data-hold=right]");
+    const shoot = await point("[data-hold=fire]", 2);
+    assert(right.x < 200 && shoot.x > 644, "Landscape must support two thumbs");
+    await touch("touchStart", right);
+    await touch("touchStart", shoot);
+    assert.equal((await read()).pointers, 2);
+    await touch("touchEnd");
     assert.equal(
       await page.evaluate(() => {
         testFlight.ready();
