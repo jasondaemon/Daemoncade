@@ -212,15 +212,16 @@ function select(
     const rooms = game.multiplayer?.online === true && isRoomOrigin(location.origin);
     $(".stage-actions").classList.toggle("has-rooms", rooms);
     $("#stage-mode-note").hidden = !rooms;
-    $("#stage-mode-note").textContent = game.slug === "chess" ? "Private rooms · 2–3 players" : "Private rooms · 2–4 players";
-    play.querySelector("span").textContent = rooms ? "Solo Play" : "Play now";
+    $("#stage-mode-note").textContent = game.slug === "squigglekin" ? "Private rooms · 2–12 players" : game.slug === "chess" ? "Private rooms · 2–3 players" : "Private rooms · 2–4 players";
+    const playLabel = game.slug === "squigglekin" ? "One device" : rooms ? "Solo Play" : "Play now";
+    play.querySelector("span").textContent = playLabel;
     for (const action of ["host", "join"]) {
       const link = $("#"+action+"-room");
       link.hidden = !rooms;
       if (rooms) link.href = play.href+"?room="+action;
       else link.removeAttribute("href");
     }
-    play.setAttribute("aria-label", rooms ? `Solo Play · ${game.title}` : `Play ${game.title}`);
+    play.setAttribute("aria-label", rooms ? `${playLabel} · ${game.title}` : `Play ${game.title}`);
     play.hidden = false;
     favorite.hidden = false;
     if (!quiet) {

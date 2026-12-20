@@ -98,3 +98,23 @@ Run `node --test games/chess/*.test.mjs` for the rules and wire tests.
 With the same LAN browser setup as Meddle, `node tools/rooms/chess.cjs`
 checks two simultaneous games, a disconnect, touch zoom, checkmate,
 elimination by resignation, and seat rotation across rematches.
+
+## Squigglekin
+
+Development game slug `squigglekin`, protocol `1.0.0`, 2–12 seats. The
+development relay has a dedicated family-room opt-in. Before public release,
+the separate production relay needs a capacity review, compatible image
+and game allowlist entry. The public four-seat image cannot host this game.
+
+After all guests ready up, Set up teams locks admission so names can be
+shared. The host moves or shuffles players and sets the clock and round count.
+A player who disconnects pauses the game during reconnect grace. After a
+permanent departure the group returns to setup. A host departure ends the room.
+
+The host judges guesses and time. It sends prompt choices through a targeted
+game.snapshot, game.state for public turn data, and binary canvas frames
+only as needed. The host can inspect game data and is trusted for fairness.
+Short guesses and drawings are visible to the room. No drawing archive,
+accounts or chat service are required. Use invitations with people you know.
+
+Run `node --test games/squigglekin/game.test.mjs` to check rules and drawing limits.
