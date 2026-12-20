@@ -802,3 +802,23 @@ dialog p {
     }
   }
 }
+
+#settings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#guess-mode[hidden] + label {
+  grid-column: span 2;
+}
+#mode-tip {
+  font-size: 15px;
+  line-height: 1.4;
+}
+#cards small {
+  max-width: 36%;
+  white-space: normal;
+  text-align: right;
+}
+#cards button {
+  overflow-wrap: anywhere;
+}

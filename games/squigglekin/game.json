@@ -1,7 +1,7 @@
 {
   "title": "Squigglekin",
   "slug": "squigglekin",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "release_stage": "beta",
   "order": 30,
   "category": "Party",
@@ -10,7 +10,7 @@
   "controls": "Touch or mouse",
   "orientation": "auto",
   "mobile_ready": true,
-  "summary": "Pick a secret word, draw for your team and race to guess. Miss the clock and the other side can steal a point.",
+  "summary": "Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal.",
   "accent": "gold",
   "mark": "✎",
   "icon": "icon.png",

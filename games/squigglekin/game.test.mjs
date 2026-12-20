@@ -172,3 +172,60 @@ test("the referee uses the host's chosen tolerance for scoring", () => {
     assert.equal(r.s.score[0], forgiving ? 2 : 0);
   }
 });
+
+test("spoken play rejects typing, wrong judges and late awards from before the steal", () => {
+  const r = new Referee(slots(4));
+  Object.assign(r.s, {
+    groups: [
+      [1, 2],
+      [0, 3],
+    ],
+    mode: "spoken",
+    pack: "movies",
+  });
+  assert.ok(r.start());
+  r.act(1, [0, "pick", 1]);
+  assert.match(r.s.category, /Movie · \d+ word/);
+  assert.ok(!r.act(2, [0, "guess", deck[r.answer].word]));
+  assert.ok(!r.act(2, [0, "give", "draw"]));
+  r.tick(60);
+  assert.ok(!r.act(1, [0, "give", "draw"]));
+  assert.ok(r.act(1, [0, "give", "steal"]));
+  assert.deepEqual(r.s.score, [0, 1]);
+  assert.ok(!validState({ ...r.s, pack: "other" }, slots(4)));
+  assert.ok(!validState({ ...r.s, mode: 5 }, slots(4)));
+});
+
+test("one device can advance even when the first player was removed", () => {
+  const r = new Referee([2, 3], true);
+  r.start();
+  const who = artist(r.s);
+  assert.ok(r.act(who, [0, "pick", 0]));
+  assert.ok(r.act(who, [0, "give", "draw"]));
+  assert.ok(r.act(who, [0, "next", 0]));
+  assert.equal(r.s.index, 1);
+});
+
+test("all packs support the longest match, with two fresh playable clues per turn", () => {
+  for (const pack of ["classic", "phrases", "movies", "mix"]) {
+    const r = new Referee(slots(12));
+    Object.assign(r.s, { groups: [slots(10), [10, 11]], cycles: 3, pack });
+    r.start();
+    const seen = new Set();
+    for (let i = 0; i < 60; i++) {
+      for (const id of r.choices) {
+        const p = deck[id];
+        assert.ok(pack === "mix" || p.pack === pack);
+        assert.ok(!seen.has(p.word), p.word);
+        seen.add(p.word);
+        assert.ok(correct(id, p.word), p.word);
+      }
+      r.act(artist(r.s), [i, "pick", 1]);
+      assert.ok(validState(r.s, slots(12)));
+      r.tick(90);
+      r.tick(12);
+      r.act(0, [i, "next", 0]);
+    }
+    assert.equal(r.s.phase, "done");
+  }
+});

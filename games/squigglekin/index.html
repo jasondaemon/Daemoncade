@@ -49,7 +49,22 @@
               <option>3</option>
             </select></label
           >
+          <label id="guess-mode"
+            >Guessing<select id="mode">
+              <option value="typed">Type it</option>
+              <option value="spoken">Shout it out</option>
+            </select></label
+          >
+          <label
+            >Clues<select id="pack">
+              <option value="classic">Classic</option>
+              <option value="phrases">Phrases</option>
+              <option value="movies">Movie titles</option>
+              <option value="mix">All mixed</option>
+            </select></label
+          >
         </div>
+        <p id="mode-tip" hidden></p>
         <label id="spelling" hidden
           ><input type="checkbox" id="forgiving" checked />Allow one typo in answers of 5+ letters</label
         >
@@ -63,7 +78,7 @@
           <img src="mascots.svg" alt="" />
           <h2 id="artist"></h2>
           <p id="private"></p>
-          <button class="primary" id="peek">Show my two words</button>
+          <button class="primary" id="peek">Show my clues</button>
           <div id="cards" hidden></div>
         </section>
         <section id="live" hidden>
@@ -122,13 +137,18 @@
         equal turns per team. With two or three, team up to beat a shared target.
       </p>
       <p>
-        <b>Pick in secret.</b> Only the artist looks. Pick an easy word for 2 points or a tricky one for 3.
+        <b>Pick in secret.</b> Only the artist looks. Pick an easier clue for 2 points or a tricky one for 3.
         Draw pictures only. No letters, numbers, talking or gestures.
       </p>
       <p>
-        <b>Guess!</b> Teammates type guesses or call them out. The artist can award a spoken answer with “They
-        got it!” With typo allowance enabled, answers of five or more letters can be off by one letter or swap
-        two neighboring letters. On one device, hide your choices until the drawing starts.
+        <b>Guess!</b> In Shout it out, gather together or start a voice or video call. Only the active team
+        calls out guesses. The silent artist taps “They got it!” for a correct answer, or “Award steal” during
+        Last Splash. Share a guesser’s screen to keep clues secret. On one device, pass it to each artist in
+        turn.
+      </p>
+      <p>
+        <b>Type it.</b> Submit guesses on your own device. With typo allowance enabled, answers of five or
+        more letters can be off by one letter or swap two neighboring letters.
       </p>
       <p>
         <b>Last Splash.</b> When time runs out or the artist passes, the picture freezes. The other team has

@@ -3,6 +3,7 @@ const { chromium } = require("playwright"),
   assert = require("node:assert/strict");
 const base = "https://dev.jasondaemon.net/Daemoncade/";
 async function run() {
+  const spoken = process.argv[3] === "spoken";
   const n = Number(process.argv[2] || 4);
   if (!Number.isInteger(n) || n < 2 || n > 12) throw Error("Use 2–12 participants");
   const b = await chromium.launch({
@@ -95,6 +96,13 @@ async function run() {
       await h.locator(".member button").last().click();
     }
 
+    if (spoken) {
+      await h.selectOption("#mode", "spoken");
+      await h.selectOption("#pack", "movies");
+      await others[0].waitForFunction(() => document.querySelector("#pack").value === "movies");
+      assert.ok(await others[0].isVisible("#mode-tip"));
+      assert.ok(!(await h.isVisible("#forgiving")));
+    }
     await h.click("#begin");
     for (let j = 0; j < n; j++) {
       stage = "pick " + j;
@@ -168,9 +176,17 @@ async function run() {
             ),
           ),
         );
-        const guesser = ps[(await Promise.all(ps.map((p) => p.isVisible("#guess")))).indexOf(true)];
-        await guesser.fill("#guess", word);
-        await guesser.click("#guess-form button");
+        if (spoken) {
+          for (const p of ps) {
+            assert.ok(!(await p.isVisible("#guess")));
+            assert.match(await p.textContent("#sub"), /Movie · [0-9]+ word/);
+          }
+          await a.click("#give");
+        } else {
+          const guesser = ps[(await Promise.all(ps.map((p) => p.isVisible("#guess")))).indexOf(true)];
+          await guesser.fill("#guess", word);
+          await guesser.click("#guess-form button");
+        }
       } else await a.click("#give");
       await h.waitForSelector("#next");
       if (j === 0) {
