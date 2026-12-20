@@ -557,7 +557,7 @@ export class RoadScene {
         continue;
       alive.add(a.id);
       let obj = this.objects.get(a.id);
-      const model = a.id === 'player' ? (run.car?.id || 'metro') : a.carId ||
+      const model = a.id === 'player' ? (run.online ? a.carId : run.car?.id || 'metro') : a.carId ||
         ({'rival-muscle':'sport','rival-rally':'touring','rival-exotic':'apex',
           'traffic-sedan':'metro','traffic-beetle':'touring','traffic-jeep':'roamer',
           'traffic-pickup':'taxi','traffic-van':'roamer','traffic-truck':'interceptor'})[a.texture];
@@ -584,6 +584,12 @@ export class RoadScene {
             a.id==='player'?run.car?.paint:a.paint,
             a.id==='player'?run.car:{},
           );
+          if(run.online){
+            // Keep oversized cosmetics inside a lane without changing the shared physics.
+            const body=new THREE.Box3().setFromObject(obj.userData.vehicle.body);
+            const size=body.getSize(new THREE.Vector3());
+            obj.scale.setScalar(Math.min(1,2.18/size.x,4.5/size.z));
+          }
           obj.userData.carModel = model;obj.userData.slot=a.slot;
           if(a.id==='paceGhost')obj.traverse(o=>{
             if(!o.isMesh)return;

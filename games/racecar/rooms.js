@@ -1,17 +1,26 @@
 import { openLobby } from "../../arcade/rooms/lobby.mjs?v=r42";
-import { Grid, validDrive, validGrid, drive, paints } from "./grid.js?v=51";
+import { Grid, validDrive, validGrid, drive, paints, validModel, validModels, classes } from "./grid.js?v=52";
+import { CARS } from "./garage.js?v=39";
 import { CIRCUITS } from "./career.js?v=50";
 const $ = (id) => document.getElementById(id);
 const names = ["Cyan", "Red", "Gold", "Lime", "Lilac", "Orange", "White", "Blue"];
 export function connect(action, ui) {
   let race;
+  // Choices belong to this room only. Keep them between same-room rematches.
+  let models = Array(8).fill("sport");
+  const picker = $("grid-car");
+  const modelNames = new Map(CARS.map(({ id, name }) => [id, name]));
+  picker.replaceChildren(...CARS.map(({ id, name }) => new Option(name, id)));
+  let previewKey;
   const dialog = $("grid");
   dialog.oncancel = (e) => e.preventDefault();
   CIRCUITS.forEach((c, i) =>
     c.tracks.forEach((t, j) => $("track").add(new Option(c.name + " · " + t, i * 4 + j))),
   );
   const settings = ["track", "spec", "laps", "series", "contact", "tune", "fill"];
-  $("ballot").replaceChildren(...Array.from($("track").options, (o) => o.cloneNode(true)));
+  $("ballot").replaceChildren(
+    ...Array.from($("track").options, (o) => new Option(o.text.split(" · ").pop(), o.value)),
+  );
   class Race {
     constructor(self, players, net, leave, finish, saved) {
       this.host = self.role === "host";
@@ -32,6 +41,21 @@ export function connect(action, ui) {
       };
       this.ready = [];
       this.votes = Array(8).fill(-1);
+      this.hasPicker = this.host;
+      picker.onchange = () => {
+        if (this.grid || picker.disabled) return;
+        if (this.host) this.pick(this.slot, picker.value);
+        else this.net.input(["car", picker.value]);
+      };
+      for (const [id, delta] of [
+        ["previous-car", -1],
+        ["next-car", 1],
+      ]) {
+        $(id).onclick = () => {
+          picker.selectedIndex = (picker.selectedIndex + delta + CARS.length) % CARS.length;
+          picker.onchange();
+        };
+      }
       $("vote").onclick = () => {
         const id = Number($("ballot").value);
         if (this.host) this.vote(0, id);
@@ -93,7 +117,7 @@ export function connect(action, ui) {
           return;
         }
         if (!this.complete()) return;
-        this.grid = new Grid(this.cfg);
+        this.grid = new Grid(this.cfg, models);
         this.sync();
         this.draw();
       };
@@ -118,6 +142,12 @@ export function connect(action, ui) {
     name(slot) {
       return this.cfg.slots.includes(slot) ? this.net.display(slot) : "CPU";
     }
+    pick(slot, id) {
+      if (this.grid || this.ready.includes(slot) || !validModel(id) || models[slot] === id) return;
+      models[slot] = id;
+      this.sync();
+      this.draw();
+    }
     vote(slot, id) {
       if (this.grid || !Number.isInteger(id) || id < 0 || id >= 20) return;
       this.votes[slot] = id;
@@ -140,6 +170,7 @@ export function connect(action, ui) {
     }
     packet() {
       return {
+        models: models.slice(),
         votes: this.votes,
         cfg: this.cfg,
         ready: this.ready,
@@ -154,6 +185,7 @@ export function connect(action, ui) {
       if (
         (this.host && !restore) ||
         !validGrid(v?.cfg) ||
+        (v.models !== undefined && !validModels(v.models)) ||
         !Array.isArray(v.cfg.points) ||
         !v.cfg.slots.includes(this.slot) ||
         !Array.isArray(v.ready) ||
@@ -169,8 +201,12 @@ export function connect(action, ui) {
       const prev = this.grid;
       const previousRivals = prev ? this.local.rivals : null;
       if (prev && (!v.data || JSON.stringify(v.cfg) !== JSON.stringify(this.cfg))) return;
+      if (!prev) {
+        this.hasPicker = !!v.models || this.host;
+        models = v.models?.slice() || Array(8).fill(classes[v.cfg.spec]);
+      }
       if (v.data) {
-        const g = prev || new Grid(v.cfg);
+        const g = prev || new Grid(v.cfg, models);
         if (!g.restore(v.data)) return;
         this.grid = g;
         for (const other of g.runs) if (other.player.slot !== this.slot) other.drain();
@@ -191,6 +227,10 @@ export function connect(action, ui) {
     command(slot, a) {
       const i = this.cfg.slots.indexOf(slot);
       if (!this.host || i < 1 || !Array.isArray(a)) return;
+      if (!this.grid && a.length === 2 && a[0] === "car") {
+        this.pick(slot, a[1]);
+        return;
+      }
       if (!this.grid && a[0] === "vote") {
         this.vote(slot, a[1]);
         return;
@@ -256,9 +296,34 @@ export function connect(action, ui) {
       $("watch").hidden = true;
       ui.stop();
       $("setup").hidden = !!g;
+      $("showroom").hidden = !!g || !this.hasPicker;
+      if (!$("showroom").hidden) {
+        picker.value = models[this.slot];
+        const locked = this.ready.includes(this.slot);
+        picker.disabled = $("previous-car").disabled = $("next-car").disabled = locked;
+        const key = this.slot + picker.value;
+        if (key !== previewKey) {
+          ui.preview(picker.value, paints[this.slot]);
+          previewKey = key;
+        }
+      }
       for (const k of settings) {
+        $(k).parentElement.hidden = !this.host;
         $(k).value = this.cfg[k];
         $(k).disabled = !this.host || (this.cfg.heat > 0 && k !== "track");
+      }
+      $("race-summary").hidden = this.host;
+      if (!this.host && !g) {
+        const selected = (key) => $(key).selectedOptions[0].text;
+        $("race-summary").textContent = [
+          selected("track"),
+          selected("series"),
+          this.cfg.laps + (this.cfg.laps === 1 ? " lap" : " laps"),
+          selected("spec") + " pace",
+          selected("tune"),
+          selected("contact") + " contact",
+          selected("fill"),
+        ].join(" · ");
       }
       const points = done ? g.scores() : this.cfg.points;
       const cup = this.cfg.series > 1;
@@ -276,6 +341,7 @@ export function connect(action, ui) {
             this.name(slot) +
             " · " +
             names[slot] +
+            (this.cfg.slots.includes(slot) ? " · " + modelNames.get(models[slot]) : "") +
             (cup ? " · " + points[slot] + " pts" : "") +
             (!g && this.votes[slot] >= 0
               ? " · " + $("track").options[this.votes[slot]].text.split(" · ").pop()
@@ -328,7 +394,7 @@ export function connect(action, ui) {
           ? this.summary
           : g
             ? "The host can resume for everyone."
-            : "Equal cars · Most votes picks the track. Host breaks ties or resets the vote by changing tracks.");
+            : "Most votes wins. Host breaks ties.");
       go.disabled =
         done && this.more
           ? !this.host || !!this.msg

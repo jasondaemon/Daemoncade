@@ -91,3 +91,46 @@ test("clean drifts bank nitro on release, contact cancels the reward", () => {
   g.step([]);
   assert.equal(r.charge, 0);
 });
+
+test("all multiplayer bodies share the same driving and collision physics", async () => {
+  const { CARS } = await import("./garage.js");
+  const { validModels } = await import("./grid.js");
+  const cfg = { ...config, slots: [0, 5], contact: 1, tune: 3, spec: 1 };
+  const models = Array(8).fill("metro");
+  assert.equal(validModels(models), true);
+  assert.equal(validModels([...models, "ufo"]), false);
+  assert.equal(validModels([...models.slice(1), "unknown"]), false);
+  const simulate = (id) => {
+    models[5] = id;
+    const g = new Grid(cfg, models);
+    const [lead, rear] = g.runs;
+    assert.equal(lead.rivals[0].carId, id);
+    assert.equal(rear.player.carId, id);
+    assert.equal(rear.car.id, "apex");
+    assert.equal(!!rear.car.unlimitedNitro, false);
+    assert.equal(!!rear.car.perfectGrip, false);
+    for (const r of g.runs) {
+      r.player.x = 0;
+      r.phase = "playing";
+    }
+    g.tick = 181;
+    lead.player.z = 4.1;
+    rear.player.speed = 32;
+    for (let i = 0; i < 240; i++) {
+      g.step([
+        { throttle: true },
+        {
+          throttle: true,
+          boost: true,
+          steer: i < 120 ? 0.14 : -0.1,
+          drift: i > 80 && i < 130,
+          brake: i > 200,
+        },
+      ]);
+    }
+    assert.ok(rear.collisions);
+    return g.pack();
+  };
+  const standard = simulate("apex");
+  for (const car of CARS) assert.deepEqual(simulate(car.id), standard, car.name);
+});

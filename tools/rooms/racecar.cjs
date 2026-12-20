@@ -41,6 +41,11 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
     const g = pages[1];
     await h.click("#room-ready");
     await h.waitForSelector("#grid");
+    await h.selectOption("#grid-car", "truck");
+    await g.waitForSelector("#grid-car");
+    assert.equal(await g.locator("#grid-car option").count(), 25);
+    await g.selectOption("#grid-car", "ufo");
+    await h.waitForFunction(() => probe().packet().models[1] === "ufo");
     await h.selectOption("#track", "4");
     if (cup) {
       await h.selectOption("#contact", "1");
@@ -57,6 +62,20 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
     }
     await h.click("#launch");
     await g.waitForFunction(() => probe().grid?.tick > 185, null, { timeout: 45000 });
+    async function checkCars() {
+      for (const p of pages) {
+        const models = await p.evaluate(() =>
+          probe()
+            .grid.runs.slice(0, 2)
+            .map((r) => [r.player.carId, r.car.id]),
+        );
+        assert.deepEqual(models, [
+          ["truck", "apex"],
+          ["ufo", "apex"],
+        ]);
+      }
+    }
+    await checkCars();
     await g.keyboard.down("ArrowUp");
     await h.waitForFunction(() => probe().grid.runs[1].player.speed > 2);
     await g.keyboard.up("ArrowUp");
@@ -71,6 +90,7 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
     await h.waitForSelector("#launch:enabled");
     await h.click("#launch");
     await g.waitForSelector("#pause");
+    await checkCars();
     if (cup) {
       for (let heat = 0; heat < 3; heat++) {
         await h.waitForFunction(() => probe().grid?.tick > 182);
@@ -91,6 +111,7 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
         await h.click("#launch");
         for (const p of pages.slice(1)) {
           await p.waitForFunction((i) => probe()?.cfg.heat === i, heat + 1);
+          if (p === g) assert.equal(await p.inputValue("#grid-car"), "ufo");
           assert.equal(await p.evaluate(() => probe().cfg.points[0]), 10 * (heat + 1));
           await p.click("#launch");
         }
@@ -121,6 +142,9 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
     for (const p of pages.slice(1)) await p.click("#room-rematch");
     await h.click("#room-rematch");
     for (const p of pages) await p.waitForSelector("#setup");
+    await g.waitForSelector("#grid-car");
+    assert.equal(await g.inputValue("#grid-car"), "ufo");
+    assert.equal(await h.inputValue("#grid-car"), "truck");
     assert.deepEqual(errors, []);
     console.log(count, "drivers passed, including pause, recovery and rematch");
   } finally {

@@ -3,6 +3,11 @@ import { careerTrack } from "./career-tracks.js?v=39";
 import { tunedCar } from "./career.js?v=50";
 
 import { resolve, raceLine } from "./dynamics.js?v=51";
+import { CARS } from "./garage.js?v=39";
+
+export const validModel = (id) => CARS.some((car) => car.id === id);
+export const validModels = (ids) => Array.isArray(ids) && ids.length === 8 && ids.every(validModel);
+
 export const paints = [
   "#15d7ff",
   "#ff4040",
@@ -51,7 +56,7 @@ export function drive(a) {
   return { steer: a[0], throttle: a[1], brake: a[2], boost: a[3], drift: a[4] };
 }
 export class Grid {
-  constructor(cfg) {
+  constructor(cfg, models = []) {
     this.cfg = cfg;
     const route = careerTrack(Math.floor(cfg.track / 4), cfg.track % 4);
     route.laps = cfg.laps;
@@ -85,7 +90,9 @@ export class Grid {
       );
       const x = seats.length === 2 ? (i ? 0.35 : -0.35) : seats.length === 3 ? (i - 1) * 0.54 : LANES[i % 4];
       r.player.z = r.player.prevZ = seats.length > 4 && i < 4 ? 6 : 0;
-      Object.assign(r.player, { x, prevX: x, slot, paint: paints[slot], carId: id });
+      // Only the renderer uses carId. Handling, boost and collision mass use r.car.
+      const carId = !r.bot && validModel(models[slot]) ? models[slot] : id;
+      Object.assign(r.player, { x, prevX: x, slot, paint: paints[slot], carId });
       return r;
     });
     this.link();
