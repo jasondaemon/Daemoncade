@@ -12,7 +12,7 @@ import {
   artURL,
   releaseStage,
   multiplayerKind,
-} from "./arcade/model.mjs?v=launcher-4";
+} from "./arcade/model.mjs?v=launcher-6";
 
 const $ = (selector) => document.querySelector(selector);
 const shelf = $("#games"),
@@ -281,10 +281,6 @@ function tile(game) {
 function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
   $("#show-alpha").checked = state.showAlpha;
   $("#show-beta").checked = state.showBeta;
-  $("#multiplayer-filter").setAttribute(
-    "aria-pressed",
-    String(multiplayerOnly),
-  );
   visible = collection(games, state, { view, genre, multiplayerOnly });
   const hiddenMatches = collection(
     games,
@@ -305,7 +301,9 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
       ? "Your favorites"
       : view === "recent"
         ? "Recently played"
-        : "The collection";
+        : view === "multiplayer"
+          ? "Multiplayer games"
+          : "The collection";
   $("#previous").disabled = $("#next").disabled = visible.length < 2;
   if (!visible.length) {
     $("#empty-title").textContent =
@@ -367,6 +365,7 @@ function renderGenres() {
 }
 function setView(next) {
   view = next;
+  multiplayerOnly = view === "multiplayer";
   genre = "All";
   document.querySelectorAll("[data-view]").forEach((b) => {
     b.classList.toggle("active", b.dataset.view === view);
@@ -488,11 +487,6 @@ favorite.addEventListener("click", favoriteCurrent);
 $("#show-all").addEventListener("click", () => {
   multiplayerOnly = false;
   setView("all");
-});
-$("#multiplayer-filter").addEventListener("click", () => {
-  multiplayerOnly = !multiplayerOnly;
-  renderShelf();
-  sound();
 });
 for (const [id, key] of [
   ["show-alpha", "showAlpha"],
