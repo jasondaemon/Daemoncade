@@ -69,6 +69,21 @@ test("early releases default off, opt in independently, and retain hidden favori
   assert.equal(releaseStage({ release_stage: "rc" }), "beta");
   assert.equal(releaseStage({ release_stage: "preview" }), "alpha");
 });
+test("production defaults on for existing saves and release stages filter independently", () => {
+  assert.equal(initialState({ version: 1 }, staged).showProd, true);
+  assert.equal(initialState({ version: 1, showProd: false }, staged).showProd, false);
+  for (const showProd of [false, true]) {
+    for (const showAlpha of [false, true]) {
+      for (const showBeta of [false, true]) {
+        const state = initialState({ version: 1, showProd, showAlpha, showBeta }, staged);
+        const slugs = collection(staged, state).map(game => game.slug);
+        assert.equal(slugs.includes("racecar"), showProd);
+        assert.equal(slugs.includes("blockfall"), showAlpha);
+        assert.equal(slugs.includes("meddle"), showBeta);
+      }
+    }
+  }
+});
 test("search, favorites and history respect release visibility", () => {
   const state = initialState(
     { version: 1, favorites: ["meddle"], recent: [{ slug: "meddle", at: 10 }] },

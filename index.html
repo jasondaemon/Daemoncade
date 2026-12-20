@@ -13,7 +13,7 @@
     />
     <title>Daemoncade — Press play.</title>
     <link rel="icon" href="arcade/mark.svg" />
-    <link rel="stylesheet" href="arcade.css?v=board-rooms-1" />
+    <link rel="stylesheet" href="arcade.css?v=release-filters-2" />
   </head>
   <body>
     <svg
@@ -217,9 +217,10 @@
         <div
           class="release-filters"
           role="group"
-          aria-label="Include pre-release games"
+          aria-label="Filter games by release stage"
         >
-          <span>Also show</span
+          <span>Show</span
+          ><label><input id="show-prod" type="checkbox" checked /> Prod</label
           ><label><input id="show-alpha" type="checkbox" /> Alpha</label
           ><label><input id="show-beta" type="checkbox" /> Beta</label>
         </div>
@@ -298,6 +299,6 @@
       </p>
     </dialog>
     <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
-    <script type="module" src="arcade.js?v=board-rooms-1"></script>
+    <script type="module" src="arcade.js?v=release-filters-2"></script>
   </body>
 </html>
