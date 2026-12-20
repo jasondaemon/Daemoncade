@@ -1,7 +1,7 @@
 "use strict";
 
 settings.title = "The Names We Own";
-settings.version = "1.0.0-rc.4";
+settings.version = "1.0.0";
 settings.panes = "none";
 settings.autoscroll = false;
 settings.cmdEcho = false;
