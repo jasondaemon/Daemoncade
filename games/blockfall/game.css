@@ -33,3 +33,106 @@ body.gesture-input .gesture-help{display:block}
 /* One transparent effects canvas; never cover the cabinet with a white layer. */
 .game-panel>.effects-layer{z-index:2;pointer-events:none;contain:strict}
 #level.level-palette-shift{animation:level-label .5s ease-out}@keyframes level-label{from{color:#fff}to{color:var(--ink)}}
+
+/* Size the board from the space left by the actual controls, including wrapped text. */
+#rotateNotice {
+  max-width: min(85vw, 360px);
+  background: var(--panel);
+  color: var(--ink);
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  padding: 24px;
+  text-align: center;
+  font-weight: 800;
+}
+#rotateNotice::backdrop { background: #080b12; }
+body:has(#rotateNotice[open]) { overflow: hidden; }
+body:not(.playing) #backToLobby { display: none; }
+body:has(#gamePanel:not([hidden])) #backToLobby { display: flex; visibility: visible; }
+body:has(#gamePanel:not([hidden])) .marquee { background: none; inset: 10px 12px auto; }
+body:has(#gamePanel:not([hidden])) .marquee p { display: none; }
+body:has(#gamePanel:not([hidden])) .marquee h1 { font-size: 1.2rem; letter-spacing: .03em; }
+body:not(.playing) #gamePanel [data-control="pause"] { visibility: hidden; }
+#installTip { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
+#installTip a { color: var(--ink); flex: 1; padding: 8px 0; }
+@media (max-width: 470px) {
+  .marquee h1 { font-size: clamp(1.15rem, 6.6vw, 2rem); }
+  .marquee p { font-size: .46rem; }
+  .marquee-tools { gap: 4px; }
+  .overlay-actions { flex-wrap: wrap; }
+  .game-overlay { padding: 8px; overflow: auto; }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  .icon-button, .overlay-actions button { min-width: 44px; min-height: 44px; }
+  .arcade-shell {
+    --edge: clamp(8px, 1.4vw, 16px);
+    --visible: min(100dvh, var(--browser-height, 100dvh));
+    min-height: 0;
+    height: var(--visible);
+    container: cabinet / size;
+    --top: max(var(--edge), var(--safe-top, 0px));
+    --bottom: max(var(--edge), var(--safe-bottom, 0px));
+    padding: var(--top) var(--edge) var(--bottom);
+  }
+  .direct-browser {
+    --safe-top: env(safe-area-inset-top);
+    --safe-bottom: env(safe-area-inset-bottom);
+  }
+  body .arcade-shell .marquee, body:has(#gamePanel:not([hidden])) .marquee { top: calc(var(--top) + 4px); }
+  @media (max-width:700px) { .arcade-shell { --edge: 6px; } }
+  .arcade-shell:has(#gamePanel:not([hidden])) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .game-panel {
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    padding-top: 58px;
+  }
+  .board-wrap { container-type: size; min-width: 0; }
+  #boardCanvas { width: min(100cqw, 50cqh, 390px); max-height: none; height: auto; }
+  .play-layout { min-width: 0; }
+  .gesture-help { align-self: center; }
+  .touch-controls { margin-block: 0; }
+  .hud strong { overflow-wrap: anywhere; }
+  .message { position: absolute; bottom: 8px; left: 0; right: 0; pointer-events: none; }
+  .message:empty { display: none; }
+  body:has(#gamePanel:not([hidden])) .message { top: auto; bottom: var(--bottom); background: var(--panel); }
+  .attract-stage { min-height: 0; height: calc(var(--visible) - var(--top) - var(--bottom)); }
+  .attract-menu { max-height: calc(100% - 84px); overflow-y: auto; top: calc(50% + 34px); }
+  .touch-controls button { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 700px) {
+  .play-layout { grid-template-columns: 48px minmax(0, 1fr) 58px; }
+  .mini-card canvas { width: 36px; height: 36px; }
+  .hud strong { font-size: .72rem; }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-height: 700px) {
+  .game-panel { gap: 5px; padding-bottom: 6px; }
+  .gesture-help { line-height: 1.25; padding: 3px; }
+  .toolbar-actions label { display: none; }
+  .hud > div { min-height: 40px; }
+  .attract-menu { gap: 6px; padding: 8px; }
+  .option-row { grid-template-columns: 1fr 1fr; }
+  .option-row label, .option-row select { min-width: 0; }
+}
+
+/* Reclaim the second toolbar row before shrinking the grid on short browser tabs. */
+@container cabinet (min-aspect-ratio: 10/19) and (min-width: 358px) {
+  .game-panel { padding-top: 59px; gap: 6px; }
+  .toolbar-actions label { display: none; }
+  .game-toolbar { min-height: 12px; }
+  .toolbar-actions button { position: absolute; top: 11px; right: 158px; }
+  body[data-theme="eightbit"] .toolbar-actions button { top: 6px; }
+  .marquee-tools { gap: 4px; }
+  body:has(#screenMode[hidden]) .toolbar-actions button { right: 110px; }
+  .gesture-help { padding-block: 3px; line-height: 1.25; }
+}
+/* With room to spare, let the original cabinet distribute its extra space. */
+@container cabinet (aspect-ratio < 10/19) and (min-height: 728px) {
+  .game-panel { grid-template-rows: auto; }
+  .board-wrap { container-type: normal; }
+  #boardCanvas { width: min(100%, calc((var(--visible) - 245px - var(--top) - var(--bottom)) / 2), 390px); }
+  .touch-controls { margin-block: auto; }
+  .gesture-help { align-self: stretch; }
+  .attract-menu { top: 50%; max-height: calc(100% - 152px); }
+}

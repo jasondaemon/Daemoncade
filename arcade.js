@@ -210,6 +210,10 @@ function select(
         ? `v${game.version}`
         : `${game.release_stage === "beta" ? "Beta" : "Early access"} · ${game.version}`;
     play.href = gameURL(game);
+    $("#expand-game").hidden = !canExpand;
+    $("#phone-tip").hidden = !showTip || !game.home_screen;
+    $("#install-game").href = play.href + "app.html?install=1";
+    $("#install-game").textContent = "Add " + game.title + " to Home Screen";
     const rooms = game.multiplayer?.online === true && isRoomOrigin(location.origin);
     $(".stage-actions").classList.toggle("has-rooms", rooms);
     $("#stage-mode-note").hidden = !rooms;
@@ -352,6 +356,7 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
   if (!selected) {
     stage.dataset.game = "";
     play.hidden = favorite.hidden = true;
+    $("#expand-game").hidden = $("#phone-tip").hidden = true;
     $("#host-room").hidden = $("#join-room").hidden = true;
   }
   if (selected) select(selected, { focus, quiet, scroll, persist: false });
@@ -489,6 +494,7 @@ async function load() {
     $("#stage-description").textContent =
       "The game collection couldn’t load. Check your connection and try again.";
     $("#error").hidden = false;
+    $("#expand-game").hidden = $("#phone-tip").hidden = true;
     $("#host-room").hidden = $("#join-room").hidden = true;
     play.hidden = true;
     favorite.hidden = true;
@@ -534,7 +540,50 @@ $("#include-prerelease").addEventListener("click", () => {
   renderShelf();
 });
 $("#retry").addEventListener("click", load);
-for (const link of [play, $("#host-room"), $("#join-room")]) link.addEventListener("click", (event) => {
+const player = $("#game-view");
+const host = $("#game-host");
+const installed = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+const requestScreen = host.requestFullscreen || host.webkitRequestFullscreen;
+const canExpand = !installed && !!requestScreen && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+let showTip = !installed && !canExpand && /iPhone/.test(navigator.userAgent);
+try { if (localStorage.getItem("daemoncade.hideInstallTip")) showTip = false; } catch {}
+$("#phone-tip button").onclick = () => {
+  showTip = false;
+  $("#phone-tip").hidden = true;
+  try { localStorage.setItem("daemoncade.hideInstallTip", "1"); } catch {}
+};
+
+// Navigation loses the initiating tap. Keep this solo game mounted across fullscreen transitions.
+async function expandGame() {
+  try {
+    await requestScreen.call(host);
+  } catch {
+    // Keep the playable window and its exit control if the browser denies fullscreen.
+    $("#expand-again").hidden = true;
+  }
+  host.querySelector("iframe")?.focus();
+}
+$("#expand-game").onclick = () => {
+  const game = current();
+  if (!game || player.open) return;
+  const frame = document.createElement("iframe");
+  frame.title = game.title;
+  frame.allow = "autoplay; fullscreen";
+  frame.src = gameURL(game);
+  $("#game-host strong").textContent = game.title;
+  $("#expand-again").hidden = false;
+  host.append(frame);
+  player.showModal();
+  expandGame();
+};
+$("#expand-again").onclick = expandGame;
+player.oncancel = event => event.preventDefault();
+$("#exit-game").onclick = () => {
+  if (!confirm("Leave the game and return to the arcade?")) return;
+  host.querySelector("iframe")?.remove();
+  player.close();
+};
+for (const link of [play, $("#expand-game"), $("#host-room"), $("#join-room")]) link.addEventListener("click", (event) => {
   const game = current();
   if (!game) {
     event.preventDefault();
@@ -577,7 +626,7 @@ document.addEventListener("keydown", (event) => {
     event.target.closest('input,textarea,[contenteditable="true"]')
   )
     return;
-  if (searchDialog.open || helpDialog.open || profile.open) return;
+  if (player.open || searchDialog.open || helpDialog.open || profile.open) return;
   if (event.key === "/") {
     event.preventDefault();
     openSearch();
@@ -629,6 +678,11 @@ function pollPad(t) {
     (p) => p?.connected,
   );
   if (!pad) return;
+  if (player.open) {
+    lastButtons = pad.buttons.map(button => button.pressed);
+    padFrame = requestAnimationFrame(pollPad);
+    return;
+  }
   const pressed = (i) => !!pad.buttons[i]?.pressed;
   const direction =
     pressed(14) || pad.axes[0] < -0.55

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#07111d">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self' 'unsafe-eval'; img-src 'self' data:; connect-src 'none'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'">
   <title>Blockfall</title>
-  <link rel="stylesheet" href="game.css?v=1.0.2">
+  <link rel="stylesheet" href="game.css?v=1.1.0">
 </head>
 <body data-theme="modern">
   <main class="arcade-shell">
@@ -14,6 +14,7 @@
       <div><p>Daemoncade presents</p><h1>BLOCKFALL</h1></div>
       <div class="marquee-tools">
         <button id="backToLobby" class="icon-button game-only" type="button" aria-label="Return to mode selection" title="Return to mode selection">←</button>
+        <button id="screenMode" class="icon-button" type="button" aria-label="Enter fullscreen" hidden>⛶</button>
         <button id="soundToggle" class="icon-button" type="button" aria-pressed="true" aria-label="Mute sound effects" title="Mute sound effects">🔊</button>
         <button id="refreshGame" type="button" hidden>Refresh</button>
       </div>
@@ -39,6 +40,7 @@
           <label><span>Music</span><select id="musicSelect"><option value="grid">The Grid</option><option value="korobeiniki">Korobeiniki</option><option value="korobeinikiGb">Korobeiniki GB</option><option value="adventure">Adventure</option><option value="casey">Casey</option><option value="midnight">Midnight Run</option><option value="">Off</option></select></label>
         </div>
         <button id="startMode" type="button" class="start-button">START ENDLESS</button>
+        <div id="installTip" hidden><a href="app.html?install=1">Play without browser bars · Home Screen guide</a><button type="button" class="icon-button" aria-label="Dismiss Home Screen tip">×</button></div>
         <div class="record-strip"><div><span>Endless</span><strong id="endlessBest">0</strong></div><div><span>Timed</span><strong id="timedBest">0</strong></div><div><span>Runs</span><strong id="gamesPlayed">0</strong></div></div>
         <p class="first-sound">Music begins with your first input.</p>
       </div>
@@ -61,8 +63,9 @@
     </section>
     <p id="message" class="message" role="status"></p>
   </main>
+  <dialog id="rotateNotice" aria-label="Portrait required">Turn your device upright to play Blockfall.</dialog>
   <script src="../shared/scores.js?v=1.0.0"></script>
   <script src="gestures.js?v=1.0.1"></script>
-  <script src="game.js?v=1.0.2"></script>
+  <script src="game.js?v=1.1.0"></script>
 </body>
 </html>
