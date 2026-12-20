@@ -291,3 +291,22 @@ Run `node tools/rooms/sinkhole-city.cjs 4` against dev with 2, 3 or 4 players.
 It uses real clients, reloads both roles and advances the timer near the end
 of each mode. Run `node scripts/test-sinkhole-showdown.mjs` locally against
 port 4174 or set SINKHOLE_BASE_URL to the arcade root without a trailing slash.
+
+## Racecar 1.1 beta
+
+Racecar uses the existing racecar 1.1.0 room entry for 2–4 drivers.
+The host chooses any of the 20 tracks, 1–3 laps and one equal-spec class
+for all drivers. Private races use separate profile records. Career cash,
+unlocks and saved tuning stay local to career mode. Cars can slipstream
+and bank nitro by drifting but pass through each other without impacts.
+
+The host runs the fixed-step simulation. Guests send steering and button
+states, predict their car briefly and interpolate opponents. The host can
+resume after an interruption. Finish within 30 seconds of the winner.
+Unfinished drivers are ordered by distance. Results lead back to a rematch
+vote in the same room. The host is trusted for this casual mode.
+
+Run node tools/rooms/racecar.cjs 4 on the LAN with 2, 3 or 4 clients. The
+test moves the cars near the finish after checking steering and reloads.
+Run node scripts/test-racecar-mobile.mjs against the local server on port
+4197, or set RACECAR_URL to the full URL of the game directory.

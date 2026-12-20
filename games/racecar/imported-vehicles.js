@@ -7,6 +7,18 @@ import {buildHover} from './hover-models.js?v=39';
 export class ImportedVehicles extends VehicleFactory {
   constructor() { super(); this.models=new Map(); }
   async load() {
+    // Studio strip lights on clear coat and glazing, shared by the entire garage.
+    let env=null;
+    if(typeof document!=='undefined'){
+    const studio=document.createElement('canvas');studio.width=512;studio.height=256;
+    const ctx=studio.getContext('2d'),sky=ctx.createLinearGradient(0,0,0,256);
+    for(const [t,c] of [[0,'#839bba'],[.46,'#b4d6ed'],[.51,'#1c2534'],[1,'#526372']])sky.addColorStop(t,c);
+    ctx.fillStyle=sky;ctx.fillRect(0,0,512,256);ctx.fillStyle='#fff';
+    for(let i=0;i<512;i+=128)ctx.fillRect(i,52,88,15);
+    env=new THREE.CanvasTexture(studio);env.mapping=THREE.EquirectangularReflectionMapping;env.colorSpace=THREE.SRGBColorSpace;
+    }
+    this.rim=new THREE.TorusGeometry(.53,.055,8,36);
+    this.hub=new THREE.CylinderGeometry(.17,.17,.075,24);
     await Promise.all(CARS.map(async car=>{
       if(car.procedural)return;
       const response=await fetch(new URL(`./assets/${car.source||'quaternius-cars'}/${car.model}.json`,import.meta.url));
@@ -14,7 +26,7 @@ export class ImportedVehicles extends VehicleFactory {
       const data=await response.json();
       const paint = new THREE.MeshPhysicalMaterial({
         color:FINISHES[car.id].color,metalness:0.25,roughness:0.27,
-        clearcoat:1,clearcoatRoughness:0.16,
+        envMap:env,envMapIntensity:.7,clearcoat:1,clearcoatRoughness:0.16,
       });
       const accent = paint.clone(); accent.color.multiplyScalar(0.48);
       this.models.set(car.id,data.parts.map(part=>{
@@ -26,6 +38,7 @@ export class ImportedVehicles extends VehicleFactory {
         const material=isPaintSlot(part.material)
           ? (part.material==='DarkOrange'?accent:paint)
           : this.mat(color.getHex(),/window/i.test(part.material)?0.45:0.2,/window/i.test(part.material)?0.2:0.42);
+        if(/window|glass/i.test(part.material)){material.envMap=env;material.envMapIntensity=.75;}
         return {part:part.part,materialName:part.material,geometry,material};
       }));
     }));
@@ -68,6 +81,13 @@ export class ImportedVehicles extends VehicleFactory {
       const pivot=new THREE.Group(),spin=new THREE.Group();
       group.position.copy(center).multiplyScalar(-1);
       spin.add(group);pivot.add(spin);pivot.position.copy(center);root.add(pivot);
+      const radius=(bounds.max.y-bounds.min.y)/2;
+      const face=Math.sign(center.x)*((bounds.max.x-bounds.min.x)/2+.004);
+      for(const shape of [this.rim,this.hub]){
+        const trim=new THREE.Mesh(shape,this.mat(0xc9d6df,.48,.26));
+        trim.rotation[shape===this.rim?'y':'z']=Math.PI/2;
+        trim.scale.setScalar(radius);trim.position.x=face;spin.add(trim);
+      }
       v.wheels.push({pivot,spin,front:name.startsWith('front'),radius:(bounds.max.y-bounds.min.y)/2});
     }
     return root;

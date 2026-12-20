@@ -142,18 +142,24 @@
     {
       "title": "Racecar",
       "slug": "racecar",
-      "version": "1.0.0-beta.2",
+      "version": "1.1.0-beta.1",
       "release_stage": "beta",
       "order": 24,
       "category": "Racing",
       "source": "DaemonOS",
-      "players": "Solo",
+      "players": "Solo or 2–4 online",
       "controls": "Keyboard / touch",
-      "summary": "Build a racing career across five circuits and twenty tracks. Earn cash, collect 25 vehicles, tune performance, and qualify for tougher championships.",
+      "summary": "Chase five championships, tune 25 cars or race friends on all 20 tracks in equal-spec private races.",
       "accent": "gold",
       "mark": "▰",
       "icon": "icon.webp",
       "metric": "score",
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      },
+      "orientation": "auto",
+      "mobile_ready": true,
       "home_screen": true
     },
     {

@@ -4,7 +4,7 @@ import { CIRCUITS, PRICES, UNLOCKS, UPGRADES, buyCar, upgrade, upgradeCost, admi
 import { careerTrack } from './career-tracks.js?v=39';
 const $=id=>document.getElementById(id);
 const money=n=>'$'+n.toLocaleString();
-let inspecting=null;
+let inspecting=null,previousProfile=null;
 let carPage=0;
 let generation=0;
 const thumbnails=new Map();
@@ -12,7 +12,7 @@ let previews=[],lastPreview=0,previewAngle=0;
 export function animateGarage(view,now,dt) {
   if(view.reduced||document.hidden)return;
   previewAngle=(previewAngle+dt*.22)%(Math.PI*2);
-  if(now-lastPreview<1000/30)return;
+  if(now-lastPreview<1000/24)return;
   lastPreview=now;
   for(const p of previews)if(p.canvas.getClientRects().length)view.previewCar(p.canvas,p.id,p.paint,p.locked,previewAngle);
 }
@@ -65,6 +65,9 @@ function purchaseGraph(p,id) {
   canvas.setAttribute('aria-label',`${stock.name}: stock, solid line: ${spec(stock)}. Fully upgraded, dashed line: ${spec(full)}. Current ${current.name}, dotted line: ${spec(current)}. Full throttle without nitrous.`);
 }
 export function renderCareerGarage(p,view,changed) {
+  if(previousProfile!==p||document.querySelector('.menu-card').dataset.panel==='upgrades'){
+    inspecting=p.car;carPage=Math.floor(CARS.findIndex(c=>c.id===p.car)/4);previousProfile=p;
+  }
   const token=++generation;
   previews=[];view?.clearPreviews();
   $('garage-current').textContent=CARS.find(c=>c.id===p.car).name;
@@ -119,17 +122,18 @@ export function renderCareerGarage(p,view,changed) {
     const owned=p.owned.includes(car.id);
     const b=button(car.name+(owned?'':` · ${money(carPrice(p,car.id))}`),()=>{inspecting=car.id;show(car);});
     b.dataset.car=car.id;b.setAttribute('aria-pressed',String((inspecting||p.car)===car.id));
-    const thumb=document.createElement('canvas');thumb.width=160;thumb.height=80;thumb.setAttribute('aria-hidden','true');b.prepend(thumb);$('car-list').append(b);
+    const thumb=document.createElement('canvas');thumb.width=320;thumb.height=160;thumb.setAttribute('aria-hidden','true');b.prepend(thumb);$('car-list').append(b);
     const locked=!carAvailable(p,car.id),cacheKey=car.id+':'+(p.paint[car.id]||'')+':'+locked;
-    previews.push({canvas:thumb,id:car.id,paint:p.paint[car.id],locked});
+
     const paintThumb=()=>{
       if(token!==generation||!view)return;
       if(thumbnails.has(cacheKey))thumb.getContext('2d').putImageData(thumbnails.get(cacheKey),0,0);
-      else {view?.previewCar(thumb,car.id,p.paint[car.id],locked);if(thumbnails.size>=80)thumbnails.delete(thumbnails.keys().next().value);thumbnails.set(cacheKey,thumb.getContext('2d').getImageData(0,0,160,80));}
+      else {view?.previewCar(thumb,car.id,p.paint[car.id],locked);if(thumbnails.size>=80)thumbnails.delete(thumbnails.keys().next().value);thumbnails.set(cacheKey,thumb.getContext('2d').getImageData(0,0,320,160));}
     };
     setTimeout(paintThumb,0);
   }
   function show(car) {
+    $('garage-current').textContent=car.name+(car.id===p.car?' · Equipped':' · Preview');
     purchaseGraph(p,car.id);
     const owned=p.owned.includes(car.id),available=carAvailable(p,car.id);
     $('car-stats').textContent=`${car.name} · ${car.class}${!available?' · Available in '+CIRCUITS[UNLOCKS[car.id]].name:''}`;
@@ -159,8 +163,23 @@ export function renderCareerGarage(p,view,changed) {
       const row=document.createElement('div');
       const builtIn=car.id==='ufo'&&['tires','nitrous'].includes(kind);
       const preview=button(builtIn?`${u.name} · BUILT IN`:`${u.name} · ${level}/3`,()=>graph(p,car.id,kind));
+      if(cost!==null){
+        const a=tunedCar(p,car.id),b=tunedCar(p,car.id,kind);
+        const metric=c=>({
+          engine:Math.round(c.speed*237.6)+' km/h',
+          transmission:(100/3.6/(24*c.accel)).toFixed(2)+'s to 100',
+          brakes:Math.round((100/3.6)**2/(84*c.brake))+' m to stop',
+          tires:Math.round(c.grip*100)+' grip',
+          nitrous:'+'+Math.round(c.boost*64.8)+' km/h'
+        })[kind];
+        const delta=document.createElement('small');
+        delta.textContent=metric(a)+' → '+metric(b);
+        preview.append(delta);
+        preview.onfocus=()=>graph(p,car.id,kind);
+      }
       const buy=button(cost===null?'MAX':money(cost),()=>{if(upgrade(p,car.id,kind))changed();},!owned||cost===null||p.wallet<cost);
       buy.setAttribute('aria-label',`Upgrade ${u.name}${cost===null?' maximum level':` for ${money(cost)}`}`);
+      if(cost!==null&&owned&&p.wallet<cost)buy.title=money(cost-p.wallet)+' more needed';
       row.append(preview,buy);$('upgrade-list').append(row);
     }
     graph(p,car.id);

@@ -352,12 +352,12 @@ export class Run {
       this.boosting = boosting;
       const throttle = this.mode === "highway" || input.throttle;
       const car = this.car || {};
-      let target = brake ? (this.careerId?0:20) : throttle ? 66 * (car.speed || 1) : this.careerId?0:43;
+      let target = brake ? ((this.careerId||this.online)?0:20) : throttle ? 66 * (car.speed || 1) : (this.careerId||this.online)?0:43;
       if (boosting) target += 18 * (car.boost || 1);
       const edge = Math.abs(p.x) > 0.89,
         over = Math.max(0, p.speed - safe);
       if (edge) target = Math.min(target, 30);
-      p.speed += clamp(target - p.speed, -(brake ? 42 * (car.brake || 1) : 18) * dt, 24 * (car.accel || 1) * dt);
+      p.speed += clamp(target - p.speed, -(brake ? 42 * (car.brake || 1) : 18) * dt, (24 * (car.accel || 1) + (boosting && this.mode==="race" ? 8 * (car.boost || 1) : 0)) * dt);
       let steer = clamp(Number(input.steer) || 0, -1, 1);
       if (this.mode!=='race'&&Number.isFinite(input.targetX))
         steer = clamp((input.targetX - p.x) * 4, -1, 1);
@@ -365,7 +365,12 @@ export class Run {
         (this.rules.grip * (car.grip || 1) * (this.route.theme === "storm" ? 0.86 : 1)) /
         (1 + over * 0.025);
       if(this.mode==='race') {
-        const surface=Math.abs(p.x)>.95?.65:1;
+        const surface=1-.35*clamp((Math.abs(p.x)-.88)/.22,0,1);
+        // A released stick damps the heading on straights. Never steer through a bend.
+        if(this.assist&&!input.drift&&Math.abs(steer)<.04&&Math.abs(curve)<.035){
+          p.steering=(p.steering||0)*Math.exp(-18*dt);
+          p.headingError=(p.headingError||0)*Math.exp(-dt*Math.min(5,p.speed/6));
+        }
         if(integrateHandling(p,dt,steer,curve*.012,this.rules.grip*(car.grip||1)*surface,!!input.drift,!!car.perfectGrip))this.hit();
       } else {
       p.x = clamp(
@@ -374,6 +379,15 @@ export class Run {
         1.05,
       );
       p.z += p.speed * dt;
+      }
+      if(car.boost && !car.unlimitedNitro && this.mode==='race'){
+        if(this.recovery||edge||boosting)this.charge=0;
+        else if(p.drifting&&Math.abs(curve)>.08&&steer*curve>0&&p.speed>18)
+          this.charge=Math.min(18,(this.charge||0)+dt*8);
+        else if(!input.drift&&this.charge){
+          if(this.charge>=3){this.boost=Math.min(100,this.boost+this.charge);this.emit('drift-bank');}
+          this.charge=0;
+        }
       }
       if(car.unlimitedNitro)this.boost=100;
       else if (boosting) this.boost = Math.max(0, this.boost - 23 * dt);
@@ -406,7 +420,7 @@ export class Run {
       }
       this.finishActor(p, p.prevZ, dt);
     }
-    for (const rival of this.rivals) {
+    for (const rival of this.online ? [] : this.rivals) {
       rival.prevX = rival.x;
       rival.prevZ = rival.z;
       if (rival.finish !== null) continue;
@@ -543,7 +557,7 @@ export class Run {
     this.draft = clamp(this.draft + (drafting ? 35 : -30) * dt, 0, 100);
     if (drafting && p.finish === null) {
       this.boost = Math.min(100, this.boost + 9 * dt);
-      p.speed = Math.min(86, p.speed + 3 * dt);
+      p.speed = Math.max(p.speed,Math.min(86, p.speed + 3 * dt));
     }
     if (this.phase === "lost") return;
     if (p.finish !== null) {
@@ -558,6 +572,6 @@ export class Run {
         this.end("complete");
       }
     } else if (this.mode === "highway" && this.fuel <= 0) this.end("fuel");
-    else if (this.time > (this.careerId?Math.max(240,this.goal/20+60):240)) this.end("timeout");
+    else if (!this.online && this.time > (this.careerId?Math.max(240,this.goal/20+60):240)) this.end("timeout");
   }
 }

@@ -1,6 +1,6 @@
-import { Run, safeSpeed, clamp } from "./rules.js?v=39";
+import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=42";
 import { resultPresentation } from './results.js?v=39';
-import { RoadScene } from "./view.js?v=40";
+import { RoadScene } from "./view.js?v=42";
 import { FrameDiagnostics } from './performance.js?v=39';
 import { captureMotion, interpolateMotion } from './render-motion.js?v=39';
 import { Sound } from "./sound.js?v=39";
@@ -9,12 +9,15 @@ const touchDrive=new TouchDrive();
 import {SecretCode} from './secret-code.js?v=39';
 const secretCode=new SecretCode();
 import { CAREER_KEY, CIRCUITS, restoreCareers, profile, series, tunedCar, settle, configureCareerRivals } from './career.js?v=39';
-import { renderCareerGarage, animateGarage } from './career-ui.js?v=39';
+import { renderCareerGarage, animateGarage } from './career-ui.js?v=42';
 import { careerTrack } from './career-tracks.js?v=39';
 
 const $ = (id) => document.getElementById(id),
   KEY = "racecar_career_preferences_v1";
-let careers;
+import {isRoomOrigin} from '../../arcade/rooms/environment.mjs?v=multiplayer-1';
+const action=new URLSearchParams(location.search).get('room');
+const online=['host','join'].includes(action);
+let room,careers;
 try { careers=restoreCareers(JSON.parse(localStorage.getItem(CAREER_KEY)||'{}')); }
 catch { careers=restoreCareers(); }
 let previousMotion = null;
@@ -26,7 +29,7 @@ try {
   const raw = localStorage.getItem(KEY);
   stored = JSON.parse(raw || "{}") || {};
 } catch {}
-const progress = {mode:'race',difficulty:careers.active,sound:stored.sound!==false,reduced:typeof stored.reduced==='boolean'?stored.reduced:null},
+const progress = {assist:stored.assist!==false,mode:'race',difficulty:careers.active,sound:stored.sound!==false,reduced:typeof stored.reduced==='boolean'?stored.reduced:null},
   sound = new Sound(progress.sound),
   keys = new Set(),
   touch = {};
@@ -42,13 +45,16 @@ let run = new Run(),
 const save = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(progress));
-    localStorage.setItem(CAREER_KEY,JSON.stringify(careers));
+    if(!online)localStorage.setItem(CAREER_KEY,JSON.stringify(careers));
     $('save-status').textContent='Saved on this device.';
   } catch { $('save-status').textContent='Storage is unavailable. Back up your careers before closing this page.'; }
 };
 const reduced =
   progress.reduced ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
 $("reduced").checked = reduced;
+$('assist').checked=progress.assist;
+$('assist').onchange=()=>{progress.assist=$('assist').checked;save()};
+$('online').hidden=!isRoomOrigin(location.origin)||window!==top;
 function clearInput() {
   touchDrive.reset();
   $('steering-stick').hidden=true;
@@ -78,6 +84,7 @@ function overlay(title, subtitle = "") {
   $('career-tabs').hidden=true;
 }
 function menuPanel(panel) {
+  $('options').scrollTop=0;
   document.querySelector('.menu-card').dataset.panel=panel;
   $('show-map').setAttribute('aria-pressed',String(panel==='map'));
   $('show-garage').setAttribute('aria-pressed',String(panel==='garage'));
@@ -150,7 +157,7 @@ function menu() {
 }
 function configureCareer(target) {
   const p=profile(careers), c=CIRCUITS[p.circuit];
-  target.car=tunedCar(p);
+  target.assist=progress.assist;target.car=tunedCar(p);
   target.route=careerTrack(p.circuit,series(p).round);
   // Aim for roughly 2–3 minutes using actual corner speeds, not engine speed.
   let lapSeconds=0;
@@ -186,6 +193,7 @@ function start() {
     difficulty: progress.difficulty,
   });
   screen = "playing";
+  view.clearPreviews();
   diagnostics=new FrameDiagnostics();diagnosticUpdate=0;
   configureCareer(run);
   outcome = null;
@@ -201,6 +209,7 @@ function start() {
 }
 function pause() {
   if (screen !== "playing") return;
+  if(room){clearInput();room.pause();return}
   screen = "paused";
   run.paused = true;
   clearInput();
@@ -329,7 +338,7 @@ function updateHUD() {
       ? "SHIELDED"
       : "CONDITION";
   $("main-value").textContent = racing
-    ? run.position + " / 4"
+    ? run.position + " / " + (1+run.rivals.length)
     : run.health + "%";
   $("sub-label").textContent = racing ? "LAP" : "FUEL";
   $("sub-value").textContent = racing
@@ -341,7 +350,7 @@ function updateHUD() {
   $("score-label").textContent = racing ? "TIME" : "SCORE";
   $("route-progress").value = (run.player.z / run.goal) * 100;
   $("boost").value = run.car?.boost===0?0:run.boost;
-  $('boost-title').textContent=run.car?.unlimitedNitro?'NITROUS · ∞':run.car?.boost===0?'NITROUS · UPGRADE IN GARAGE':'NITROUS · SPACE';
+  $('boost-title').textContent=run.car?.unlimitedNitro?'NITROUS · ∞':run.car?.boost===0?'NITROUS · LOCKED':run.charge>=3?'DRIFT +'+Math.floor(run.charge):matchMedia('(pointer:coarse)').matches?'NITROUS':'NITROUS · SPACE' ;
   document.querySelector('[data-drive="boost"]').disabled=run.car?.boost===0;
   $("draft").hidden = run.draft < 15;
   $("throttle").hidden = !racing;
@@ -351,18 +360,23 @@ function updateHUD() {
       : screen === "playing" && run.phase === "finishing"
         ? "FINISHED"
         : "";
-  $("corner").textContent =
-    screen === "playing" && safeSpeed(run.route, run.player.z) < 53
-      ? "CORNER · " +
-        Math.round(safeSpeed(run.route, run.player.z) * 3.6) +
-        " KM/H"
-      : "";
+  const advisory=safeSpeed(run.route,run.player.z)*Math.sqrt(run.rules.grip*(run.car?.grip||1));
+  const warn=screen==='playing'&&advisory<Math.min(66*(run.car?.speed||1)+5,75)&&!run.car?.perfectGrip;
+  if(warn){
+    const bend=[0,15,35,65].map(d=>curveAt(run.route,run.player.z+d)).reduce((a,b)=>Math.abs(a)>Math.abs(b)?a:b);
+    $('corner').textContent=(bend<0?'◀ ':'▶ ')+Math.round(advisory*3.6)+' KM/H';
+    $('corner').classList.toggle('hot',run.player.speed>advisory);
+  }else $('corner').textContent='';
+  if(!room&&screen==='playing'){
+    const best=run.lapTimes.length?time(Math.min(...run.lapTimes)):'';
+    $('race-gap').textContent=best?'BEST LAP  '+best:'';
+  }
   if (run.time > noticeTime) $("notice").hidden = true;
   document.body.classList.toggle("in-game", screen === "playing");
   $("pause").disabled = screen !== "playing";
 }
 function frame(now) {
-  if (!view) return;
+  if (!view||document.hidden) return;
   drawSteeringStick(now);
   const frameStart=performance.now(), interval=now-last;
   const dt = Math.min(0.25, Math.max(0, (now - last) / 1000));
@@ -372,19 +386,21 @@ function frame(now) {
     while (accumulator + 1e-9 >= 1 / 60 && screen === "playing") {
       previousMotion = captureMotion(run);
       const gesture=touchDrive.read(now);
-      run.update(1 / 60, {
+      const controls={
         steer: gesture.enabled?gesture.steer:drag?.target ?? ((keys.has("arrowright") || keys.has("d") || touch.right ? 1 : 0) -
           (keys.has("arrowleft") || keys.has("a") || touch.left ? 1 : 0)),
         throttle: gesture.throttle || keys.has("arrowup") || keys.has("w") || touch.throttle,
         brake: gesture.brake || keys.has("arrowdown") || keys.has("s") || touch.brake,
         boost: gesture.boost || keys.has(" ") || touch.boost,
         drift: gesture.drift || keys.has("shift") || touch.drift,
-      });
+      };
+      if(room)room.step(controls,now);else run.update(1/60,controls);
       accumulator -= 1 / 60;
       for (const event of run.drain()) {
         sound.effect(event.type);
         if (event.type === "hit") view.burst();
         const message = {
+          'drift-bank':'DRIFT · NITRO +',
           hit: "CONTACT",
           "shield-hit": "SHIELD USED",
           shield: "SHIELD READY",
@@ -400,7 +416,7 @@ function frame(now) {
           $("notice").hidden = false;
           noticeTime = run.time + 1.1;
         }
-        if (event.type === "end") finish();
+        if (!room&&event.type === "end") finish();
       }
     }
   }
@@ -409,10 +425,11 @@ function frame(now) {
     screen === "playing" && run.phase === "playing",
   );
   sound.drift(run.player.speed,!run.car?.hover&&run.player.slipping?Math.max(.25,Math.abs(run.player.steering||0))*(run.player.drifting?1:.5):0,screen==='playing'&&run.phase==='playing');
+  if(screen==='playing')view.adapt(interval);
   const displayRun = screen === 'playing'
     ? interpolateMotion(run, previousMotion, accumulator * 60) : run;
   const redraw=screen==='playing'||renderedRun!==run||renderedScreen!==screen||view.needsRender;
-  if(redraw) {view.draw(displayRun,dt,screen==='playing');renderedRun=run;renderedScreen=screen;view.needsRender=false;}
+  if(redraw) {view.draw(room?room.display(displayRun):displayRun,dt,screen==='playing');renderedRun=run;renderedScreen=screen;view.needsRender=false;}
   if(screen==='menu'&&document.querySelector('.menu-card').dataset.panel!=='map')animateGarage(view,now,dt);
   if(screen==='results')view.animatePodium(now,dt);
   if(profiling && screen==='playing' && run.phase==='playing' && run.time>2) {
@@ -445,7 +462,20 @@ try {
     ready: (v) => {
       view = v;
       view.reduced = reduced;
-      if (!loadFailed) splash();
+      if(loadFailed)return;
+      if(!online){splash();return}
+      $('overlay').hidden=true;
+      import('./rooms.js?v=42').then(({connect})=>{
+        room=connect(action,{time,unlock:()=>sound.unlock(),
+          play(r){
+            if(screen==='playing'&&run===r)return;
+            run=r;screen='playing';previousMotion=null;accumulator=0;last=performance.now();
+            $('notice').hidden=true;clearInput();host.focus({preventScroll:true});
+            sound.raceMusic(CIRCUITS.findIndex(c=>c.id===r.route.theme));
+          },
+          stop(){screen='room';clearInput();sound.stop();sound.pauseMusic();updateHUD()}
+        });
+      }).catch(()=>fail('Unable to load private racing.'));
     },
   });
 } catch {
@@ -500,7 +530,7 @@ $('import-career').onchange=async event=>{
   finally {event.target.value='';}
 };
 addEventListener('storage',event=>{
-  if(event.key!==CAREER_KEY||!event.newValue)return;
+  if(online||event.key!==CAREER_KEY||!event.newValue)return;
   if(screen==='playing'||screen==='paused') {
     clearInput();sound.stop();screen='stale';run.paused=true;
     overlay('CAREER UPDATED','Another tab saved your career. Reload before racing so its progress is not overwritten.');
@@ -538,6 +568,9 @@ addEventListener("keydown", (e) => {
   keys.add(k);
 });
 addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+host.addEventListener('playcancel',clearInput);
+addEventListener('pagehide',clearInput);
+addEventListener('orientationchange',clearInput);
 addEventListener("blur", pause);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {pause();sound.pauseMusic();}
