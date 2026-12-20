@@ -5,11 +5,15 @@ body {
 #board {
   grid-template-columns: repeat(var(--tracks), minmax(0, 1fr));
   grid-template-rows: repeat(var(--tracks), minmax(0, 1fr));
-  background: linear-gradient(150deg, #113238, #0c2329 65%, #0b1d28);
+  /* Ink on matte paper. Keep the brighter player colors on the dark scoreboard. */
+  --coral: #ae4133;
+  --sky: #14678d;
+  --stroke: clamp(4px, 1.1cqw, 8px);
+  background: #e9dfcc;
   box-shadow:
-    inset 0 0 0 1px #84ecde36,
+    inset 0 0 0 1px #b79d77,
     0 14px 36px #0003;
-  border-radius: 22px;
+  border-radius: 12px;
   position: relative;
   container-type: inline-size;
   isolation: isolate;
@@ -44,15 +48,14 @@ body {
 }
 .dot::before {
   content: "";
-  width: clamp(9px, 3.4cqw, 18px);
+  width: clamp(8px, 3cqw, 16px);
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #edfffa;
-  box-shadow: 0 2px 4px #0008;
+  background: #51493e;
 }
 .dot.start::before {
   background: var(--paint);
-  box-shadow: 0 0 0 4px #fff6;
+  box-shadow: 0 0 0 2px #e9dfcc, 0 0 0 4px var(--paint);
 }
 #board .edge {
   background: transparent;
@@ -71,34 +74,30 @@ body {
   inset: -48%;
   clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
 }
+/* Leave a clear gap at each dot. The full-size hit areas above stay intact. */
 .edge::after {
   border-radius: 99px;
-  background: #ffffff30;
+  background: #bcb19e;
   pointer-events: none;
 }
 .edge.h::after {
-  width: 176%;
-  height: clamp(4px, 1.25cqw, 9px);
+  width: var(--length, 120%);
+  height: var(--weight, 2px);
 }
 .edge.v::after {
-  height: 176%;
-  width: clamp(4px, 1.25cqw, 9px);
+  height: var(--length, 120%);
+  width: var(--weight, 2px);
 }
 .edge:is([data-owner], .preview, :active:not(:disabled))::after {
+  --length: 201%;
+  --weight: var(--stroke);
   background: var(--paint);
 }
-.edge[data-owner]::after {
-  border-radius: 0;
-}
-.edge.h[data-owner]::after {
-  width: 201%;
-}
-.edge.v[data-owner]::after {
-  height: 201%;
+#board .edge:focus-visible {
+  outline: 2px solid var(--paint);
 }
 .edge.latest::after {
-  box-shadow: 0 0 9px var(--paint);
-  filter: brightness(1.22);
+  box-shadow: 0 0 0 1.5px var(--paint);
 }
 .edge:disabled {
   cursor: default;
@@ -118,7 +117,7 @@ body {
 .box[data-owner] {
   margin: -39%;
   border-radius: 12%;
-  background: color-mix(in srgb, var(--paint) 19%, transparent);
+  background: color-mix(in srgb, var(--paint) 13%, transparent);
   animation: claim 0.24s ease-out;
 }
 @keyframes claim {
