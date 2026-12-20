@@ -13,7 +13,7 @@
     />
     <title>Daemoncade — Press play.</title>
     <link rel="icon" href="arcade/mark.svg" />
-    <link rel="stylesheet" href="arcade.css?v=rooms-1" />
+    <link rel="stylesheet" href="arcade.css?v=launcher-6" />
   </head>
   <body>
     <svg
@@ -70,6 +70,14 @@
           </button>
           <button class="nav-button" data-view="recent" aria-pressed="false">
             Recent
+          </button>
+          <button
+            class="nav-button"
+            id="multiplayer-filter"
+            data-view="multiplayer"
+            aria-pressed="false"
+          >
+            Multiplayer
           </button>
         </nav>
         <div class="header-actions">
@@ -192,23 +200,12 @@
               </button>
             </div>
           </div>
-          <div class="filter-bar">
-            <div
-              class="genre-filters"
-              id="genres"
-              role="group"
-              aria-label="Filter games by genre"
-            ></div>
-            <button
-              id="multiplayer-filter"
-              class="multiplayer-filter"
-              type="button"
-              aria-pressed="false"
-              aria-label="Multiplayer games only"
-            >
-              Multiplayer
-            </button>
-          </div>
+          <div
+            class="genre-filters"
+            id="genres"
+            role="group"
+            aria-label="Filter games by genre"
+          ></div>
           <div
             class="shelf"
             id="games"
@@ -317,6 +314,6 @@
       </p>
     </dialog>
     <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
-    <script type="module" src="arcade.js?v=rooms-1"></script>
+    <script type="module" src="arcade.js?v=launcher-6"></script>
   </body>
 </html>
