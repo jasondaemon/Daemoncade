@@ -1,3 +1,4 @@
+import {raceFurniture} from './track-detail.js?v=43';
 import * as THREE from "../vendor/three/three.module.min.js";
 import {detailSurface} from './surfaces.js?v=39';
 import {DrivingEffects} from './driving-effects.js?v=39';
@@ -6,10 +7,10 @@ import { canyonBounds, canyonTerrain, inCanyon } from './canyon.js?v=39';
 import { configureShadows, followShadowLight } from './lighting.js?v=39';
 import { unwrapHeading } from "./parallax.js?v=39";
 import { createBackdrop, updateBackdrop } from "./backdrop.js?v=39";
-import { ImportedVehicles } from "./imported-vehicles.js?v=42";
+import { ImportedVehicles } from "./imported-vehicles.js?v=43";
 import { addArchitecture } from "./scenery.js?v=39";
 import { followMovingTarget } from './camera-motion.js?v=39';
-import { ENVIRONMENTS, addEnvironment, environmentBackdrop, loadEnvironmentModels, addTerrain } from './environments.js?v=39';
+import { ENVIRONMENTS, addEnvironment, environmentBackdrop, loadEnvironmentModels, addTerrain } from './environments.js?v=43';
 import {
   buildTrack,
   trackPoint,
@@ -355,6 +356,8 @@ export class RoadScene {
     for(let s=start;s<length;s+=4)for(const side of [-1,1]) {
       const end=Math.min(s+4,length);
       shoulders.push(...trackStrip(this.track,s,end,side*7.4,side*9.5,.015));
+      const a=trackPoint(this.track,s,side*9.55),b=trackPoint(this.track,end,side*9.55);
+      rails.push(a.x,.52,a.y,b.x,.52,b.y,a.x,.85,a.y,b.x,.52,b.y,b.x,.85,b.y,a.x,.85,a.y);
       rails.push(...trackStrip(this.track,s,end,side*9.5,side*9.65,.85));
       if(Math.floor(s/4)%3===0) {
         const at=trackPoint(this.track,s,side*9.55);
@@ -367,6 +370,7 @@ export class RoadScene {
     railPosts.forEach((p,i)=>{supportPose.position.set(p.x,.425,p.y);supportPose.updateMatrix();supports.setMatrixAt(i,supportPose.matrix);});
     supports.userData.owned=true;supports.computeBoundingSphere();this.static.add(supports);
     this.mesh(edge, run.route.accent);
+    if(this.track.closed)raceFurniture(this.static,this.track,length);
     this.mesh(lines, 0xb9c9d0);
     const finishS = this.track.closed ? 0 : run.goal;
     for (let row = 0; row < 2; row++)

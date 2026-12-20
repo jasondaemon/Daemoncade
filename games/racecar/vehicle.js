@@ -7,7 +7,15 @@ export class VehicleFactory {
     this.box = new THREE.BoxGeometry(1, 1, 1);
     this.tire = new THREE.CylinderGeometry(0.38, 0.38, 0.3, 16);
     this.rim = new THREE.CylinderGeometry(0.25, 0.25, 0.315, 12);
-    this.shadow = new THREE.CircleGeometry(1, 32);
+    this.shadow = new THREE.PlaneGeometry(2,2);
+    const pixels=new Uint8Array(64*64*4);
+    for(let i=0;i<4096;i++){
+      const x=(i%64-31.5)/32,z=(Math.floor(i/64)-31.5)/32;
+      const d=Math.pow(x**4+z**4,.25);
+      pixels[i*4+3]=Math.round(255*clamp((1-d)*2.7,0,1)**2);
+    }
+    this.contact=new THREE.DataTexture(pixels,64,64);
+    this.contact.magFilter=THREE.LinearFilter;this.contact.needsUpdate=true;
     this.materials = new Map();
     this.hulls = new Map();
     this.flameGeometry = new THREE.ConeGeometry(0.12, 0.65, 6);
@@ -217,12 +225,12 @@ export class VehicleFactory {
     const shadowMaterial = new THREE.MeshBasicMaterial({
       color: 0x000000,
       transparent: true,
-      opacity: 0.3,
+      map:this.contact,opacity:.58,
       depthWrite: false,
     });
     const shadow = new THREE.Mesh(this.shadow, shadowMaterial);
     shadow.rotation.x = -Math.PI / 2;
-    shadow.scale.set(1.28, 2.5, 1);
+    shadow.scale.set(1.54, 2.92, 1);
     shadow.position.y = 0.045;
     root.add(shadow);
     const exhaust = new THREE.Group();

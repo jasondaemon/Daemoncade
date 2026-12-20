@@ -1,3 +1,4 @@
+import {palms} from './track-detail.js?v=43';
 import * as THREE from '../vendor/three/three.module.min.js';
 import {detailSurface} from './surfaces.js?v=39';
 import {mainlandCoast} from './coast.js?v=39';
@@ -24,14 +25,19 @@ export async function loadEnvironmentModels() {
 }
 function addNature(group,props,id) {
   const sets={beach:['tree_palm','tree_palmBend','tree_palmDetailedShort','rock_largeA'],desert:['cactus_tall','rock_largeD','cactus_short','rock_largeB'],coast:['tree_oak','tree_palmBend','rock_largeA','rock_largeD'],mountain:['tree_pineTallA','tree_pineTallA','rock_largeB','tent_smallOpen']};
-  const batches=new Map(),dummy=new THREE.Object3D();
+  const grove=[],batches=new Map(),dummy=new THREE.Object3D();
   props.forEach(({p,clearance},i)=>{
     const name=sets[id][i%4],scale=.85+(i*7%13)/20;
+    if(name.startsWith('tree_palm')){
+      if(clearance>=12)grove.push({p,i});
+      return;
+    }
     let radius=0;
     for(const part of natureModels.get(name)){const a=part.geometry.attributes.position;for(let n=0;n<a.count;n++)radius=Math.max(radius,Math.hypot(a.getX(n),a.getZ(n)));}
     if(clearance!==undefined&&clearance<8+radius*scale)return;
     if(!batches.has(name))batches.set(name,[]);batches.get(name).push({p,i});
   });
+  palms(group,grove);
   for(const [name,items] of batches)for(const part of natureModels.get(name)) {
     const mesh=new THREE.InstancedMesh(part.geometry,part.material,items.length);
     for(let n=0;n<items.length;n++) {
@@ -42,7 +48,7 @@ function addNature(group,props,id) {
   }
 }
 export const ENVIRONMENTS={
-  beach:{ground:0xc8b887,sky:0x82c9e0,haze:0xc9e6df,rock:0xc5ad7e,leaf:0x427d4c},
+  beach:{ground:0xc8b887,sky:0x398ed0,haze:0xfff2d4,rock:0xc5ad7e,leaf:0x427d4c},
   desert:{ground:0xb88b60,sky:0x83b9cc,haze:0xe6c298,rock:0xa86342,leaf:0x62754c},
   coast:{ground:0x70856c,sky:0x77b3d4,haze:0xc9d9cf,rock:0x8c9c96,leaf:0x3d7053},
   mountain:{ground:0x5b7161,sky:0x82a8ca,haze:0xc0ced5,rock:0x7b8b94,leaf:0x244a39},
@@ -117,7 +123,18 @@ export function environmentBackdrop(id) {
     uniforms:{celestial:{value:new THREE.Vector3()},offsets:{value:new THREE.Vector3()},horizon:{value:.68},aspect:{value:1},sky:{value:new THREE.Color(e.sky)},haze:{value:new THREE.Color(e.haze)},ridge:{value:new THREE.Color(e.rock)},mountains:{value:id==='mountain'?1: id==='coast'?.5:id==='desert'?.3:.08}},
     vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',
     fragmentShader:`varying vec2 v;uniform vec3 sky,haze,ridge,offsets,celestial;uniform float horizon,aspect,mountains;
-    void main(){vec3 color=mix(haze,sky,smoothstep(horizon,1.,v.y));
+    float hash(vec2 p){return fract(sin(dot(p,vec2(13.2,71.5)))*4375.7);}
+    float cloud(vec2 p){
+      vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
+    void main(){
+      float y=v.y-horizon;
+      vec3 color=mix(haze,sky,smoothstep(-.04,.28,y));
+      vec2 uv=vec2(atan((v.x-.5)*aspect)*.159155+offsets.x,y);
+      vec2 p=vec2(cos(uv.x*6.28318)*5.+sin(uv.x*6.28318)*3.,y*19.);
+      float vapor=cloud(p)*.62+cloud(p*2.6)*.26+cloud(p*6.)*.12;
+      color=mix(color,vec3(1.,.98,.92),smoothstep(.48,.74,vapor)*smoothstep(.01,.12,y)*.82);
       for(int i=0;i<3;i++){float d=float(i);float x=(v.x-.5)*aspect+offsets[i];
       float h=horizon+mountains*(.08+.03*sin(x*13.+d)+.02*sin(x*29.-d))*(1.-d*.22);
       float mask=1.-smoothstep(h-.001,h+.001,v.y);color=mix(color,mix(haze,ridge,.22+d*.17),mask);}

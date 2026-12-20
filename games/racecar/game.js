@@ -1,6 +1,6 @@
 import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=42";
 import { resultPresentation } from './results.js?v=39';
-import { RoadScene } from "./view.js?v=42";
+import { RoadScene } from "./view.js?v=43";
 import { FrameDiagnostics } from './performance.js?v=39';
 import { captureMotion, interpolateMotion } from './render-motion.js?v=39';
 import { Sound } from "./sound.js?v=39";
@@ -9,7 +9,7 @@ const touchDrive=new TouchDrive();
 import {SecretCode} from './secret-code.js?v=39';
 const secretCode=new SecretCode();
 import { CAREER_KEY, CIRCUITS, restoreCareers, profile, series, tunedCar, settle, configureCareerRivals } from './career.js?v=39';
-import { renderCareerGarage, animateGarage } from './career-ui.js?v=42';
+import { renderCareerGarage, animateGarage } from './career-ui.js?v=43';
 import { careerTrack } from './career-tracks.js?v=39';
 
 const $ = (id) => document.getElementById(id),
@@ -53,7 +53,7 @@ const reduced =
   progress.reduced ?? matchMedia("(prefers-reduced-motion: reduce)").matches;
 $("reduced").checked = reduced;
 $('assist').checked=progress.assist;
-$('assist').onchange=()=>{progress.assist=$('assist').checked;save()};
+$('assist').onchange=()=>{progress.assist=$('assist').checked;if(screen==='paused')run.assist=progress.assist;save()};
 $('online').hidden=!isRoomOrigin(location.origin)||window!==top;
 function clearInput() {
   touchDrive.reset();
@@ -67,6 +67,10 @@ function clearInput() {
 }
 function overlay(title, subtitle = "") {
   view?.stopPodium();
+  document.querySelector('.menu-card').classList.toggle('is-paused',screen==='paused');
+  document.querySelector('.eyebrow').textContent=screen==='splash'?'Daemoncade   /   Racing':screen==='paused'?run.route.name:'Racecar';
+  $('splits').hidden=true;
+  $('overlay').scrollTop=0;
   $('splash').hidden=true;
   $('title-screen').hidden=true;
   document.querySelector('.menu-card').classList.remove('is-splash');
@@ -216,6 +220,13 @@ function pause() {
   sound.stop();
   sound.pauseMusic();
   overlay("PAUSED");
+  const splits=$('splits');
+  splits.hidden=false;
+  splits.replaceChildren();
+  for(const [label,value] of [['Position',run.position+' / '+(run.rivals.length+1)],['Lap',run.lap+' / '+run.route.laps],['Time',time(run.time)]]){
+    const cell=document.createElement('div'),stat=document.createElement('strong');
+    stat.textContent=value;cell.append(label,stat);splits.append(cell);
+  }
   $("start").textContent = "RESUME";
   $("menu").textContent = "EXIT RACE";
   $("start").focus({ preventScroll: true });

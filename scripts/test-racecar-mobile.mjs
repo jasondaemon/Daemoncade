@@ -44,6 +44,10 @@ try {
     await fits("#pause");
     await fits("#fullscreen");
     await fits("#speed");
+    const hud = await p.locator(".hud").boundingBox();
+    const bar = await p.locator("#route-progress").boundingBox();
+    assert.equal(hud.width, width);
+    assert.equal(bar.width, width);
     const cdp = await p.context().newCDPSession(p);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
@@ -56,6 +60,13 @@ try {
     if (width === 320 || width === 568) await p.screenshot({ path: "/tmp/rc" + width + "driving.png" });
   }
   await p.tap("#pause");
+  for (const [width, height] of [...views, [1444, 1668], [974, 332]]) {
+    await p.setViewportSize({ width, height });
+    await fits("#start");
+    await fits("#menu");
+    await fits("#splits");
+    await fits("#settings summary");
+  }
   await p.tap("#start");
   await p.waitForSelector("#pause");
   assert.deepEqual(errors, []);
