@@ -17,7 +17,8 @@ const [html, script, logo, splash, title, gameplay1, gameplay2, gameplay3, recko
 
 assert.match(html, /media-src 'self'/, "CSP allows only same-origin media");
 assert.match(html, /id="studio-intro"/, "studio ident precedes the game launch screen");
-assert.match(html, /id="studio-continue"/, "studio ident has an explicit continue gesture");
+assert.match(script, /loadMusic\("title"\);\s*\$\("#studio-intro"\)\.showModal\(\);\s*\$\("#studio-continue"\)\.focus\(\)/, "normal boot opens the publisher splash before exposing the menu");
+assert.match(html, /id="studio-continue"[^>]*>Continue<\/button>/, "studio ident has an explicit continue gesture");
 assert.match(html, /https:\/\/www\.jasondaemon\.net\//, "studio ident links to Jason's website");
 assert.match(html, /https:\/\/github\.com\/jasondaemon\/Daemoncade/, "studio ident links to the source repository");
 assert.match(html, /open source under GPLv3/, "studio ident accurately summarizes the repository license");
