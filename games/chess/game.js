@@ -264,7 +264,7 @@ $("resign").onclick = () => {
 };
 reset();
 if (action) {
-  const { openLobby } = await import("../../arcade/rooms/lobby.mjs?v=stable-batch-1");
+  const { openLobby } = await import("../../arcade/rooms/lobby.mjs?v=room-batch-2");
   openLobby(action, {
     slug: "chess",
     version: "1.1.0",

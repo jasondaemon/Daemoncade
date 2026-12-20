@@ -1,4 +1,4 @@
-import { openLobby } from "../../arcade/rooms/lobby.mjs?v=circuit-1";
+import { openLobby } from "../../arcade/rooms/lobby.mjs?v=room-batch-2";
 const zero = () => [0, 0, 0, 0],
   neutral = { steer: 0, throttle: 0, brake: 0 };
 const parts = ["grip", "power", "speed"];

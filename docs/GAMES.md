@@ -18,6 +18,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | <img src="../games/space-defender/icon.webp" width="48" height="48" alt=""> | [Space Defender](../games/space-defender/) | `1.1.1` | Yes | Hold the line against marching alien formations, protect your shields, and survive escalating attack waves. |
 | <img src="../games/maze-defense/icon.png" width="48" height="48" alt=""> | [Maze Defense](../games/maze-defense/) | `1.0.0` | Yes | Build the maze as you defend it. Place and upgrade towers, reshape enemy routes, and survive increasingly devious waves. |
 | <img src="../games/mines/icon.webp" width="48" height="48" alt=""> | [iMines](../games/mines/) | `1.0.0` | Yes | Clear classic minefields for faster times or expand an endless world of connected sectors. |
+| <img src="../games/sinkhole-city/icon.webp" width="48" height="48" alt=""> | [Sinkhole City](../games/sinkhole-city/) | `1.4.0` | Yes | Swallow six worlds, tackle the daily challenge or compete and cooperate with friends in Metro and Basecamp. |
 | <img src="../games/canyon-crawler/icon.webp" width="48" height="48" alt=""> | [Canyon Crawler](../games/canyon-crawler/) | `1.0.0` | Yes | Split sandworms in the canyon. Chase a repeatable score run or share the fight with a second rover. |
 | <img src="../games/blockfall/icon.webp" width="48" height="48" alt=""> | [Blockfall](../games/blockfall/) | `1.1.0` | Yes | Stack falling pieces in endless or timed play and chase a high score saved on this device. |
 | <img src="../games/orbit-run/icon.webp" width="48" height="48" alt=""> | [Orbit Run](../games/orbit-run/) | `1.0.0` | Yes | Guard the rim against spirals and bosses. Fly solo or share lives while competing for individual scores. |
@@ -40,7 +41,6 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
 | <img src="../games/racecar/icon.webp" width="48" height="48" alt=""> | [Racecar](../games/racecar/) | `1.0.0-beta.2` | — | Build a racing career across five circuits and twenty tracks. Earn cash, collect 25 vehicles, tune performance, and qualify for tougher championships. |
-| <img src="../games/sinkhole-city/icon.webp" width="48" height="48" alt=""> | [Sinkhole City](../games/sinkhole-city/) | `1.4.0` | Yes | Swallow six worlds, tackle the daily challenge or compete and cooperate with friends in Metro and Basecamp. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
 ## Alpha

@@ -345,7 +345,7 @@ function frame(now) {
 }
 if (online) {
   $("room-dialog").addEventListener("click", enable);
-  const { match } = await import("./match.mjs?v=2");
+  const { match } = await import("./match.mjs?v=room-batch-2");
   room = match(action, g, r, control, begin, render, finish);
 }
 requestAnimationFrame(frame);

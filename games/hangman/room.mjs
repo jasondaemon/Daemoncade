@@ -1,4 +1,4 @@
-import { openLobby } from "../../arcade/rooms/lobby.mjs?v=stable-batch-1";
+import { openLobby } from "../../arcade/rooms/lobby.mjs?v=room-batch-2";
 import { puzzle, normalize, letter, validBoard, finished, misses } from "./rules.mjs";
 
 export function openMatch(action, draw) {

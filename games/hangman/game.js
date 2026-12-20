@@ -207,6 +207,6 @@ if (action) {
   $("cancel").textContent = "Leave room";
   $("send").textContent = "Send puzzle";
   render({ board: null, waiting: "Connecting…" });
-  const { openMatch } = await import("./room.mjs");
+  const { openMatch } = await import("./room.mjs?v=room-batch-2");
   match = openMatch(action, render);
 } else start(...next());

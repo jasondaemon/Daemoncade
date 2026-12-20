@@ -254,7 +254,7 @@ rematch. Use 2 or 3 to include CPU opponents. Run
 with the repository served on localhost port 4174 or CIRCUIT_URL pointing
 to the game directory.
 
-## Sinkhole City 1.4 beta
+## Sinkhole City 1.4
 
 The dev allowlist includes `"sinkhole-city":{"versions":["1.0.0"],"maxPlayers":4}`.
 Preserve this entry on relay configuration updates. Include it in production

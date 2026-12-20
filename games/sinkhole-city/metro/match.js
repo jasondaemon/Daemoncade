@@ -5,7 +5,7 @@ import { GameAudio } from "./audio.js?v=release48";
 import { MusicPlayer } from "./music.js?v=music41";
 import { RunClock, readJSON, writeStorage } from "../runtime.js?v=foundation1";
 import { adaptive } from "./mobile.js?v=14";
-import { openLobby } from "../../../arcade/rooms/lobby.mjs?v=sink14";
+import { openLobby } from "../../../arcade/rooms/lobby.mjs?v=room-batch-2";
 
 const $ = (id) => document.getElementById(id),
   text = (id, value) => ($(id).textContent = value),

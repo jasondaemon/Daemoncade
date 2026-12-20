@@ -1,4 +1,4 @@
-import { openLobby } from "./lobby.mjs?v=stable-batch-1";
+import { openLobby } from "./lobby.mjs?v=room-batch-2";
 import { roomRecord } from "../profile.mjs";
 
 const $ = (id) => document.getElementById(id);

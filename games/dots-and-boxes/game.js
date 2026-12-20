@@ -171,7 +171,7 @@ grid.addEventListener("playcancel", cancelStroke);
 
 const size = $("size");
 if (action) {
-  const { duel } = await import("../../arcade/rooms/duel.mjs?v=stable-batch-1");
+  const { duel } = await import("../../arcade/rooms/duel.mjs?v=room-batch-2");
   const settings = document.createElement("label");
   settings.id = "size-choice";
   settings.append("Board size", size);

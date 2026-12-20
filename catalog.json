@@ -237,7 +237,7 @@
       "title": "Sinkhole City",
       "slug": "sinkhole-city",
       "version": "1.4.0",
-      "release_stage": "beta",
+      "release_stage": "stable",
       "order": 19,
       "category": "Arcade",
       "source": "OIAB",
