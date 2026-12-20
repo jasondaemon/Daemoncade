@@ -166,6 +166,7 @@ grid.onlostpointercapture = grid.onpointercancel = (e) => {
   if (e.target === grid && stroke?.id === e.pointerId) cancelStroke();
 };
 window.addEventListener("resize", cancelStroke);
+grid.addEventListener("playcancel", cancelStroke);
 
 const size = $("size");
 if (action) {

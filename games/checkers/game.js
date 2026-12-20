@@ -304,6 +304,7 @@
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
     grid.addEventListener(type, release);
   window.addEventListener("resize", () => release());
+  grid.addEventListener("playcancel", () => release());
 
   if (action) {
     $("board").inert = true;

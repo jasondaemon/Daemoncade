@@ -1,0 +1,44 @@
+/* Keep boundary gestures inside game pages. The launcher and normal links,
+   editable fields, and downloadable artwork keep their native interactions. */
+html,
+body {
+  overscroll-behavior: none;
+}
+dialog {
+  overscroll-behavior: contain;
+}
+:where(button, summary, [role="button"], [data-play]) {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-play],
+[data-play] * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+[data-play="board"]:not(.zoomed),
+[data-play="map"] {
+  touch-action: pan-y pinch-zoom;
+}
+[data-play="draw"].paint,
+[data-play="world"] {
+  touch-action: none;
+}
+input,
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+@media (pointer: coarse) {
+  input:not([type="radio"], [type="checkbox"], [type="range"]),
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}

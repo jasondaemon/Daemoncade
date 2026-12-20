@@ -172,3 +172,14 @@ navigation preserve a checkpoint; explicit Leave, rejection, expiry or room
 closure clears the entry. A closed tab or another device cannot use it.
 Host adapters must implement checkpoint() and restore their authoritative state
 from the sixth start argument. Guests receive fresh state from the host.
+
+## Mobile gestures
+
+Run `node tools/rooms/mobile-input.cjs http://127.0.0.1:18149/` with a static
+checkout running at that address and Playwright with Chrome installed.
+This checks gesture handling in all seven games without opening rooms.
+For device QA, long-press a piece, start a diagonal drag near either screen
+edge, switch apps mid-stroke, then return and make another move. Check that
+the room code can still be pasted and the finished sketch saved. Test on
+Safari and Android with gesture navigation enabled. Browser emulation cannot
+reproduce OS back gestures or the native iOS touch menu.

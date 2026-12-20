@@ -822,3 +822,40 @@ dialog p {
 #cards button {
   overflow-wrap: anywhere;
 }
+
+/* Leave enough space for the palette and score controls beside the paper. */
+@media (orientation: landscape) and (max-height: 530px) {
+  body:has(#live:not([hidden])) header {margin-left:52%;gap:5px}
+  body:has(#live:not([hidden])) header b {font-size:16px}
+  #live:not([hidden]) #canvas-wrap {
+    left:max(1vw, env(safe-area-inset-left));
+    top:50dvh;
+    transform:translateY(-50%);
+    margin:0;
+    width:min(calc(49vw - env(safe-area-inset-left)),118dvh);
+  }
+  #play:has(#live:not([hidden])) {margin-left:52%}
+  #play #scoreboard > div {font-size:12px;padding:2px 5px;gap:3px;flex-wrap:wrap;justify-content:space-evenly}
+  #scoreboard strong {font-size:16px}
+  #play #scoreboard .my-team::before {font-size:9px;padding:2px}
+  #play .turn {margin:5px 0 2px;font-size:12px}
+  #timer {font-size:15px}
+  #task {font-size:18px;line-height:1.1}
+  #sub {font-size:12px;line-height:1.15}
+  #brief {margin:3px auto 7px}
+  #brushes button, #ref button {min-height:40px;padding:3px;font-size:14px}
+  #ref {margin-top:8px}
+  #guesses:empty {display:none}
+  #colors {gap:3px}
+  #colors button {min-width:0;width:min(11.5%,46px)}
+  #brushes .size + .size + .size {font-size:27px}
+}
+@media (orientation: portrait) and (max-height: 680px) {
+  #play:has(#live:not([hidden])) .turn {margin:5px 0 2px}
+  #task {font-size:18px;line-height:1.15}
+  #sub {font-size:12px}
+  #brief {margin:4px auto}
+  #canvas-wrap {margin:6px auto 10px}
+  #ref {margin-top:6px}
+  #guesses:empty {display:none}
+}
