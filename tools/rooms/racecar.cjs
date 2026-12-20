@@ -73,8 +73,9 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/racecar/";
       await p.waitForFunction(() => probe()?.grid?.done);
       assert.equal(await p.innerText("#grid-title"), await h.innerText("#grid-title"));
       assert.equal(await p.evaluate(() => localStorage.getItem("racecar_careers_v1")), null);
-      await p.click("#launch");
     }
+    // Compare all visible headings before any client dismisses the result.
+    for (const p of pages) await p.click("#launch");
     for (const p of pages.slice(1)) await p.click("#room-rematch");
     await h.click("#room-rematch");
     for (const p of pages) await p.waitForSelector("#setup");
