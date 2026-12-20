@@ -86,3 +86,8 @@ number, player count and the complete three-byte move log, capped at 2,048
 plies (draw). Guests verify the existing prefix and apply new moves locally.
 Updates are event driven. There is no continuous world stream for chess.
 As in Meddle the host is trusted for fair play. Room results are local.
+
+Run `node --test games/chess/*.test.mjs` for the rules and wire tests.
+With the same LAN browser setup as Meddle, `node tools/rooms/chess.cjs`
+checks two simultaneous games, a disconnect, touch zoom, checkmate,
+elimination by resignation, and seat rotation across rematches.

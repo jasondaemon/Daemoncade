@@ -18,8 +18,8 @@ browser SDK are separate work; no individual game was modified by this service.
 - Server: `@colyseus/core` 0.18.30 / `@colyseus/ws-transport` 0.18.5.
 - Only `Origin: https://dev.jasondaemon.net` is accepted in dev. Browsers set it
   automatically. No cookies, account, name, Authorization header, or auth token.
-- Only games `meddle` and `racecar`, compatibility version `1.1.0`, 2–4 players,
-  are currently configured. This is a **multiplayer protocol compatibility
+- Dev allows `meddle` and `racecar` (2–4 players) and `chess` (2–3 players),
+  all using compatibility version `1.1.0`. This is a **multiplayer protocol compatibility
   version**, not a claim those games already implement multiplayer. Exact
   equality is required. Add a game/version by reviewing the `GAMES` ConfigMap.
 
