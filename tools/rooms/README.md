@@ -98,3 +98,39 @@ Run `node --test games/chess/*.test.mjs` for the rules and wire tests.
 With the same LAN browser setup as Meddle, `node tools/rooms/chess.cjs`
 checks two simultaneous games, a disconnect, touch zoom, checkmate,
 elimination by resignation, and seat rotation across rematches.
+
+## Squigglekin
+
+Development game slug `squigglekin`, protocol `1.0.0`, 2–12 seats. The
+development relay has a dedicated family-room opt-in. Before public release,
+the separate production relay needs a capacity review, compatible image
+and game allowlist entry. The public four-seat image cannot host this game.
+
+After all guests ready up, Set up teams locks admission so names can be
+shared. The host moves or shuffles players and sets the clock and round count.
+A player who disconnects pauses the game during reconnect grace. After a
+permanent departure the group returns to setup. A host departure ends the room.
+
+The host judges guesses and time. It sends prompt choices through a targeted
+game.snapshot, game.state for public turn data, and binary canvas frames
+only as needed. The host can inspect game data and is trusted for fairness.
+Short guesses and drawings are visible to the room. No drawing archive,
+accounts or chat service are required. Use invitations with people you know.
+
+Run `node --test games/squigglekin/game.test.mjs` to check rules and drawing limits.
+Run `node tools/rooms/squigglekin.cjs 4` for a multiplayer phone smoke test.
+Use 12 for a full household. Each run uses one private development room,
+one browser context per player, and one host reconnect. Allow the per-IP
+join budget to refill between runs.
+
+Squigglekin's host can disable one-typo matching at team setup. It applies
+to typed guesses for answers and aliases of at least five letters. Exact
+matches to other deck entries cannot win via typo matching. Each browser
+keeps its completed sketches in memory for the current match. Save drawing
+opens a PNG preview on reveal. The results gallery also lets players export
+earlier turns. Starting over clears the gallery.
+
+Use `node tools/rooms/squigglekin.cjs 4 spoken` to exercise Shout it out with
+movie titles. The artist or host awards points for spoken guesses. Use an
+existing call or sit together. The game does not access the microphone.
+Each player in a room sees the canvas, so no screen sharing is needed.

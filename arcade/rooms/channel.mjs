@@ -68,6 +68,7 @@ export function channel({game,gameVersion,maxPlayers,control,frame,status,closed
   return {
     connect,send,
     state(payload){send("game.state",{seq:++seq,payload})},
+    snapshot(target,payload){send("game.snapshot",{seq:++seq,target,payload})},
     input(payload){send("game.input",{seq:++seq,payload})},
     publish(bytes){
       if(!socket?.connection.isOpen||socket.connection.transport.ws.bufferedAmount>65536)return;

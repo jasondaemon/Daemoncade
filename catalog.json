@@ -1,6 +1,28 @@
 {
   "games": [
     {
+      "title": "Squigglekin",
+      "slug": "squigglekin",
+      "version": "1.0.0-beta.3",
+      "release_stage": "beta",
+      "order": 30,
+      "category": "Party",
+      "source": "Daemoncade",
+      "players": "2–12 players",
+      "controls": "Touch or mouse",
+      "orientation": "auto",
+      "mobile_ready": true,
+      "summary": "Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal.",
+      "accent": "gold",
+      "mark": "✎",
+      "icon": "icon.png",
+      "metric": "score",
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.0.0"
+      }
+    },
+    {
       "title": "The Names We Own",
       "slug": "the-names-we-own",
       "version": "1.0.0-rc.3",
