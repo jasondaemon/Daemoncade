@@ -1,0 +1,1 @@
+{"name":"daemoncade-room-client","private":true,"type":"module","dependencies":{"@colyseus/sdk":"0.18.10","esbuild":"0.28.2"},"scripts":{"build":"esbuild client.js --bundle --minify --format=esm --legal-comments=linked --outfile=../../arcade/rooms/colyseus.js --metafile=./modules.json && node licenses.js"}}

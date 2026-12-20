@@ -13,7 +13,7 @@
     />
     <title>Daemoncade — Press play.</title>
     <link rel="icon" href="arcade/mark.svg" />
-    <link rel="stylesheet" href="arcade.css?v=launcher-4" />
+    <link rel="stylesheet" href="arcade.css?v=rooms-1" />
   </head>
   <body>
     <svg
@@ -121,7 +121,9 @@
               <a class="play-button" id="play" hidden
                 ><svg><use href="#i-play" /></svg><span>Play now</span
                 ><span class="play-corner" aria-hidden="true">↗</span></a
-              ><button
+              ><a id="host-room" class="room-link" hidden>Start Room</a>
+              <a id="join-room" class="room-link" hidden>Join Room</a>
+              <button
                 class="favorite-button"
                 id="favorite"
                 aria-label="Add to favorites"
@@ -134,7 +136,7 @@
             <div class="stage-details">
               <span id="stage-controls"></span><span id="stage-version"></span>
               <span id="stage-mode-note" hidden
-                >Test listing · online play is not connected</span
+                >Private rooms · 2–4 players</span
               >
             </div>
           </div>
@@ -300,6 +302,6 @@
       </p>
     </dialog>
     <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
-    <script type="module" src="arcade.js?v=launcher-4"></script>
+    <script type="module" src="arcade.js?v=rooms-1"></script>
   </body>
 </html>

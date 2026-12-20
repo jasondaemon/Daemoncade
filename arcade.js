@@ -208,7 +208,17 @@ function select(
         ? `v${game.version}`
         : `${game.release_stage === "beta" ? "Beta" : "Early access"} · ${game.version}`;
     play.href = gameURL(game);
-    play.setAttribute("aria-label", `Play ${game.title}`);
+    const rooms = game.multiplayer?.online === true && location.origin === "https://dev.jasondaemon.net";
+    $(".stage-actions").classList.toggle("has-rooms", rooms);
+    $("#stage-mode-note").hidden = !rooms;
+    play.querySelector("span").textContent = rooms ? "Solo Play" : "Play now";
+    for (const action of ["host", "join"]) {
+      const link = $("#"+action+"-room");
+      link.hidden = !rooms;
+      if (rooms) link.href = play.href+"?room="+action;
+      else link.removeAttribute("href");
+    }
+    play.setAttribute("aria-label", rooms ? `Solo Play · ${game.title}` : `Play ${game.title}`);
     play.hidden = false;
     favorite.hidden = false;
     if (!quiet) {
@@ -326,7 +336,7 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
         : "More games to discover.";
       $("#empty-copy").textContent =
         multiplayerOnly && hiddenMatches.some((g) => g.slug === "meddle")
-          ? "Enable beta games to see Meddle’s multiplayer test listing. Online play is not connected yet."
+          ? "Enable the Beta filter to play Meddle with friends."
           : hiddenMatches.length
             ? "Include early releases using the filters below."
             : "No multiplayer games match these filters.";
@@ -339,6 +349,7 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
   if (!selected) {
     stage.dataset.game = "";
     play.hidden = favorite.hidden = true;
+    $("#host-room").hidden = $("#join-room").hidden = true;
   }
   if (selected) select(selected, { focus, quiet, scroll, persist: false });
 }
@@ -522,7 +533,7 @@ $("#include-prerelease").addEventListener("click", () => {
   renderShelf();
 });
 $("#retry").addEventListener("click", load);
-play.addEventListener("click", (event) => {
+for (const link of [play, $("#host-room"), $("#join-room")]) link.addEventListener("click", (event) => {
   const game = current();
   if (!game) {
     event.preventDefault();

@@ -1380,3 +1380,17 @@ dialog::backdrop {
   left: 0;
   margin: 0;
 }
+
+.stage-actions.has-rooms{gap:7px;max-width:100%}
+.has-rooms .play-button,.room-link{
+  flex:1 1 auto;min-width:0;padding:13px 11px;white-space:nowrap;
+  font-size:clamp(11px,1.15vw,14px);font-weight:800
+}
+.has-rooms .play-corner,.has-rooms .play-button svg{display:none}
+.room-link{display:flex;align-items:center;justify-content:center;border-radius:7px;
+  color:var(--accent);background:#171f1deb;text-decoration:none;border:1px solid #b4ce7959}
+.room-link:hover,.room-link:focus-visible{background:#334027;border-color:var(--accent)}
+@media(max-width:800px){
+  .has-rooms .play-button,.room-link{padding:12px 5px}
+  .has-rooms .favorite-button{width:38px;min-width:34px}
+}
