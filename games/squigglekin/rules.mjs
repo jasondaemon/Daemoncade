@@ -35,6 +35,7 @@ export function initial(slots) {
     groups: split(slots),
     cycles: 1,
     seconds: 60,
+    forgiving: true,
     index: 0,
     score: [0, 0],
     left: 0,
@@ -120,7 +121,7 @@ export class Referee {
       const text = cleanGuess(data);
       if (!text || now - (this.lastGuess.get(id) ?? -Infinity) < 350) return false;
       this.lastGuess.set(id, now);
-      if (correct(this.answer, text)) this.finish(guessing(s), id);
+      if (correct(this.answer, text, s.forgiving)) this.finish(guessing(s), id);
       else s.guesses = [[id, text], ...s.guesses].slice(0, 4);
     } else if (
       type === "give" &&
@@ -150,6 +151,7 @@ export function validState(s, slots) {
     s.groups.length !== 2 ||
     !s.groups.every(Array.isArray) ||
     ![45, 60, 90].includes(s.seconds) ||
+    (s.forgiving!==undefined&&typeof s.forgiving!=="boolean") ||
     !int(s.cycles, 1, 3)
   )
     return false;

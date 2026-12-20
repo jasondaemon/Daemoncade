@@ -84,6 +84,10 @@ async function run() {
     );
     console.log(n, "ready");
     stage = "setup";
+    await h.uncheck("#forgiving");
+    await others[0].waitForFunction(() => !document.querySelector("#forgiving").checked);
+    await h.check("#forgiving");
+    await others[0].waitForFunction(() => document.querySelector("#forgiving").checked);
     if (n > 3) await h.click("#shuffle");
     if (n > 3) {
       await h.locator(".member button").first().click();
@@ -169,9 +173,25 @@ async function run() {
         await guesser.click("#guess-form button");
       } else await a.click("#give");
       await h.waitForSelector("#next");
+      if (j === 0) {
+        await observer.click("#save-sketch");
+        const pending = observer.waitForEvent("download");
+        await observer.click("#download");
+        const file = await pending;
+        assert.match(file.suggestedFilename(), /^Squigglekin-1-[a-z0-9-]+\.png$/i);
+        assert.equal(await file.failure(), null);
+        await observer.click("#close-art");
+      }
       await h.click("#next");
       console.log("turn", j + 1);
     }
+    stage = "results";
+    await Promise.all(ps.map((p) => p.waitForSelector("#room-dialog.finale .scores")));
+    await h.click("#view-art");
+    assert.equal(await h.textContent("#art-count"), "Sketch 1 of 2");
+    await h.click("#forward");
+    assert.equal(await h.textContent("#art-count"), "Sketch 2 of 2");
+    await h.click("#close-art");
     stage = "rematch";
     await Promise.all(others.map((p) => p.click("#room-rematch")));
     await h.click("#room-rematch");
