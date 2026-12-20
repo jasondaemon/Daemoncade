@@ -1,0 +1,527 @@
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+  overflow: hidden;
+}
+#cabinet {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+#overlay {
+  background:
+    linear-gradient(105deg, #030c18ed, #0b162ba8),
+    repeating-linear-gradient(-60deg, transparent 0 90px, #35cdec18 90px 91px);
+  padding: 12px;
+}
+.menu-card,
+#grid,
+#room-dialog {
+  background: #081728f7;
+  border: 1px solid #264661;
+  border-top: 4px solid #36def4;
+  border-radius: 6px;
+  box-shadow: 0 22px 80px #0009;
+  color: white;
+}
+#grid,
+#room-dialog {
+  width: min(92vw, 470px);
+  padding: 20px;
+  max-height: 92dvh;
+  overflow: auto;
+}
+#grid::backdrop {
+  background: #030815b0;
+}
+#grid h2,
+#room-dialog h2 {
+  font: italic 950 30px/1 system-ui;
+  letter-spacing: -0.04em;
+  margin: 14px 0;
+}
+#grid small,
+#drivers,
+#room-dialog small {
+  font: bold 13px/1.7 system-ui;
+  color: #7feaff;
+}
+#drivers {
+  padding: 0;
+  list-style: none;
+  color: white;
+}
+#drivers li {
+  border-left: 5px solid;
+  padding: 6px 12px;
+  background: #173049;
+  margin: 5px 0;
+}
+#setup {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 10px;
+}
+#setup label:first-child {
+  grid-column: 1/-1;
+}
+#setup label {
+  font-size: 13px;
+  color: #b1c9da;
+}
+#setup select,
+#grid button,
+#online a {
+  min-height: 44px;
+  border: 1px solid #37556e;
+  color: white;
+  background: #142942;
+  font: bold 16px system-ui;
+  border-radius: 5px;
+  padding: 8px 12px;
+}
+#setup select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  opacity: 1;
+}
+#setup label {
+  min-width: 0;
+}
+#grid-note {
+  font-size: 14px;
+  color: #bad4e4;
+}
+#grid #launch,
+#overlay #start {
+  background: #ffcd44;
+  color: #101729;
+  font-style: italic;
+  font-weight: 950;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 0;
+  min-height: 48px;
+}
+#overlay #start {
+  position: static;
+  margin: 12px auto;
+  display: block;
+  max-width: 100%;
+}
+#grid button {
+  margin: 3px;
+}
+.menu-card.is-splash {
+  padding: clamp(16px, 4vh, 38px);
+  background:
+    linear-gradient(110deg, #081628f5 53%, #132940bd),
+    url(icon.webp) center right/cover;
+}
+.is-splash #title {
+  font-size: clamp(46px, 10vw, 92px);
+  text-shadow:
+    0 4px #00596c,
+    0 7px #031322;
+  transform: skewX(-5deg);
+  margin: 5px 0 18px;
+}
+.is-splash .eyebrow {
+  letter-spacing: 0.5em;
+  color: #54efff;
+  margin: 0;
+}
+.splash-intro {
+  font-style: italic;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+.is-splash .difficulty button {
+  background: #102438e6;
+  min-height: 82px;
+  border-radius: 3px;
+}
+.is-splash .difficulty button[aria-pressed="true"] {
+  background: #1a4053;
+  color: #90f4ff;
+  border-color: #5edaf0;
+  box-shadow: inset 0 -4px #5edaf0;
+}
+#online {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+#online a {
+  text-decoration: none;
+  display: grid;
+  place-items: center;
+  font-size: 14px;
+}
+.menu-card:not(.is-splash) #online {
+  display: none;
+}
+#overlay .is-career #options {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px 6px;
+  scrollbar-width: thin;
+}
+.is-career #stage {
+  align-self: center;
+}
+.is-career #garage {
+  align-self: start;
+  background: #0c2033;
+  border-radius: 4px;
+}
+.is-career:not([data-panel="map"]) #garage {
+  height: auto;
+  min-height: min-content;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto auto auto;
+}
+.is-career #garage #garage-preview {
+  object-fit: contain;
+  height: clamp(150px, 28dvh, 310px);
+  background: #101d2a;
+}
+.is-career #garage #car-list {
+  height: clamp(230px, 45dvh, 420px);
+}
+.is-career #garage #car-list canvas {
+  width: 100%;
+  object-fit: contain;
+}
+.is-career #garage #upgrade-list {
+  align-self: start;
+}
+#garage #upgrade-list button {
+  min-height: 48px;
+  font-size: 13px;
+}
+#upgrade-list small {
+  display: block;
+  color: #93e8fa;
+  font-size: 12px;
+}
+#upgrade-list button:focus small {
+  color: #ffcf64;
+}
+#garage #upgrade-list button:disabled {
+  opacity: 0.75;
+}
+#car-pages button,
+.actions button,
+#career-tabs button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.instruments strong {
+  font-style: italic;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 3px #06121a;
+}
+.instruments span {
+  color: #7eebff;
+  font-size: 10px;
+}
+#race-gap {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  max-width: 40%;
+  color: white;
+  font: bold 12px system-ui;
+  text-shadow: 1px 1px 3px #000;
+  pointer-events: none;
+}
+body:not(.in-game) #race-gap {
+  display: none;
+}
+@media (min-width: 701px) {
+  .hud {
+    right: auto;
+    width: min(55vw, 650px);
+    background: linear-gradient(145deg, #021426ef, transparent);
+    padding: 20px 24px 36px;
+  }
+  .actions {
+    top: 38px;
+    right: 18px;
+  }
+  .track-map {
+    top: 130px;
+    left: 22px;
+    width: 150px;
+    height: auto;
+  }
+  .boost-hud {
+    bottom: 24px;
+    left: 24px;
+    width: 210px;
+  }
+}
+@media (max-width: 700px) {
+  #overlay .is-career #options {
+    display: flex;
+    flex-direction: column;
+  }
+  #overlay .is-career #options > * {
+    flex: none;
+  }
+  #overlay .is-career:not([data-panel="map"]) #garage {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 6px;
+  }
+  #garage > * {
+    order: 3;
+  }
+  #garage .garage-heading,
+  #garage #career-status {
+    order: 0;
+  }
+  #garage #garage-preview {
+    order: 1;
+  }
+  #garage #car-list,
+  #garage #car-pages,
+  #garage #upgrade-list,
+  #garage #car-actions {
+    order: 2;
+  }
+  #overlay #garage #car-list {
+    height: 125px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #overlay #garage #car-list button {
+    font-size: 10px;
+    overflow: hidden;
+  }
+  #overlay #garage #car-list canvas {
+    max-height: 80px;
+  }
+  #overlay .is-career #garage #garage-preview {
+    height: 155px;
+  }
+  #overlay #garage #performance-curve {
+    height: 165px;
+  }
+  #overlay .is-career #career-tabs button {
+    padding: 5px;
+    font-size: 11px;
+  }
+  #overlay .is-career #title-screen {
+    font-size: 11px;
+    padding: 3px;
+  }
+  #overlay .is-career {
+    grid-template-columns: minmax(0, 1fr) 88px;
+  }
+  #overlay .is-career #start {
+    width: 86px;
+  }
+  #race-gap {
+    top: 97px;
+    max-width: 49%;
+    left: 12px;
+    font-size: 10px;
+  }
+  .track-map {
+    top: 152px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud {
+    padding: 6px 12px;
+    width: 62%;
+  }
+  #route-progress {
+    margin: 4px 0;
+  }
+  .instruments strong {
+    font-size: 17px;
+  }
+  .instruments span,
+  .route-line {
+    font-size: 8px;
+  }
+  .actions {
+    top: 6px;
+    right: 8px;
+  }
+  .track-map {
+    width: 80px;
+    height: auto;
+    top: 72px;
+    left: 12px;
+  }
+  #race-gap {
+    top: 56px;
+    right: 10px;
+    left: auto;
+    max-width: 35%;
+  }
+  .gesture-hint {
+    font-size: 10px;
+    left: auto;
+    max-width: 235px;
+    bottom: 0;
+  }
+  .boost-hud {
+    bottom: 10px;
+    left: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (min-width: 701px) {
+  #overlay .is-career[data-panel="garage"] #garage-preview {
+    height: clamp(130px, 23dvh, 230px);
+  }
+  #overlay .is-career[data-panel="garage"] #car-list {
+    height: clamp(206px, 40dvh, 380px);
+  }
+  #overlay .is-career[data-panel="garage"] #purchase-curve {
+    height: clamp(72px, 12dvh, 132px);
+    width: 100%;
+  }
+  #overlay .is-career[data-panel="garage"] #car-pages {
+    height: 36px;
+  }
+}
+#overlay .is-career #career-tabs {
+  min-width: 0;
+}
+#overlay .is-career #career-tabs button {
+  white-space: nowrap;
+}
+@media (max-width: 370px) {
+  #overlay .is-career #career-tabs button {
+    padding: 2px;
+    font-size: 10px;
+  }
+  #overlay .is-career #title-screen {
+    font-size: 10px;
+  }
+  #overlay .is-career #career-tabs {
+    gap: 2px;
+  }
+}
+@media (max-height: 500px) and (min-width: 500px) {
+  #overlay .is-career {
+    padding: 6px;
+    gap: 4px;
+  }
+  #overlay .is-career #options {
+    gap: 3px;
+  }
+  #overlay .is-career:not([data-panel="map"]) #garage {
+    display: grid;
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto auto;
+    gap: 6px;
+  }
+  #overlay .is-career #garage #garage-preview {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    height: 112px;
+    max-height: none;
+  }
+  #overlay .is-career #garage #career-status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #overlay .is-career #garage #car-list {
+    grid-column: 2;
+    grid-row: 2;
+    height: 94px;
+  }
+  #overlay .is-career #garage #car-pages {
+    grid-column: 2;
+    grid-row: 3;
+  }
+  #overlay .is-career #garage #car-actions {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  #overlay .is-career #garage #car-paint {
+    grid-column: 2;
+    grid-row: 4;
+    flex-wrap: wrap;
+  }
+  #overlay .is-career #garage #purchase-performance {
+    grid-column: 1;
+    grid-row: 4 / 7;
+  }
+  #overlay .is-career #garage #upgrade-list {
+    grid-column: 2;
+    grid-row: 2 / 6;
+  }
+  #overlay .is-career #garage #curve-caption {
+    grid-column: 1;
+    grid-row: 3;
+  }
+  #overlay .is-career #garage #performance-curve {
+    grid-column: 1;
+    grid-row: 4;
+  }
+  #overlay .is-career #garage :is(#purchase-note, .paint-label, #car-stats, .garage-heading) {
+    display: none;
+  }
+}
+#race-gap {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#overlay,
+#overlay:has(.is-career) {
+  inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+#overlay .menu-card.is-career {
+  height: 100%;
+}
+#online a:hover,
+#grid button:enabled:hover {
+  filter: brightness(1.2);
+}
+#grid #quit-grid {
+  font-size: 14px;
+}
+#grid #launch {
+  min-width: 49%;
+}
+#garage #car-paint {
+  flex-wrap: wrap;
+}
+#garage #car-paint button {
+  width: 38px;
+  height: 38px;
+}
+@media (pointer: coarse) {
+  #garage #car-paint button {
+    width: 44px;
+    height: 44px;
+  }
+}
+#corner.hot {
+  color: #ff8472;
+}
+#corner {
+  white-space: nowrap;
+}
+@media (max-width: 700px) {
+  #race-gap {
+    max-width: 42%;
+  }
+}

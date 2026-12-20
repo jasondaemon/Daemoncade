@@ -6,7 +6,7 @@ import { canyonBounds, canyonTerrain, inCanyon } from './canyon.js?v=39';
 import { configureShadows, followShadowLight } from './lighting.js?v=39';
 import { unwrapHeading } from "./parallax.js?v=39";
 import { createBackdrop, updateBackdrop } from "./backdrop.js?v=39";
-import { ImportedVehicles } from "./imported-vehicles.js?v=39";
+import { ImportedVehicles } from "./imported-vehicles.js?v=42";
 import { addArchitecture } from "./scenery.js?v=39";
 import { followMovingTarget } from './camera-motion.js?v=39';
 import { ENVIRONMENTS, addEnvironment, environmentBackdrop, loadEnvironmentModels, addTerrain } from './environments.js?v=39';
@@ -42,7 +42,7 @@ export class RoadScene {
       antialias: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    this.scale=1;this.samples=0;this.elapsed=0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.append(this.renderer.domElement);
     this.scene = new THREE.Scene();
@@ -139,11 +139,21 @@ export class RoadScene {
       this.textures.set(key, t);
     }
   }
+  adapt(ms){
+    if(ms<=0||ms>200)return;
+    this.elapsed+=ms;
+    if(++this.samples<90)return;
+    const avg=this.elapsed/this.samples;
+    this.elapsed=this.samples=0;
+    const scale=avg>25?Math.max(.65,this.scale-.15):avg<18?Math.min(1,this.scale+.05):this.scale;
+    if(Math.abs(scale-this.scale)>.001){this.scale=scale;this.resize()}
+  }
   resize() {
     this.needsRender=true;
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
     if (!w || !h) return;
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio,2,Math.sqrt(3200000/(w*h)))*this.scale);
     this.renderer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
@@ -181,7 +191,7 @@ export class RoadScene {
       car.position.set(x-center.x,height+.1-fitted.min.y,-center.z);scene.add(car);cars.push(car);
     }
     const camera=new THREE.OrthographicCamera(-11,11,5.1,-5.1,.1,80);camera.position.set(0,10,22);camera.lookAt(0,1,0);
-    const target=new THREE.WebGLRenderTarget(canvas.width,canvas.height);target.texture.colorSpace=THREE.SRGBColorSpace;
+    const target=new THREE.WebGLRenderTarget(canvas.width,canvas.height,{samples:4});target.texture.colorSpace=THREE.SRGBColorSpace;
     const previous=this.renderer.getRenderTarget();
     try {
       this.renderer.setRenderTarget(target);this.renderer.render(scene,camera);
@@ -240,7 +250,7 @@ export class RoadScene {
     const camera=new THREE.OrthographicCamera(-halfHeight*aspect,halfHeight*aspect,halfHeight,-halfHeight,.1,40);
     const center=new THREE.Vector3(0,(bounds.min.y+bounds.max.y)/2,0);
     camera.position.copy(center).addScaledVector(direction,20);camera.lookAt(center);
-    const target=new THREE.WebGLRenderTarget(canvas.width,canvas.height);
+    const target=new THREE.WebGLRenderTarget(canvas.width,canvas.height,{samples:4});
     target.texture.colorSpace=THREE.SRGBColorSpace;
     const pixels=new Uint8Array(canvas.width*canvas.height*4),ctx=canvas.getContext('2d'),frame=ctx.createImageData(canvas.width,canvas.height);
     preview={key,scene,car,camera,target,grayMaterials,pixels,ctx,frame};this.previews.set(canvas,preview);
@@ -483,6 +493,8 @@ export class RoadScene {
     const pose = chasePose(this.track, p.z, p.x),
       target = new THREE.Vector3().copy(pose.position),
       look = new THREE.Vector3().copy(pose.look);
+    // Move the chase boom towards the car, preserving the horizon and track geometry.
+    target.lerp(new THREE.Vector3(player.x,0,player.y),this.camera.aspect>1?.36:.24);
     const facing=p.headingError||0;
     look.x-=Math.sin(player.heading)*facing*16;look.z+=Math.cos(player.heading)*facing*16;
     if (!this.cameraReady) {
@@ -499,6 +511,9 @@ export class RoadScene {
       this.previousCameraTarget.copy(target);
       this.previousLookTarget.copy(look);
     }
+    const fov=(this.camera.aspect>1?46:54)+(this.reduced?0:Math.min(7,p.speed*.075)+(run.boosting?3:0));
+    this.camera.fov+=(fov-this.camera.fov)*(active?1-Math.exp(-dt*6):1);
+    this.camera.updateProjectionMatrix();
     this.camera.lookAt(this.look);
     const heading = Math.atan2(
       this.look.z - this.camera.position.z,
@@ -547,7 +562,7 @@ export class RoadScene {
           obj = this.vehicles.create(
             colors[a.texture] || 0x2478de,
             model || a.texture?.split("-")[1],
-            a.id==='player'?run.car?.paint:undefined,
+            a.id==='player'?run.car?.paint:a.paint,
           );
           obj.userData.carModel = model;
           obj.traverse(o=>{if(o.isMesh&&!o.material.isMeshBasicMaterial){o.castShadow=true;o.receiveShadow=true;}});
@@ -588,7 +603,7 @@ export class RoadScene {
         this.scene.remove(obj);
         this.objects.delete(id);
       }
-    this.renderer.shadowMap.enabled=!this.reduced;
+    this.renderer.shadowMap.enabled=!this.reduced&&this.scale>.75;
     this.drivingEffects.update(run,player,this.reduced,active);
     this.sun.castShadow=!this.reduced;
     followShadowLight(this.sun,this.look);
@@ -619,7 +634,7 @@ export class RoadScene {
       const [x, y] = at(trackPoint(this.track, a.z));
       g.beginPath();
       g.arc(x, y, a === run.player ? 6 : 4, 0, Math.PI * 2);
-      g.fillStyle = a === run.player ? "#66e8ff" : "#ffbf60";
+      g.fillStyle = a.paint || (a === run.player ? "#66e8ff" : "#ffbf60");
       g.fill();
     }
   }

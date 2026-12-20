@@ -9,16 +9,20 @@
     <meta name="theme-color" content="#081522" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data: blob:;connect-src 'self';object-src 'none'"
+      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data: blob:;connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net;object-src 'none'"
     />
     <title>Racecar</title>
     <link rel="icon" href="icon.webp" type="image/webp" />
-    <link rel="stylesheet" href="game.css?v=41" />
+    <link rel="stylesheet" href="game.css?v=42" />
+  <link rel="stylesheet" href="../shared/play-input.css?v=1">
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
+    <link rel="stylesheet" href="grid.css?v=42">
+    <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
     <main id="cabinet">
       <div
-        id="host"
+        id="host" data-play="world"
         tabindex="0"
         role="application"
         aria-label="Racecar. Arrows or WASD to drive. Shift to drift. Space for nitro. P to pause."
@@ -54,7 +58,7 @@
         ><button id="pause" aria-label="Pause">Ⅱ</button
         ><button id="fullscreen" aria-label="Fullscreen">⛶</button>
       </nav>
-      <div id="countdown" aria-live="polite"></div>
+      <div id="race-gap"></div><div id="countdown" aria-live="polite"></div>
       <div id="notice" role="status" hidden></div>
       <div class="boost-hud">
         <span id="boost-title">BOOST · SPACE</span
@@ -86,7 +90,7 @@
           <p id="subtitle" hidden></p>
           <nav id="career-tabs" aria-label="Career views"><button id="show-map" type="button" aria-pressed="true">CIRCUITS</button><button id="show-garage" type="button" aria-pressed="false">CARS</button><button id="show-upgrades" type="button" aria-pressed="false">UPGRADES</button></nav>
           <div id="splash" hidden>
-            <p class="splash-intro">Choose your career</p>
+            <p class="splash-intro">Choose a career</p>
             <div
               class="segmented difficulty"
               role="group"
@@ -107,7 +111,7 @@
             <p id="series-standings" aria-label="Championship points"></p>
             <p id="circuit-advice"></p>
             <section id="garage"><div class="garage-heading">GARAGE · <span id="garage-current">Metro</span></div>
-              <canvas id="garage-preview" width="480" height="230" aria-label="Selected vehicle preview"></canvas>
+              <canvas id="garage-preview" width="960" height="460" aria-label="Selected vehicle preview"></canvas>
               <div id="purchase-performance"><canvas id="purchase-curve" width="480" height="160" aria-label="Stock and fully upgraded speed over time"></canvas><p id="purchase-specs"></p></div>
               <p id="career-status"></p><div id="car-list"></div><nav id="car-pages" aria-label="Car collection pages"></nav><p id="car-stats"></p>
               <div id="car-actions"></div>
@@ -125,9 +129,10 @@
           <div id="result" hidden></div>
           <button id="start" disabled>LOADING</button
           ><button id="menu" hidden>MAIN MENU</button>
+          <nav id="online" hidden><a href="?room=host">Start room</a><a href="?room=join">Join room</a></nav>
           <details id="settings">
             <summary>Settings & controls</summary>
-            <p id="build-version">Racecar 1.0.0-beta.2 · Build 41</p>
+            <label><input id="assist" type="checkbox"> Stabilize steering on straights</label><p>Hold a drift through a bend and release on the road to bank nitro.</p><p id="build-version">Racecar 1.1.0-beta.1 · Build 42</p>
             <p>
               Steer: A / D, ← / →, or drag.<br />Brake: S / ↓. Circuit throttle:
               W / ↑.<br />Hold Shift + steer to drift (always available). Nitro: Space. Pause: P / Esc.
@@ -147,6 +152,22 @@
     <script src="../shared/scores.js?v=39.0.0"></script>
     <output id="performance" hidden></output>
     <div id="steering-stick" hidden aria-hidden="true"><span class="stick-axis"></span><span class="stick-center"></span><span class="stick-thumb"></span></div>
-    <script type="module" src="game.js?v=41"></script>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>Racecar · Private race</small><h2 id="room-title"></h2>
+      <p id="room-rules">2–4 drivers · The host picks the track and car class.</p>
+      <div id="room-body"></div><p id="room-note" role="status"></p>
+      <button id="room-exit">Leave room</button>
+    </dialog>
+    <dialog id="grid" aria-labelledby="grid-title">
+      <small>RACECAR / PRIVATE RACE</small><h2 id="grid-title"></h2>
+      <div id="setup">
+        <label>Track<select id="track"></select></label>
+        <label>Class<select id="spec"><option value="0">Sprint</option><option value="1">Apex</option><option value="2">Formula</option></select></label>
+        <label>Laps<select id="laps"><option>1</option><option>2</option><option>3</option></select></label>
+      </div>
+      <ol id="drivers"></ol><p id="grid-note" role="status"></p>
+      <button id="launch"></button><button id="quit-grid">Leave room</button>
+    </dialog>
+    <script type="module" src="game.js?v=42"></script>
   </body>
 </html>
