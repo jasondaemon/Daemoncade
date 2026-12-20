@@ -1,8 +1,8 @@
 import { openLobby } from "../../arcade/rooms/lobby.mjs?v=r42";
-import { Grid, validDrive, validGrid, drive, paints } from "./grid.js?v=42";
-import { CIRCUITS } from "./career.js?v=39";
+import { Grid, validDrive, validGrid, drive, paints } from "./grid.js?v=50";
+import { CIRCUITS } from "./career.js?v=50";
 const $ = (id) => document.getElementById(id);
-const names = ["Cyan", "Red", "Gold", "Lime"];
+const names = ["Cyan", "Red", "Gold", "Lime", "Lilac", "Orange", "White", "Blue"];
 export function connect(action, ui) {
   let race;
   const dialog = $("grid");
@@ -10,24 +10,50 @@ export function connect(action, ui) {
   CIRCUITS.forEach((c, i) =>
     c.tracks.forEach((t, j) => $("track").add(new Option(c.name + " · " + t, i * 4 + j))),
   );
+  const settings = ["track", "spec", "laps", "series", "contact", "tune", "fill"];
+  $("ballot").replaceChildren(...Array.from($("track").options, (o) => o.cloneNode(true)));
   class Race {
     constructor(self, players, net, leave, finish, saved) {
       this.host = self.role === "host";
       this.slot = self.slot;
       this.net = net;
       this.finish = finish;
-      this.cfg = { track: 0, laps: 1, spec: 0, slots: players.map((p) => p.slot) };
+      this.cfg = {
+        track: 0,
+        series: 1,
+        heat: 0,
+        contact: 0,
+        tune: 0,
+        fill: 0,
+        points: Array(8).fill(0),
+        laps: 1,
+        spec: 0,
+        slots: players.map((p) => p.slot),
+      };
       this.ready = [];
+      this.votes = Array(8).fill(-1);
+      $("vote").onclick = () => {
+        const id = Number($("ballot").value);
+        if (this.host) this.vote(0, id);
+        else this.net.input(["vote", id]);
+      };
+      $("watch").onclick = () => {
+        if (!this.grid) return;
+        const active = this.grid.runs.filter((r) => r.player.finish === null);
+        this.watching = active[(active.indexOf(this.watching) + 1) % active.length];
+        ui.resetCamera();
+      };
       this.inputs = [];
       this.seen = [];
       this.next = 0;
       this.msg = "";
       this.hold = false;
       $("quit-grid").onclick = leave;
-      for (const key of ["track", "laps", "spec"]) {
+      for (const key of settings) {
         $(key).disabled = !this.host;
         $(key).onchange = () => {
           if (!this.host || this.grid) return;
+          if (key === "track") this.votes.fill(-1);
           this.cfg[key] = Number($(key).value);
           this.ready = [];
           this.sync();
@@ -37,6 +63,19 @@ export function connect(action, ui) {
       $("launch").onclick = () => {
         ui.unlock();
         if (this.grid?.done) {
+          if (this.more) {
+            if (!this.host) return;
+            this.cfg = {
+              ...this.cfg,
+              track: (this.cfg.track + 1) % 20,
+              heat: this.cfg.heat + 1,
+              points: this.grid.scores(),
+            };
+            this.resetHeat();
+            this.sync();
+            this.draw();
+            return;
+          }
           dialog.close();
           this.finish(this.title, this.summary, this.outcome);
           return;
@@ -50,7 +89,7 @@ export function connect(action, ui) {
           return;
         }
         if (!this.host) {
-          this.net.input(["ready", this.cfg.track, this.cfg.spec, this.cfg.laps]);
+          this.net.input(["ready", this.cfg.track, this.cfg.spec, this.cfg.laps, JSON.stringify(this.cfg)]);
           return;
         }
         if (!this.complete()) return;
@@ -62,6 +101,37 @@ export function connect(action, ui) {
       else this.draw();
       this.sync();
     }
+    resetHeat() {
+      this.grid = null;
+      this.inputs = [];
+      this.seen = [];
+      this.ready = [];
+      this.votes.fill(-1);
+      this.title = "";
+      this.hold = false;
+      this.watching = null;
+      this.from = this.visual = null;
+    }
+    get more() {
+      return this.cfg.heat + 1 < this.cfg.series;
+    }
+    name(slot) {
+      return this.cfg.slots.includes(slot) ? this.net.display(slot) : "CPU";
+    }
+    vote(slot, id) {
+      if (this.grid || !Number.isInteger(id) || id < 0 || id >= 20) return;
+      this.votes[slot] = id;
+      const tally = Array(20).fill(0);
+      for (const s of this.cfg.slots) if (this.votes[s] >= 0) tally[this.votes[s]]++;
+      const high = Math.max(...tally);
+      const winner = tally[this.votes[0]] === high ? this.votes[0] : tally.indexOf(high);
+      if (winner !== this.cfg.track) {
+        this.ready = [];
+        this.cfg.track = winner;
+      }
+      this.sync();
+      this.draw();
+    }
     complete() {
       return this.cfg.slots.slice(1).every((s) => this.ready.includes(s));
     }
@@ -69,7 +139,13 @@ export function connect(action, ui) {
       return this.grid.runs[this.cfg.slots.indexOf(this.slot)];
     }
     packet() {
-      return { cfg: this.cfg, ready: this.ready, hold: this.hold, data: this.grid?.pack() || null };
+      return {
+        votes: this.votes,
+        cfg: this.cfg,
+        ready: this.ready,
+        hold: this.hold,
+        data: this.grid?.pack() || null,
+      };
     }
     sync() {
       if (this.host) this.net.state(this.packet());
@@ -80,10 +156,15 @@ export function connect(action, ui) {
         !validGrid(v?.cfg) ||
         !v.cfg.slots.includes(this.slot) ||
         !Array.isArray(v.ready) ||
-        v.ready.length > 4 ||
+        v.ready.length > 8 ||
+        !Array.isArray(v.votes) ||
+        v.votes.length !== 8 ||
+        !v.votes.every((n) => Number.isInteger(n) && n >= -1 && n < 20) ||
         !v.ready.every((i) => v.cfg.slots.includes(i))
       )
         return;
+      if (this.grid && v.cfg.heat === this.cfg.heat + 1 && this.more) this.resetHeat();
+      this.votes = v.votes;
       const prev = this.grid;
       const previousRivals = prev ? this.local.rivals : null;
       if (prev && (!v.data || JSON.stringify(v.cfg) !== JSON.stringify(this.cfg))) return;
@@ -91,8 +172,9 @@ export function connect(action, ui) {
         const g = prev || new Grid(v.cfg);
         if (!g.restore(v.data)) return;
         this.grid = g;
+        for (const other of g.runs) if (other.player.slot !== this.slot) other.drain();
       }
-      const hold = !!v.hold || (restore && !!this.grid);
+      const hold = !!v.hold || (restore && !!this.grid && !this.grid.done);
       const change = !prev || this.hold !== hold || (this.grid?.done && !this.title);
       this.cfg = v.cfg;
       this.ready = v.ready;
@@ -108,12 +190,17 @@ export function connect(action, ui) {
     command(slot, a) {
       const i = this.cfg.slots.indexOf(slot);
       if (!this.host || i < 1 || !Array.isArray(a)) return;
+      if (!this.grid && a[0] === "vote") {
+        this.vote(slot, a[1]);
+        return;
+      }
       if (
         !this.grid &&
         a[0] === "ready" &&
         a[1] === this.cfg.track &&
         a[2] === this.cfg.spec &&
-        a[3] === this.cfg.laps
+        a[3] === this.cfg.laps &&
+        a[4] === JSON.stringify(this.cfg)
       ) {
         this.ready = this.ready.includes(slot) ? this.ready.filter((x) => x !== slot) : [...this.ready, slot];
         this.sync();
@@ -165,19 +252,33 @@ export function connect(action, ui) {
         ui.play(this.local);
         return;
       }
+      $("watch").hidden = true;
       ui.stop();
       $("setup").hidden = !!g;
-      for (const k of ["track", "spec", "laps"]) $(k).value = this.cfg[k];
+      for (const k of settings) {
+        $(k).value = this.cfg[k];
+        $(k).disabled = !this.host || (this.cfg.heat > 0 && k !== "track");
+      }
+      const points = done ? g.scores() : this.cfg.points;
+      const cup = this.cfg.series > 1;
+      const overall = cup && done && !this.more;
+      const stage = cup ? "Cup " + (1 + this.cfg.heat) + "/3 · " : "";
+      $("vote").textContent = this.votes[this.slot] >= 0 ? "Change vote" : "Vote";
       const rows = g ? g.order() : this.cfg.slots.map((slot) => ({ slot }));
+      if (overall) rows.sort((a, b) => points[b.slot] - points[a.slot]);
       $("drivers").replaceChildren(
         ...rows.map(({ slot, finish, z }, i) => {
           const row = document.createElement("li");
           row.style.borderColor = paints[slot];
           row.textContent =
             (g ? i + 1 + " · " : "") +
-            this.net.display(slot) +
+            this.name(slot) +
             " · " +
             names[slot] +
+            (cup ? " · " + points[slot] + " pts" : "") +
+            (!g && this.votes[slot] >= 0
+              ? " · " + $("track").options[this.votes[slot]].text.split(" · ").pop()
+              : "") +
             (slot === this.slot ? " (you)" : "") +
             (g
               ? "  " + (finish != null ? ui.time(finish) : Math.floor(z) + " m")
@@ -191,31 +292,52 @@ export function connect(action, ui) {
       );
       if (done) {
         const first = rows[0],
-          tie = rows[1].finish === first.finish && rows[1].z === first.z;
-        this.title = tie ? "Photo finish · Draw" : this.net.display(first.slot) + " wins!";
+          tie = overall
+            ? points[first.slot] === points[rows[1].slot]
+            : rows[1].finish === first.finish && rows[1].z === first.z;
+        this.title =
+          (overall ? "Cup · " : stage) +
+          (tie
+            ? "Draw"
+            : (this.cfg.slots.includes(first.slot) ? this.name(first.slot) : "CPU " + names[first.slot]) +
+              " wins!");
         this.outcome =
-          tie && this.local.player.finish === first.finish && this.local.player.z === first.z
+          tie &&
+          (overall
+            ? points[first.slot] === points[this.slot]
+            : this.local.player.finish === first.finish && this.local.player.z === first.z)
             ? "draw"
             : first.slot === this.slot
               ? "win"
               : "loss";
         this.summary =
-          g.runs[0].route.name +
+          (overall ? "Final standings" : g.runs[0].route.name) +
           " · " +
-          (first.finish === null ? "Distance at timeout" : ui.time(first.finish));
-        this.net.record(this.outcome);
+          (overall
+            ? points[first.slot] + " pts"
+            : first.finish === null
+              ? "Distance at timeout"
+              : ui.time(first.finish));
+        if (!this.more) this.net.record(this.outcome);
       }
-      $("grid-title").textContent = done ? this.title : g ? "Race paused" : "Starting grid";
+      $("grid-title").textContent = done ? this.title : g ? "Race paused" : stage + "Starting grid";
       $("grid-note").textContent =
         this.msg ||
         (done
           ? this.summary
           : g
             ? "The host can resume for everyone."
-            : "Equal cars · Ghost contact · Slipstream and drift to refill nitro");
-      go.disabled = !done && (!!this.msg || (g ? !this.host : this.host && !this.complete()));
+            : "Equal cars · Most votes picks the track. Host breaks ties or resets the vote by changing tracks.");
+      go.disabled =
+        done && this.more
+          ? !this.host || !!this.msg
+          : !done && (!!this.msg || (g ? !this.host : this.host && !this.complete()));
       go.textContent = done
-        ? "Rematch lobby"
+        ? this.more
+          ? this.host
+            ? "Next race"
+            : "Waiting for host"
+          : "Rematch lobby"
         : g
           ? "Resume"
           : this.host
@@ -226,6 +348,13 @@ export function connect(action, ui) {
       if (!dialog.open) dialog.showModal();
     }
     display(run) {
+      if (
+        this.watching &&
+        this.grid &&
+        run.route === this.local.route &&
+        this.watching.player.finish === null
+      )
+        return this.watching;
       if (!this.visual || this.host || !this.grid || run.route !== this.local.route) return run;
       return Object.assign(Object.create(run), {
         rivals: run.rivals.map((r, i) => ({ ...r, ...this.visual[i] })),
@@ -261,6 +390,21 @@ export function connect(action, ui) {
         this.next = now + 50;
         if (this.host) this.sync();
         else this.net.input([input.steer, !!input.throttle, !!input.brake, !!input.boost, !!input.drift]);
+        const watch = $("watch");
+        watch.hidden = this.local.player.finish === null;
+        if (!watch.hidden) {
+          if (this.watching?.player.finish != null) {
+            this.watching = null;
+            ui.resetCamera();
+          }
+          watch.textContent = this.watching
+            ? "Watching " +
+              this.name(this.watching.player.slot) +
+              " · " +
+              names[this.watching.player.slot] +
+              " ›"
+            : "Watch drivers ›";
+        }
         const seconds = Math.ceil((this.grid.limit - this.grid.tick) / 60);
         $("race-gap").textContent =
           (this.local.player.finish !== null ? "Finished · " : "") +
@@ -268,15 +412,15 @@ export function connect(action, ui) {
             ? seconds + "s left"
             : this.grid
                 .order()
-                .map((p) => this.net.display(p.slot))
+                .map((p) => (this.cfg.slots.includes(p.slot) ? this.name(p.slot) : "CPU " + names[p.slot]))
                 .join("  ›  "));
       }
     }
   }
   openLobby(action, {
     slug: "racecar",
-    version: "1.1.0",
-    maxPlayers: 4,
+    version: "1.2.0",
+    maxPlayers: 8,
     startLabel: "Set up race",
     start(...args) {
       race = new Race(...args);
@@ -293,6 +437,7 @@ export function connect(action, ui) {
     checkpoint: () => race?.packet(),
     stop() {
       dialog.close();
+      $("watch").hidden = true;
       ui.stop();
       race = null;
     },

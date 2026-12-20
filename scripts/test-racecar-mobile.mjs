@@ -30,6 +30,8 @@ try {
     for (const tab of ["garage", "map", "upgrades"]) {
       await p.tap("#show-" + tab);
       await fits("#start");
+      await fits("#workshop");
+      if(tab==="garage")await fits("#test-drive");
       await fits("#show-upgrades");
       await fits("#title-screen");
       const overflow = await p.locator("#options").evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -42,6 +44,7 @@ try {
     await p.setViewportSize({ width, height });
     await p.waitForTimeout(170);
     await fits("#pause");
+    await fits("#camera");
     await fits("#fullscreen");
     await fits("#speed");
     const hud = await p.locator(".hud").boundingBox();

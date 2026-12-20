@@ -120,9 +120,9 @@ export function addEnvironment(group,props,id) {
 export function environmentBackdrop(id) {
   const e=ENVIRONMENTS[id];
   const material=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,
-    uniforms:{celestial:{value:new THREE.Vector3()},offsets:{value:new THREE.Vector3()},horizon:{value:.68},aspect:{value:1},sky:{value:new THREE.Color(e.sky)},haze:{value:new THREE.Color(e.haze)},ridge:{value:new THREE.Color(e.rock)},mountains:{value:id==='mountain'?1: id==='coast'?.5:id==='desert'?.3:.08}},
+    uniforms:{cloudTone:{value:new THREE.Color(0xfffdf4)},celestial:{value:new THREE.Vector3()},offsets:{value:new THREE.Vector3()},horizon:{value:.68},aspect:{value:1},sky:{value:new THREE.Color(e.sky)},haze:{value:new THREE.Color(e.haze)},ridge:{value:new THREE.Color(e.rock)},mountains:{value:id==='mountain'?1: id==='coast'?.5:id==='desert'?.3:.08}},
     vertexShader:'varying vec2 v; void main(){v=uv;gl_Position=vec4(position.xy,1.,1.);}',
-    fragmentShader:`varying vec2 v;uniform vec3 sky,haze,ridge,offsets,celestial;uniform float horizon,aspect,mountains;
+    fragmentShader:`varying vec2 v;uniform vec3 cloudTone,sky,haze,ridge,offsets,celestial;uniform float horizon,aspect,mountains;
     float hash(vec2 p){return fract(sin(dot(p,vec2(13.2,71.5)))*4375.7);}
     float cloud(vec2 p){
       vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -134,7 +134,7 @@ export function environmentBackdrop(id) {
       vec2 uv=vec2(atan((v.x-.5)*aspect)*.159155+offsets.x,y);
       vec2 p=vec2(cos(uv.x*6.28318)*5.+sin(uv.x*6.28318)*3.,y*19.);
       float vapor=cloud(p)*.62+cloud(p*2.6)*.26+cloud(p*6.)*.12;
-      color=mix(color,vec3(1.,.98,.92),smoothstep(.48,.74,vapor)*smoothstep(.01,.12,y)*.82);
+      color=mix(color,cloudTone,smoothstep(.48,.74,vapor)*smoothstep(.01,.12,y)*.82);
       for(int i=0;i<3;i++){float d=float(i);float x=(v.x-.5)*aspect+offsets[i];
       float h=horizon+mountains*(.08+.03*sin(x*13.+d)+.02*sin(x*29.-d))*(1.-d*.22);
       float mask=1.-smoothstep(h-.001,h+.001,v.y);color=mix(color,mix(haze,ridge,.22+d*.17),mask);}
