@@ -16,9 +16,9 @@ Guests mark themselves ready and the host starts the match.
 Use separate foreground browser windows or devices for testing. Each player
 appears cyan in their own window. Dominion ends with two shrines held for 45
 seconds or one surviving population. The host controls pausing. A lost connection
-freezes the world for up to 60 seconds. Recovery requires the original page to
-remain open. A guest who leaves forfeits. If the host leaves, the room ends.
-Do not refresh the host to reconnect. Multiplayer does not write solo saves or
+freezes the world for up to 60 seconds. Accidental Back navigation and reload can recover the seat in the same tab
+through the arcade profile during that window. An explicit guest Leave forfeits;
+an explicit host Leave ends the room. Multiplayer does not write solo saves or
 Hall of Records results.
 
 ## Names and rematches
@@ -33,7 +33,7 @@ The arcade header saves one optional name per browser origin. A lobby edit
 updates that default at kickoff. Clear the name and save to remove it. The
 profile shows Meddle's existing solo history and separate per-game win, loss
 and draw counts from completed room rounds. Changing the name keeps these
-counts. These are editable local records. Room credentials stay in memory.
+counts. These are editable local records. Room credentials stay in memory and same-tab session storage.
 Storage failure leaves gameplay available without persistence.
 
 The shared lobby normalizes and validates at
@@ -55,7 +55,8 @@ The arcade and Solo Play do not import Colyseus. The browser talks only to the
 same-origin /ws route. See DAEMONCADE-MULTIPLAYER-PROTOCOL.md for the relay contract.
 The relay compatibility ID is 1.1.0, independent of the game release version.
 
-The lobby uses the application resume token in memory and disables SDK reconnect.
+The lobby uses the application resume token in memory, checkpoints it in
+same-tab session storage for navigation recovery, and disables SDK reconnect.
 Only the relay assigns slots. Each move wraps a numeric input tuple with its round number. The host
 checks the command, seat, position, resource cost and game rules before applying
 it. A trusted host is necessary for fair play. Each kind-1 DCR1 frame contains a
