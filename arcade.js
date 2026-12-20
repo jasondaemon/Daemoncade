@@ -237,14 +237,10 @@ function select(
     tile.querySelector(".tile-badge").hidden = !selected;
   }
   const selected = shelf.querySelector(`[data-slug="${slug}"]`);
-  if (selected && scroll) {
-    const left =
-      selected.getBoundingClientRect().left -
-      shelf.getBoundingClientRect().left +
-      shelf.scrollLeft -
-      (shelf.clientWidth - selected.clientWidth) / 2;
-    shelf.scrollTo({
-      left: Math.max(0, left),
+  if (selected && scroll && focus) {
+    selected.scrollIntoView({
+      block: "nearest",
+      inline: "nearest",
       behavior: reducedMotion.matches ? "instant" : "smooth",
     });
   }
@@ -287,7 +283,14 @@ function tile(game) {
     span("tile-title", game.title),
     span("tile-genre", game.category),
   );
-  button.addEventListener("click", () => select(game.slug));
+  button.addEventListener("click", () => {
+    select(game.slug, { scroll: false });
+    play.focus({ preventScroll: true });
+    stage.scrollIntoView({
+      block: "start",
+      behavior: reducedMotion.matches ? "instant" : "smooth",
+    });
+  });
   button.addEventListener("dblclick", () => launch());
   return button;
 }
@@ -317,7 +320,6 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
         : view === "multiplayer"
           ? "Multiplayer games"
           : "The collection";
-  $("#previous").disabled = $("#next").disabled = visible.length < 2;
   if (!visible.length) {
     $("#empty-title").textContent =
       genre !== "All"
@@ -497,8 +499,6 @@ document.querySelectorAll("[data-view]").forEach((b) =>
     if (state) setView(b.dataset.view);
   }),
 );
-$("#previous").addEventListener("click", () => move(-1));
-$("#next").addEventListener("click", () => move(1));
 favorite.addEventListener("click", favoriteCurrent);
 $("#show-all").addEventListener("click", () => {
   multiplayerOnly = false;
@@ -587,6 +587,16 @@ document.addEventListener("keydown", (event) => {
     move(event.key === "ArrowRight" ? 1 : -1, {
       focus: !!event.target.closest(".game-tile"),
     });
+  } else if (
+    (event.key === "ArrowDown" || event.key === "ArrowUp") &&
+    event.target.closest(".game-tile")
+  ) {
+    event.preventDefault();
+    const columns = getComputedStyle(shelf).gridTemplateColumns.split(" ").length;
+    const index = visible.findIndex((game) => game.slug === state.selected);
+    const target = Math.max(0, Math.min(visible.length - 1,
+      index + (event.key === "ArrowDown" ? columns : -columns)));
+    if (visible[target]) select(visible[target].slug, { focus: true });
   } else if (event.key.toLowerCase() === "f") {
     event.preventDefault();
     favoriteCurrent();
