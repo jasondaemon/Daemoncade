@@ -6,12 +6,16 @@
   "order": 18,
   "category": "Arcade",
   "source": "OIAB",
-  "players": "Solo or local two-player",
+  "players": "Solo, local or online for two",
   "controls": "Keyboard, mouse, or touch",
   "summary": "Split sandworms in the canyon. Chase a repeatable score run or share the fight with a second rover.",
   "accent": "gold",
   "mark": "⌁",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }
