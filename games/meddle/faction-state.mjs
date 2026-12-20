@@ -56,6 +56,7 @@ export function rosterIds(count,duelOpponent="rival"){
 
 export function savedRoster(snapshot){
   const count=snapshot.rivals??1;
+  if(count===0&&snapshot.mode==="sandbox"&&snapshot.matchVariant==="sandbox")return ["player"];
   if(![1,2,3].includes(count))return null;
   if(snapshot.duelOpponent!==undefined&&(count!==1||!rivals.includes(snapshot.duelOpponent)))return null;
   return rosterIds(count,snapshot.duelOpponent);

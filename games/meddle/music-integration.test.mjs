@@ -32,7 +32,7 @@ assert.match(script, /studio-continue[\s\S]+showModal\(\)[\s\S]+playMusic\(\)/, 
 assert.doesNotMatch(script, /addEventListener\("pointerdown",unlockMusic/, "unrelated pointer gestures do not start the title theme");
 assert.match(script, /setMusicScene\("gameplay"\)/, "launch actions transition to gameplay music");
 assert.doesNotMatch(script, /selectedConfirmVariant/, "confirmation preserves the mode already selected on the splash");
-assert.match(script, /matchVariant=pendingMatchVariant/, "new worlds use the pending splash or current-session mode");
+assert.match(script, /matchVariant=rule/, "new worlds use the configured rule");
 assert.match(script, /musicPlayer\.addEventListener\("ended"/, "gameplay music advances after a track ends");
 assert.match(script, /RECKONING_MUSIC="assets\/music\/reckoning\.mp3"/, "Reckoning uses its authored score");
 assert.match(script, /setMusicScene\("reckoning"\)/, "invoking Reckoning changes the music scene");

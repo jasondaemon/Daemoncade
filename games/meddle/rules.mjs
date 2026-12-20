@@ -188,8 +188,10 @@ export function findTerrainPath({heights,landmarks=[],bogs=new Set(),water,size,
 }
 
 export const MATCH_VARIANTS = Object.freeze({
-  classic: Object.freeze({ name: "Classic contest", summary: "Every power is available; ordinary conquest or Reckoning can end the world.", reckoning: true }),
-  mortal: Object.freeze({ name: "Mortal contest", summary: "Reckoning is sealed. Win through followers, champions, terrain, and ordinary conquest.", reckoning: false })
+  classic: Object.freeze({ name:"Classic", summary:"Conquer all rivals or hold the Crown for 15s to unlock Reckoning.", reckoning:true }),
+  mortal: Object.freeze({ name:"Conquest", summary:"Eliminate every rival. No Reckoning.", reckoning:false }),
+  dominion: Object.freeze({ name:"Dominion", summary:"Claim shrines in 5s. Hold two for 45s or defeat all rivals.", reckoning:false }),
+  sandbox: Object.freeze({ name:"Sandbox", summary:"Build and experiment without rival armies or a time limit.", reckoning:false })
 });
 
 export function matchVariantRule(id) {

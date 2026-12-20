@@ -4,7 +4,7 @@ import { isValidGameSave, seededRandom, separatedStarts, viableRouteCells } from
 
 const launchMarkup=readFileSync(new URL("./index.html",import.meta.url),"utf8");
 const launchValues=name=>[...launchMarkup.matchAll(new RegExp(`name="${name}" value="([^"]+)"`,"g"))].map(match=>match[1]);
-assert.deepEqual(launchValues("match-variant"),["classic","mortal"],"launch offers exactly Classic and Mortal contests");
+assert.deepEqual(launchValues("match-variant"),["classic","mortal","dominion"],"skirmish victory choices");
 assert.deepEqual(launchValues("map-size"),["34","54","74","170"],"launch offers the supported map sizes");
 for(const contest of launchValues("match-variant"))for(const size of launchValues("map-size"))assert.ok(contest&&size,`${contest} ${size} is selectable as an independent launch combination`);
 

@@ -1,0 +1,97 @@
+#launch [hidden],#field-orders [hidden],#invoke [hidden],#outcome [hidden]{display:none!important}
+#launch{width:min(1100px,97vw);max-height:96dvh;max-width:none;overflow:auto;padding:0}
+#launch .launch-card{display:grid;grid-template-columns:1fr minmax(450px,48%);max-height:none;min-height:0}
+#launch .launch-copy{padding:22px 26px;display:grid;gap:11px;align-content:center;min-width:0}
+#launch .launch-art{min-height:0;position:relative}
+#launch :is(h2,p,fieldset,.launch-audio){margin:0}
+#launch #launch-tagline{font:italic 15px Georgia;color:#d5c9ae;margin-top:-6px}
+#modes,#journey,#sizes,#victory,.selects,#preferences{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#launch button,#field-orders button,#launch select,#preferences select{font:600 13px Georgia;color:#f2ead8;padding:8px 5px;min-height:36px;border:1px solid #40434f;background:#20232e;border-radius:5px;cursor:pointer}
+#launch button:disabled{opacity:.58;cursor:default}
+#launch button[aria-pressed=true],#launch label:has(input:checked),#launch button:enabled:hover{color:#ffdf88;background:#352e24;border-color:#e9bb53}
+#launch #launch-new,#launch #launch-resume,#invoke #cast{background:#efc467;color:#23190d;font:bold 16px Georgia;padding:11px 12px}
+#start-row,#continue-card,#challenge,#brief{display:flex;align-items:center;gap:12px}
+#launch-new{flex:1}
+#launch #studio-info{background:none;color:#b7b3aa;border:none}
+#continue-card{background:#192e30;padding:7px;border:1px solid #387370;border-radius:6px}
+#launch #launch-resume{background:#83e4d5}
+#resume-detail,#traits,#launch #mission,#launch legend,#challenge,.selects label,#preferences{font:13px/1.35 system-ui;color:#cdc9bc}
+#journey button{padding:8px 2px;line-height:1.2}
+#journey img{display:block;margin:auto;width:62px;height:48px;object-fit:contain;image-rendering:pixelated}
+#journey small,#sizes small{display:block;color:#c4c8cc;font:11px system-ui}
+#journey button:disabled img{filter:grayscale(1)}
+#options{display:grid;gap:8px}
+#launch fieldset{padding:0;border:none}
+#launch legend{padding:0 0 4px}
+#victory{grid-template-columns:repeat(3,1fr)}
+#launch fieldset label{display:grid;place-content:center;border:1px solid #454757;padding:6px 2px;text-align:center;font:14px Georgia;border-radius:5px;cursor:pointer;position:relative}
+#launch input[type=radio]{position:absolute;opacity:0}
+#launch label:has(:focus-visible){outline:2px solid white}
+#launch label:has(:disabled){opacity:.33}
+#challenge select{flex:1}
+.selects,#preferences{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.selects select,#preferences select{display:block;width:100%}
+#brief{background:#191d26;padding:8px;border-left:2px solid #ebc66c}
+#preview-map{width:102px;height:82px;image-rendering:pixelated}
+#promise{color:#f2cf7a;font-size:15px}
+#launch #mission{margin-top:4px}
+#launch #traits{font-size:12px;color:#a9cece}
+#launch .launch-audio{padding-top:6px}
+#field-orders{position:absolute;left:10px;top:10px;z-index:6;display:flex;gap:4px;max-width:calc(100% - 230px);flex-wrap:wrap;pointer-events:none}
+#field-orders button{pointer-events:auto;min-height:31px;padding:6px 9px;background:#101620ed;box-shadow:0 1px 4px #0005;font:600 12px system-ui}
+#field-orders #objective{color:#ffe19a}
+#field-orders #danger{color:#ffac90}
+#field-orders #march{color:#91e9d6}
+#field-orders button:hover{border-color:#e9c76c}
+#field-orders:has(+canvas+#map-navigation.top-left){left:auto;right:10px;justify-content:end}
+#record{display:flex;gap:12px;align-items:center;margin:12px 0}
+#final-map{width:42%;border:1px solid #544933}
+#figures{font:13px/1.5 system-ui;text-align:left;white-space:pre-line}
+#outcome .modal-card,#settings-dialog .modal-card,#invoke .modal-card{max-height:93dvh;overflow:auto}
+#outcome button,#invoke button{margin:4px}
+#map-link{width:100%}
+#preferences{margin:12px 0}
+#preferences label{display:block;text-align:left}
+#preferences input{accent-color:#ffda72}
+#world{touch-action:none}
+body.calm *{animation:none!important;transition:none!important}
+@media(max-width:850px){
+ #launch .launch-card{grid-template-columns:1fr}
+ #launch .launch-art{height:clamp(76px,16dvh,150px);background-position:center 44%}
+ #launch .launch-copy{padding:14px;gap:8px}
+ #launch #launch-title{font-size:27px}
+ #launch #launch-tagline{font-size:13px}
+ #launch button,#launch fieldset label,#launch select{font-size:12px}
+ #launch #mission,#launch #traits,#resume-detail{font-size:11.5px}
+ #preview-map{width:76px;height:64px}
+ #journey img{width:48px;height:36px}
+ #field-orders{top:52px;left:6px;right:6px;max-width:none}
+ #field-orders button{font-size:11px;padding:5px;min-height:32px}
+}
+@media(max-height:550px){
+ #launch .launch-art{display:none}
+ #launch .launch-card{grid-template-columns:1fr}
+ #field-orders{top:5px;max-width:calc(100% - 210px)}
+}
+.game-shell.solo .faction.rival,.game-shell.solo #rival-intent,#field-orders[hidden]{display:none!important}
+#rival-label{cursor:pointer}
+#journey{background:linear-gradient(95deg,#38463688,#344f5c88,#6a423188,#63657888);border-radius:6px;padding:6px}
+#launch #journey button{background:#10151ca8;padding:5px 2px}
+#launch #journey button[aria-pressed=true]{background:#493e2e;border-color:#edc472}
+#launch #journey button:not(:disabled):hover{background:#485747}
+#journey{background:#234459 url("assets/journey.svg") center/100% 100% no-repeat;padding:4px}
+#launch #journey button{display:flex;flex-direction:column;justify-content:end;align-items:center;background:linear-gradient(transparent 35%,#0c1320ef 64%);border-color:transparent;min-height:112px;text-shadow:0 1px 3px black}
+#launch #journey button[aria-pressed=true],#launch #journey button:enabled:hover{background:linear-gradient(#eabd5325 35%,#291e10f5 64%);border-color:#ffe1a1}
+#launch #journey button:disabled{opacity:1;color:#bdc2c7;background:linear-gradient(#0b0d1555 35%,#121623f5 64%)}
+#journey img{filter:drop-shadow(0 3px 2px #19182188)}
+#launch #journey button small{margin-top:3px}
+#outcome .modal-card{width:min(615px,94vw)}
+#outcome .modal-card button{width:auto;padding:10px 14px}
+#outcome #play-again{background:#eac36d;color:#181510}
+#outcome #copy-map{display:block;margin:9px auto;background:transparent;border:none;color:#94dbd1}
+#outcome #figures{font-size:14px}
+@media(max-width:650px){
+ #launch #journey button{min-height:103px}
+ #outcome #record{flex-direction:column}
+ #outcome #final-map{width:65%}
+}
