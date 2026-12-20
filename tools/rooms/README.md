@@ -134,3 +134,24 @@ Use `node tools/rooms/squigglekin.cjs 4 spoken` to exercise Shout it out with
 movie titles. The artist or host awards points for spoken guesses. Use an
 existing call or sit together. The game does not access the microphone.
 Each player in a room sees the canvas, so no screen sharing is needed.
+
+### Two-player board games
+
+Run `node tools/rooms/duels.cjs` with Playwright and Chrome available to exercise
+Tic-Tac-Toe, Connect Four and Checkers on dev. Pass one slug to test just that
+game. A full run creates three rooms, so allow a minute between full runs.
+The tests include local mode, cancelling a pending computer move, multiplayer
+admission, alternating rematches, reconnects, forced jumps and resignation.
+
+These games share protocol 1.1.0 and a two-seat cap. The host validates the
+sender, turn, move number and legal move. Each peer applies the accepted
+moves with its own copy of the rules. Checkers transmits each jump separately,
+with mandatory continuation and promotion ending the turn. Online checkers
+draws on threefold repetition or after 512 moves including individual jumps.
+
+For touch and rotation coverage, serve the repository root locally with
+`python3 -m http.server 18149 --bind 127.0.0.1` and run
+`node tools/rooms/duel-mobile.cjs`. An optional base URL with a trailing
+slash selects another deployment. This uses Chrome touch emulation and
+checks portrait and landscape layouts, checker dragging, column taps
+between discs, and board state after rotation.
