@@ -264,17 +264,22 @@ $("resign").onclick = () => {
 };
 reset();
 if (action) {
-  const { openLobby } = await import("../../arcade/rooms/lobby.mjs");
+  const { openLobby } = await import("../../arcade/rooms/lobby.mjs?v=resume-1");
   openLobby(action, {
     slug: "chess",
     version: "1.1.0",
     maxPlayers: 3,
-    start(self, players, net, leave, result) {
+    checkpoint(){return Array.from(packet(game,room.net.round))},
+    start(self, players, net, leave, result, checkpoint) {
       const slots = players.map((p) => p.slot);
       // Alternate the first move across rematches without changing relay roles.
       slots.push(...slots.splice(0, (net.round - 1) % slots.length));
       room = { me: slots.indexOf(self.slot), host: self.role === "host", slots, net, leave, result };
       reset();
+      if(room.host&&checkpoint){
+        if(!Array.isArray(checkpoint)||checkpoint.length>6150||!receive(game,net.round,new Uint8Array(checkpoint)))throw new Error("Invalid chess checkpoint");
+        render();complete();
+      }
       publish();
     },
     names() {

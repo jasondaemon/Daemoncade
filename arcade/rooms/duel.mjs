@@ -1,4 +1,4 @@
-import { openLobby } from "./lobby.mjs";
+import { openLobby } from "./lobby.mjs?v=resume-1";
 import { roomRecord } from "../profile.mjs";
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,7 @@ export function duel(action, game) {
     pending = null,
     moves,
     ended,
-    positions;
+    positions, replaying=false, recovering=false;
   const label = (seat) => match.net.display(match.slots[seat]);
   const ready = () => !!match && (!game.sizes || match.size !== undefined);
   const myTurn = () => ready() && !waiting && pending === null && !ended && match.me === game.turn();
@@ -47,7 +47,7 @@ export function duel(action, game) {
       " draws";
   }
   function sync() {
-    if (match?.host && !waiting) match.net.state(game.sizes ? [match.size, moves] : moves);
+    if (match?.host && !waiting && !replaying) match.net.state(game.sizes ? [match.size, moves] : moves);
   }
   function finish(winner, reason) {
     if (ended) return;
@@ -103,7 +103,8 @@ export function duel(action, game) {
     slug: game.slug,
     version: "1.1.0",
     maxPlayers: 2,
-    start(self, players, net, leave, result) {
+    checkpoint(){return {size:match.size,moves:moves?.slice()||[]}},
+    start(self, players, net, leave, result, checkpoint) {
       const slots = players.map((p) => p.slot);
       if (net.round % 2 === 0) slots.reverse();
       match = { me: slots.indexOf(self.slot), host: self.role === "host", slots, net, leave, result };
@@ -111,16 +112,29 @@ export function duel(action, game) {
       pending = null;
       waiting = "";
       ended = false;
+      recovering=!!net.resuming;
       if (game.sizes && !match.host) {
         $("board").inert = true;
         $("resign").disabled = true;
         $("message").textContent = "Waiting for the board…";
         return;
       }
-      if (game.sizes) match.size = game.chooseSize();
+      if (game.sizes) {
+        match.size=checkpoint?checkpoint.size:game.chooseSize();
+        if(!game.sizes.includes(match.size))throw new Error("Invalid board size");
+      }
       game.reset(match.me, match.size);
       positions = new Map();
       if (game.position) positions.set(game.position(), 1);
+      if(match.host&&checkpoint){
+        if(!Array.isArray(checkpoint.moves)||checkpoint.moves.length>512)throw new Error("Invalid checkpoint");
+        replaying=true;
+        for(const code of checkpoint.moves){
+          const seat=code===-1?0:code===-2?1:game.turn();
+          if(!apply(seat,code))throw new Error("Invalid checkpoint move");
+        }
+        replaying=false;
+      }
       update();
       sync();
     },
@@ -172,12 +186,13 @@ export function duel(action, game) {
         return;
       for (const code of history.slice(moves.length)) {
         const seat = code === -1 ? 0 : code === -2 ? 1 : game.turn();
-        if ((seat === match.me && code !== pending) || !apply(seat, code)) {
+        if ((!recovering && seat === match.me && code !== pending) || !apply(seat, code)) {
           match.net.leave();
           return;
         }
       }
       pending = null;
+      recovering=false;
       update();
     },
     frame() {},

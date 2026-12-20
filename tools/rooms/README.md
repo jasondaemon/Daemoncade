@@ -162,3 +162,13 @@ a double capture, reconnects, finishes the round, and verifies the guest
 opens the rematch with the same board size. The mobile suite also exercises
 dot-to-dot strokes on all three sizes. Run the rules tests with
 `node --test games/dots-and-boxes/rules.test.mjs`.
+## Returning after accidental navigation
+
+The arcade profile lists active rooms for the current tab. Resume restores the
+approved seat within the existing 60-second relay grace period. Rejoin tokens
+and host checkpoints live only in same-origin sessionStorage, never in invite
+links, browser-wide profile records or analytics. Back, reload and forward
+navigation preserve a checkpoint; explicit Leave, rejection, expiry or room
+closure clears the entry. A closed tab or another device cannot use it.
+Host adapters must implement checkpoint() and restore their authoritative state
+from the sixth start argument. Guests receive fresh state from the host.

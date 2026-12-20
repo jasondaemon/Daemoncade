@@ -1,3 +1,4 @@
+import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=resume-1";
 import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
 import { isRoomOrigin } from "./arcade/rooms/environment.mjs?v=multiplayer-1";
 import {
@@ -14,7 +15,7 @@ import {
   artURL,
   releaseStage,
   multiplayerKind,
-} from "./arcade/model.mjs?v=launcher-6";
+} from "./arcade/model.mjs?v=release-filters-2";
 
 const $ = (selector) => document.querySelector(selector);
 const shelf = $("#games"),
@@ -295,18 +296,19 @@ function tile(game) {
   return button;
 }
 function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
+  $("#show-prod").checked = state.showProd;
   $("#show-alpha").checked = state.showAlpha;
   $("#show-beta").checked = state.showBeta;
   visible = collection(games, state, { view, genre, multiplayerOnly });
   const hiddenMatches = collection(
     games,
-    { ...state, showAlpha: true, showBeta: true },
+    { ...state, showProd: true, showAlpha: true, showBeta: true },
     { view, genre, multiplayerOnly },
   ).filter((g) => !visible.includes(g));
   $("#include-prerelease").hidden = !!visible.length || !hiddenMatches.length;
   const hiddenStages = [...new Set(hiddenMatches.map(releaseStage))];
   $("#include-prerelease").textContent =
-    `Show ${hiddenStages.join(" and ")} games`;
+    `Show ${hiddenStages.map(stage => stage === "stable" ? "Prod" : stage).join(" and ")} games`;
   shelf.replaceChildren(...visible.map(tile));
   shelf.hidden = !visible.length;
   $("#empty").hidden = !!visible.length;
@@ -338,10 +340,8 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
         ? "Multiplayer games"
         : "More games to discover.";
       $("#empty-copy").textContent =
-        multiplayerOnly && hiddenMatches.some((g) => g.slug === "meddle")
-          ? "Enable the Beta filter to play Meddle with friends."
-          : hiddenMatches.length
-            ? "Include early releases using the filters below."
+        hiddenMatches.length
+            ? "Choose release stages using the filters below."
             : "No multiplayer games match these filters.";
     }
   }
@@ -448,7 +448,7 @@ function renderSearch() {
       : [
           span(
             "no-results",
-            "No games found. Try another title or enable alpha/beta games in the footer.",
+            "No games found. Try another title or change the release filters in the footer.",
           ),
         ]),
   );
@@ -505,6 +505,7 @@ $("#show-all").addEventListener("click", () => {
   setView("all");
 });
 for (const [id, key] of [
+  ["show-prod", "showProd"],
   ["show-alpha", "showAlpha"],
   ["show-beta", "showBeta"],
 ]) {
@@ -519,11 +520,12 @@ for (const [id, key] of [
 $("#include-prerelease").addEventListener("click", () => {
   const matches = collection(
     games,
-    { ...state, showAlpha: true, showBeta: true },
+    { ...state, showProd: true, showAlpha: true, showBeta: true },
     { view, genre, multiplayerOnly },
   );
   state = {
     ...state,
+    showProd: state.showProd || matches.some((g) => releaseStage(g) === "stable"),
     showAlpha:
       state.showAlpha || matches.some((g) => releaseStage(g) === "alpha"),
     showBeta: state.showBeta || matches.some((g) => releaseStage(g) === "beta"),
@@ -691,8 +693,35 @@ window.addEventListener("pageshow", () => {
 const profile = $("#profile");
 const profileName = $("#profile-name");
 const feedback = $("#profile-feedback");
+let activeSignature="";
+function activeGames(){
+  let rows=[];try{rows=readSessions(sessionStorage)}catch{}
+  const badge=$("#active-count"),list=$("#active-games");
+  badge.hidden=!rows.length;badge.textContent=rows.length?"Resume · "+rows.length:"";
+  list.hidden=!rows.length;
+  const signature=JSON.stringify([games.length,rows.map(r=>[r.game,r.room])]);
+  if(signature===activeSignature){
+    for(const [i,row] of rows.entries()){
+      const remaining=Math.max(0,Math.ceil((row.expiresAt-Date.now())/1000));
+      list.querySelectorAll(".active-time")[i].textContent=remaining<=60?remaining+"s to rejoin":"In progress";
+    }
+    return;
+  }
+  activeSignature=signature;list.replaceChildren();
+  if(!rows.length)return;
+  list.append(span("active-heading","Active games"));
+  for(const row of rows){
+    const link=document.createElement("a");link.href=resumeURL(row);link.className="active-game";
+    const title=games.find(g=>g.slug===row.game)?.title||row.game;
+    link.textContent="Resume "+title;
+    const remaining=Math.max(0,Math.ceil((row.expiresAt-Date.now())/1000));
+    link.append(span("active-time",remaining<=60?remaining+"s to rejoin":"In progress"));
+    list.append(link);
+  }
+}
 function refreshName() {
   $("#profile-label").textContent = readName() || "Player";
+  activeGames();
 }
 let recordRequest = 0;
 async function showRecords() {
@@ -721,6 +750,7 @@ profile.querySelector("summary").addEventListener("click", () => {
   profileName.value = readName();
   feedback.textContent = "";
   showRecords();
+  activeGames();
 });
 $("#profile-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -750,3 +780,5 @@ window.addEventListener("storage", refreshName);
 refreshName();
 load();
 startPad();
+
+setInterval(activeGames,1000);

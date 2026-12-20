@@ -86,6 +86,7 @@ export function initialState(raw, catalog) {
     favorites,
     recent,
     sound: source.sound === true,
+    showProd: source.showProd !== false,
     showAlpha: source.showAlpha === true,
     showBeta: source.showBeta === true,
     selected: known.has(source.selected)
@@ -103,8 +104,9 @@ export function collection(
   const q = query.trim().toLocaleLowerCase();
   let result = games.filter(
     (g) =>
-      (releaseStage(g) === "stable" ||
-        (releaseStage(g) === "alpha"
+      (releaseStage(g) === "stable"
+        ? state.showProd !== false
+        : (releaseStage(g) === "alpha"
           ? state.showAlpha === true
           : state.showBeta === true)) &&
       (!multiplayerOnly || multiplayerKind(g) !== null) &&
