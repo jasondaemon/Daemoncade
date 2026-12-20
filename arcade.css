@@ -504,6 +504,60 @@ main {
   width: 15px;
   height: 15px;
 }
+.filter-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.filter-bar .genre-filters {
+  flex: 1;
+  min-width: 0;
+}
+.multiplayer-filter {
+  flex: none;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text);
+  font-size: 11px;
+}
+.multiplayer-filter[aria-pressed="true"] {
+  background: #dcf2b1;
+  color: #17200f;
+  border-color: #dcf2b1;
+}
+.release-filters {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.release-filters label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  cursor: pointer;
+  color: var(--text);
+}
+.release-filters input {
+  accent-color: #dcf2b1;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+.tile-mode {
+  position: absolute;
+  bottom: 7px;
+  left: 7px;
+  padding: 4px 6px;
+  background: #182014ed;
+  color: #dcf2b1;
+  border-radius: 3px;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
 .genre-filters {
   display: flex;
   gap: 6px;
