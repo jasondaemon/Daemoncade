@@ -153,13 +153,16 @@ function updateFavorites() {
     `${on ? "Remove" : "Add"} ${game.title} ${on ? "from" : "to"} favorites`,
   );
 }
-function select(slug, { focus = false, quiet = false, scroll = true } = {}) {
+function select(
+  slug,
+  { focus = false, quiet = false, scroll = true, persist = true } = {},
+) {
   const game = visible.find((g) => g.slug === slug);
   if (!game) return;
   const changed = state.selected !== slug || stage.dataset.game !== slug;
   if (state.selected !== slug) {
     state = { ...state, selected: slug };
-    save();
+    if (persist) save();
   }
   if (changed) {
     const art = ART[slug] || {};
@@ -337,7 +340,7 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
     stage.dataset.game = "";
     play.hidden = favorite.hidden = true;
   }
-  if (selected) select(selected, { focus, quiet, scroll });
+  if (selected) select(selected, { focus, quiet, scroll, persist: false });
 }
 function renderGenres() {
   const genres = ["All", ...new Set(games.map((g) => g.category))];
