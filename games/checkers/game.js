@@ -309,7 +309,7 @@
 
   if (action) {
     $("board").inert = true;
-    const { duel } = await import("../../arcade/rooms/duel.mjs?v=resume-1");
+    const { duel } = await import("../../arcade/rooms/duel.mjs?v=stable-batch-1");
     room = duel(action, {
       slug: "checkers",
       winner: () => outcome,

@@ -1,4 +1,4 @@
-import { openLobby } from "../../../arcade/rooms/lobby.mjs?v=retro-1";
+import { openLobby } from "../../../arcade/rooms/lobby.mjs?v=stable-batch-1";
 import { pack, unpack, validInput } from "./wire.mjs?v=2";
 import { neutral } from "./controls.mjs?v=2";
 export function match(action, g, r, control, begin, render, finish) {

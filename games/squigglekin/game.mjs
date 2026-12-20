@@ -592,7 +592,7 @@ show("room-actions", enabled);
 const action = enabled && /^\?room=(host|join)$/.exec(location.search)?.[1];
 if (action) {
   show("home", false);
-  const { openLobby } = await import("../../arcade/rooms/lobby.mjs?v=resume-1");
+  const { openLobby } = await import("../../arcade/rooms/lobby.mjs?v=stable-batch-1");
   openLobby(action, {
     slug: "squigglekin",
     version: "1.0.0",
