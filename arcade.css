@@ -1355,3 +1355,6 @@ dialog::backdrop {
   .header-actions .icon-button { width:33px }
   .header-actions { gap:4px }
 }
+
+/* Keep the selected game comfortably below the page edge. */
+.stage { scroll-margin-top: 12px; }

@@ -283,7 +283,14 @@ function tile(game) {
     span("tile-title", game.title),
     span("tile-genre", game.category),
   );
-  button.addEventListener("click", () => select(game.slug));
+  button.addEventListener("click", () => {
+    select(game.slug, { scroll: false });
+    play.focus({ preventScroll: true });
+    stage.scrollIntoView({
+      block: "start",
+      behavior: reducedMotion.matches ? "instant" : "smooth",
+    });
+  });
   button.addEventListener("dblclick", () => launch());
   return button;
 }
