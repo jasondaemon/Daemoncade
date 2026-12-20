@@ -1,4 +1,4 @@
-import { shuffle, deal, deck, correct, cleanGuess } from "./deck.mjs";
+import { shuffle, deal, deck, correct, cleanGuess } from "./deck.mjs?v=resume-1";
 
 import { packs } from "./packs.mjs";
 

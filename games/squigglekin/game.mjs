@@ -2,7 +2,7 @@ import { celebrate, rememberSketch, resetShow } from "./celebration.mjs";
 import { isRoomOrigin } from "../../arcade/rooms/environment.mjs?v=multiplayer-1";
 import { label } from "../../arcade/rooms/party.mjs";
 import { nickname, readName } from "../../arcade/profile.mjs";
-import { deck, cleanGuess } from "./deck.mjs";
+import { deal, deck, cleanGuess } from "./deck.mjs?v=resume-1";
 import {
   Referee,
   split,
@@ -16,7 +16,7 @@ import {
   goal,
   winner,
   validState,
-} from "./rules.mjs";
+} from "./rules.mjs?v=resume-1";
 import { Paper, encodePaper, decodePaper, W, H, palette } from "./ink.mjs";
 const $ = (id) => document.getElementById(id);
 const show = (id, on) => ($(id).hidden = !on);
@@ -586,13 +586,14 @@ show("room-actions", enabled);
 const action = enabled && /^\?room=(host|join)$/.exec(location.search)?.[1];
 if (action) {
   show("home", false);
-  const { openLobby } = await import("../../arcade/rooms/lobby.mjs");
+  const { openLobby } = await import("../../arcade/rooms/lobby.mjs?v=resume-1");
   openLobby(action, {
     slug: "squigglekin",
     version: "1.0.0",
     maxPlayers: 12,
     startLabel: "Set up teams",
-    start(self, players, net, leave, result) {
+    checkpoint(){return {s,choices:ref?.choices,answer:ref?.answer,deck:ref?.deal?.checkpoint?.(),paper:paper.lines}},
+    start(self, players, net, leave, result, checkpoint) {
       slots = players.map((p) => p.slot);
       online = { slot: self.slot, net, result };
       paused = "";
@@ -604,7 +605,20 @@ if (action) {
         if (confirm(self.slot === 0 ? "Close the room for everyone?" : "Leave the game?")) leave();
       };
       newPaper();
-      if (self.slot === 0) setup(slots);
+      if (self.slot === 0) {
+        if(!checkpoint)setup(slots);
+        else{
+          ref=new Referee(slots);
+          if(!validState(checkpoint.s,slots))throw new Error("Invalid drawing checkpoint");
+          ref.s=checkpoint.s;s=ref.s;ref.choices=checkpoint.choices;ref.answer=checkpoint.answer;
+          ref.deal=deal(Math.random,s.pack,checkpoint.deck);
+          paper=new Paper();
+          for(const line of checkpoint.paper||[])for(let i=1;i<line.length;i+=120){
+            if(!paper.apply([i===1?line[0]:-1,...line.slice(i,i+120)]))throw new Error("Invalid drawing checkpoint");
+          }
+          redraw=true;render();sync();
+        }
+      }
       else {
         s = null;
         show("play", false);

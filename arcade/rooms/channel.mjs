@@ -8,7 +8,7 @@ const magic=0x44435231;
 
 // One independently decodable state per update. No partial snapshots or
 // growing send queue. A missed frame is superseded by the next one.
-export function channel({game,gameVersion,maxPlayers,control,frame,status,closed}) {
+export function channel({game,gameVersion,maxPlayers,control,frame,status,closed,remember=()=>{},forget=()=>{}}) {
   const options={v:1,game,gameVersion};
   let socket,identity,seq=0,attempt=0,deadline=0,timer,done=false;
   const send=(type,fields={})=>{
@@ -16,7 +16,7 @@ export function channel({game,gameVersion,maxPlayers,control,frame,status,closed
   };
   function finish(reason){
     if(done)return;
-    done=true;clearTimeout(timer);identity=null;
+    done=true;clearTimeout(timer);identity=null;forget();
     socket?.leave();socket=null;
     closed(reason);
   }
@@ -51,6 +51,7 @@ export function channel({game,gameVersion,maxPlayers,control,frame,status,closed
         if(m.type==="error"&&resume&&deadline){room.leave();return}
         if(["room.created","room.joined","session.resumed"].includes(m.type)){
           identity={room:m.room,resumeToken:m.resumeToken};
+          remember(m);
           deadline=attempt=0;
           const {resumeToken,...safe}=m;
           control(safe);return;
@@ -67,6 +68,8 @@ export function channel({game,gameVersion,maxPlayers,control,frame,status,closed
   }
   return {
     connect,send,
+    resume(saved){identity={room:saved.room,resumeToken:saved.resumeToken};deadline=Math.min(saved.expiresAt,Date.now()+58000);connect(saved.room,true)},
+    suspend(){done=true;clearTimeout(timer);socket?.leave();socket=null},
     state(payload){send("game.state",{seq:++seq,payload})},
     snapshot(target,payload){send("game.snapshot",{seq:++seq,target,payload})},
     input(payload){send("game.input",{seq:++seq,payload})},

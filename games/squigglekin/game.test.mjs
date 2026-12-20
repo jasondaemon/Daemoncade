@@ -229,3 +229,11 @@ test("all packs support the longest match, with two fresh playable clues per tur
     assert.equal(r.s.phase, "done");
   }
 });
+
+import {deal as resumeDeal} from './deck.mjs';
+test('prompt deck checkpoint resumes the remaining clues without repeats',()=>{
+ const first=resumeDeal(()=>.37,'mix');first();first();
+ const restored=resumeDeal(()=>.91,'mix',first.checkpoint());
+ for(let i=0;i<12;i++)assert.deepEqual(restored(),first());
+ assert.throws(()=>resumeDeal(Math.random,'classic',[[999999],[]]));
+});

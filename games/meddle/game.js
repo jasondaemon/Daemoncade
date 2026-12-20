@@ -196,7 +196,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     return /^\?room=(host|join)$/.exec(location.search)?.[1];
   }
   async function rooms(action){
-    const [api,{openLobby}]=await Promise.all([import("./online.mjs"),import("../../arcade/rooms/lobby.mjs")]);
+    const [api,{openLobby}]=await Promise.all([import("./online.mjs"),import("../../arcade/rooms/lobby.mjs?v=resume-1")]);
     openLobby(action,{
       slug:"meddle",version:"1.1.0",maxPlayers:4,compressed:true,
       names(){
@@ -206,7 +206,8 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
         $(".faction.player>span").textContent=match.net.display(match.slots[match.index])+" · You";
         updateUI();
       },
-      start(self,players,net,leave,result){
+      checkpoint(){return {world:gameSnapshot(),paused,end:match.end,courts}},
+      start(self,players,net,leave,result,checkpoint){
         const slots=players.map(p=>p.slot);
         match={api,net,slots,result,index:slots.indexOf(self.slot),size:slots.length===2?34:54,wait:"",end:-2,last:performance.now()};
         document.body.classList.add("online",self.slot?"guest":"host");
@@ -215,6 +216,11 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
         $("#pace").disabled=true;
         if(!guest()){
           setupOnline(crypto.getRandomValues(new Uint32Array(1))[0]||1);
+          if(checkpoint){
+            if(!restoreGame(checkpoint.world))throw new Error("Invalid world checkpoint");
+            courts=checkpoint.courts;paused=!!checkpoint.paused;match.end=checkpoint.end;over=match.end!==-2;
+            $("#pause").textContent=paused?"Resume":"Pause";updateWorldState();updateUI();
+          }
           match.loaded=true;
           match.timer=setInterval(publishWorld,160);publishWorld();
         }else match.timer=setInterval(onlineStatus,1000);
@@ -2183,7 +2189,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       $("#studio-continue").textContent=actionName==="host"?"Start Room":"Join Room";
       $("#studio-note").textContent="Meddle · Private Dominion · 2–4 players";
     }
-    if(actionName==="join"&&location.hash.startsWith("#invite=")){
+    if(actionName==="join"&&location.hash.startsWith("#invite=")||actionName&&location.hash==="#resume"){
       // A direct invitation requests approval immediately. Unlock audio on
       // the first lobby interaction, since there was no splash-screen tap.
       $("#room-dialog").addEventListener("click",()=>{unlockCombatSfx();playMusic()},{once:true});
