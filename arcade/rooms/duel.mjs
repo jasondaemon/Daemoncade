@@ -13,9 +13,10 @@ export function duel(action, game) {
     ended,
     positions, replaying=false, recovering=false;
   const label = (seat) => match.net.display(match.slots[seat]);
-  const myTurn = () => !!match && !waiting && pending === null && !ended && match.me === game.turn();
+  const ready = () => !!match && (!game.sizes || match.size !== undefined);
+  const myTurn = () => ready() && !waiting && pending === null && !ended && match.me === game.turn();
   function update() {
-    if (!match) return;
+    if (!ready()) return;
     const { me, net } = match;
     const mine = myTurn();
     $("board").inert = !mine;
@@ -46,7 +47,7 @@ export function duel(action, game) {
       " draws";
   }
   function sync() {
-    if (match?.host && !waiting && !replaying) match.net.state(moves);
+    if (match?.host && !waiting && !replaying) match.net.state(game.sizes ? [match.size, moves] : moves);
   }
   function finish(winner, reason) {
     if (ended) return;
@@ -78,7 +79,7 @@ export function duel(action, game) {
     return true;
   }
   function send(code) {
-    if (!match || ended || waiting || pending !== null) return;
+    if (!ready() || ended || waiting || pending !== null) return;
     if (match.host) apply(match.me, code);
     else {
       pending = code;
@@ -102,7 +103,7 @@ export function duel(action, game) {
     slug: game.slug,
     version: "1.1.0",
     maxPlayers: 2,
-    checkpoint(){return moves?.slice()||[]},
+    checkpoint(){return {size:match.size,moves:moves?.slice()||[]}},
     start(self, players, net, leave, result, checkpoint) {
       const slots = players.map((p) => p.slot);
       if (net.round % 2 === 0) slots.reverse();
@@ -111,14 +112,24 @@ export function duel(action, game) {
       pending = null;
       waiting = "";
       ended = false;
-      game.reset(match.me);
+      recovering=!!net.resuming;
+      if (game.sizes && !match.host) {
+        $("board").inert = true;
+        $("resign").disabled = true;
+        $("message").textContent = "Waiting for the board…";
+        return;
+      }
+      if (game.sizes) {
+        match.size=checkpoint?checkpoint.size:game.chooseSize();
+        if(!game.sizes.includes(match.size))throw new Error("Invalid board size");
+      }
+      game.reset(match.me, match.size);
       positions = new Map();
       if (game.position) positions.set(game.position(), 1);
-      recovering=!!net.resuming;
       if(match.host&&checkpoint){
-        if(!Array.isArray(checkpoint)||checkpoint.length>512)throw new Error("Invalid checkpoint");
+        if(!Array.isArray(checkpoint.moves)||checkpoint.moves.length>512)throw new Error("Invalid checkpoint");
         replaying=true;
-        for(const code of checkpoint){
+        for(const code of checkpoint.moves){
           const seat=code===-1?0:code===-2?1:game.turn();
           if(!apply(seat,code))throw new Error("Invalid checkpoint move");
         }
@@ -148,6 +159,24 @@ export function duel(action, game) {
       if (cmd[0] !== moves.length || !apply(match.slots.indexOf(slot), cmd[1])) sync();
     },
     state(history) {
+      // A size belongs to the entire round, including reconnect snapshots.
+      if (game.sizes) {
+        if (
+          !Array.isArray(history) ||
+          history.length !== 2 ||
+          !game.sizes.includes(history[0]) ||
+          !Array.isArray(history[1]) ||
+          history[1].length > 512
+        )
+          return;
+        const [size, actions] = history;
+        if (match.size === undefined) {
+          match.size = size;
+          game.reset(match.me, size);
+        }
+        if (match.size !== size) return;
+        history = actions;
+      }
       if (
         !Array.isArray(history) ||
         history.length > 512 ||
