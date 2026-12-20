@@ -208,6 +208,7 @@
         : "Tap or drag a checker.";
     }
     $("turn").textContent = over ? "Game over" : turn[0].toUpperCase() + turn.slice(1);
+    $("turn").closest(".status").dataset.active = over ? "done" : turn === "red" ? "first" : "second";
     $("counts").textContent =
       `${board.filter((p) => side(p) === "red").length} red · ${board.filter((p) => side(p) === "black").length} black`;
     if (action) return;

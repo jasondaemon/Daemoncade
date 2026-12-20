@@ -1,6 +1,6 @@
-.board { background:linear-gradient(145deg,#7a4d29,#3a2416); border:clamp(7px,1.5vw,13px) solid #4c2e19; border-radius:20px; box-shadow:0 25px 55px rgba(0,0,0,.47),inset 0 0 0 2px rgba(255,230,180,.14); grid-template-columns:repeat(8,1fr); overflow:hidden; }
-.square { aspect-ratio:1; background:#dfbd83!important; }
-.square.dark { background:#71472a!important; }
+.board { background:linear-gradient(145deg,#7a4d29,#3a2416); border:clamp(7px,1.5vw,13px) solid #4c2e19; border-radius:3px;outline:1px solid #c69866;outline-offset:-1px; box-shadow:0 25px 55px rgba(0,0,0,.47),inset 0 0 0 2px rgba(255,230,180,.14); grid-template-columns:repeat(8,1fr); overflow:hidden; }
+.square { aspect-ratio:1; background:linear-gradient(125deg,#f2d1a2,#ffecc8 48%,#eccb9e)!important; }
+.square.dark { background:linear-gradient(125deg,#7c513e,#98664b 58%,#744935)!important; }
 .square.selectable::after { animation:breathe 1.3s ease-in-out infinite alternate; background:rgba(114,239,151,.65); border-radius:50%; box-shadow:0 0 12px rgba(114,239,151,.42); content:""; inset:40%; position:absolute; }
 .square.selected { box-shadow:inset 0 0 0 5px var(--gold); z-index:3; }
 .square.target::after { border:clamp(3px,.6vw,5px) solid #77e5a0; border-radius:50%; box-shadow:0 0 16px rgba(117,230,164,.35); content:""; inset:27%; position:absolute; }

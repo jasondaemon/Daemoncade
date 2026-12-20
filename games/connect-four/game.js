@@ -142,6 +142,7 @@
     });
     lastDrop = -1;
     $("turn").textContent = over ? "—" : turn[0].toUpperCase() + turn.slice(1);
+    $("turn").closest(".status").dataset.active = over ? "done" : turn === "red" ? "first" : "second";
     if (action) return;
     const s = stats();
     $("stats").innerHTML =
@@ -155,7 +156,7 @@
     over = false;
     lastDrop = -1;
     $("result").textContent = "In play";
-    $("message").textContent = "Red goes first. Choose a column.";
+    $("message").textContent = "Choose a column to drop a disc.";
     $("difficulty").hidden = $("mode").value !== "cpu";
     render();
   }

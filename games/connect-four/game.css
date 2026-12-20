@@ -1,7 +1,7 @@
-.board { aspect-ratio:7/6; background:linear-gradient(145deg,#2687d0,#0d4f91 58%,#073466); border:clamp(7px,1.4vw,12px) solid #083d75; border-radius:24px; box-shadow:0 28px 58px rgba(0,0,0,.46),inset 0 3px rgba(255,255,255,.2),inset 0 -13px rgba(0,0,0,.25); gap:clamp(4px,1vw,10px); grid-template-columns:repeat(7,minmax(0,1fr)); grid-template-rows:repeat(6,minmax(0,1fr)); padding:clamp(10px,2.2vw,20px); position:relative; }
+.board { aspect-ratio:7/6; background:linear-gradient(145deg,#388fdc,#175da4 58%,#104b89); border:clamp(7px,1.4vw,12px) solid #103f73; border-radius:14px; box-shadow:0 8px #09274c,0 28px 58px rgba(0,0,0,.46),inset 0 3px rgba(255,255,255,.2),inset 0 -13px rgba(0,0,0,.25); gap:clamp(4px,1vw,10px); grid-template-columns:repeat(7,minmax(0,1fr)); grid-template-rows:repeat(6,minmax(0,1fr)); padding:clamp(10px,2.2vw,20px); position:relative; }
 .board::after { background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent); bottom:-12px; content:""; height:7px; left:7%; position:absolute; right:7%; }
-.board button { aspect-ratio:1; background:#07131f; border-radius:50%; box-shadow:inset 0 7px 11px rgba(0,0,0,.78),0 1px rgba(255,255,255,.22); overflow:visible; }
-.board button::after { border-radius:inherit; content:""; inset:6%; position:absolute; transition:background .15s ease,transform .15s ease; }
+.board button { aspect-ratio:1; background:#16161c; border-radius:50%; box-shadow:inset 0 7px 11px rgba(0,0,0,.78),0 2px rgba(255,255,255,.35),0 -2px #00204a60; overflow:visible; }
+.board button::after { border-radius:inherit; content:""; inset:4%; position:absolute; transition:background .15s ease,transform .15s ease; }
 .board button.red::after { background:radial-gradient(circle at 34% 28%,#ffaaa2,#ef454e 44%,#9d1627 100%); box-shadow:inset 0 -7px 8px rgba(90,0,10,.35),inset 0 4px 5px rgba(255,255,255,.3),0 5px 8px rgba(0,0,0,.35); }
 .board button.yellow::after { background:radial-gradient(circle at 34% 28%,#fff5a5,#ffd348 45%,#d28b09 100%); box-shadow:inset 0 -7px 8px rgba(120,65,0,.28),inset 0 4px 5px rgba(255,255,255,.4),0 5px 8px rgba(0,0,0,.32); }
 .board button.drop::after { animation:disc-drop .42s cubic-bezier(.2,.75,.3,1.2); }
@@ -13,9 +13,6 @@
 .board { --gutter:clamp(4px,1vw,10px);gap:var(--gutter) }
 .board button::before {
   content:"";position:absolute;inset:calc(var(--gutter) / -2 - .25px);
-}
-@media (orientation:landscape) and (max-height:820px) {
-  body .shell,body.online .shell { --board-width:min(680px,calc(var(--available) * 7 / 6)) }
 }
 @media (pointer:coarse) {
   .board {--gutter:4px;padding:7px;border-width:6px}

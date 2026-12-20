@@ -1,1 +1,246 @@
-@media(max-width:760px){.field-panel,.status{order:initial}}
+/* Keep the field and counters together at each difficulty. */
+.shell {
+  --table: min(808px, max(460px, var(--height)));
+}
+.shell:has(option[value="easy"]:checked) {
+  --table: min(530px, max(400px, var(--height)));
+}
+.field-heading {
+  color: var(--gold);
+}
+.field-heading strong {
+  font:
+    600 20px Georgia,
+    serif;
+}
+.board {
+  border-color: #688196;
+  box-shadow: none;
+}
+.status-grid .status-card {
+  flex-direction: column;
+  gap: 2px;
+  align-items: start;
+}
+.status-grid .status-card span {
+  font-size: 13px;
+}
+.status .result-card {
+  padding: 12px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.result-card > strong {
+  font:
+    600 22px Georgia,
+    serif;
+}
+.status .result-card > span {
+  text-transform: none;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+.status .message {
+  font-size: 14px;
+}
+body:is(.won, .lost) .field-panel {
+  box-shadow: none;
+}
+.infinite-shell {
+  padding: 0;
+  min-width: 0;
+  width: min(1200px, 100%);
+}
+.infinite-shell .viewport {
+  height: clamp(240px, 100dvh - 180px, 720px);
+}
+@media (max-width: 1000px) and (orientation: portrait), (max-width: 760px) {
+  .status-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .status-grid .status-card {
+    align-items: center;
+  }
+  .minimap-card {
+    grid-column: 1/-1;
+    justify-items: center;
+  }
+  .minimap-card canvas {
+    max-width: 270px;
+  }
+  .field-heading {
+    flex-direction: row;
+    align-items: center;
+  }
+  .infinite-shell .viewport {
+    height: 55dvh;
+  }
+  .field-panel {
+    gap: 5px;
+  }
+  .hint {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 6px;
+  }
+  .topbar .controls {
+    display: contents;
+  }
+
+  .topbar .controls .icon-button {
+    min-width: 44px;
+    width: 44px;
+    padding: 0;
+  }
+
+  .infinite-shell .topbar {
+    grid-template-columns: 1fr repeat(3, auto);
+  }
+  .topbar .primary {
+    grid-column: -3/-1;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .title {
+    grid-column: 1/-3;
+  }
+  .topbar .controls select {
+    max-width: none;
+    width: 100%;
+    min-width: 0;
+  }
+  .status-grid .status-card span {
+    font-size: 11px;
+  }
+  .infinite-shell .status-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .field-heading strong {
+    font-size: 16px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) and (min-width: 540px) {
+  .shell,
+  .infinite-shell {
+    width: min(100%, 960px);
+    grid-template-columns: minmax(0, 1fr) clamp(238px, 36vw, 310px);
+    grid-template-rows: auto 1fr;
+    gap: 6px 12px;
+  }
+  .game-layout,
+  .infinite-layout {
+    display: contents;
+  }
+  .field-panel,
+  .world-panel {
+    grid-column: 1;
+    grid-row: 1/3;
+    align-self: start;
+    position: sticky;
+    top: var(--safe-top);
+    gap: 4px;
+  }
+  .field-panel .board-wrap {
+    width: min(100%, 100dvh - 52px);
+    margin: auto;
+  }
+  .infinite-shell .viewport {
+    height: calc(100dvh - 68px);
+  }
+  .hint {
+    display: none;
+  }
+  .topbar,
+  .status {
+    grid-column: 2;
+    order: 0;
+  }
+  .status {
+    align-self: start;
+    padding: 8px;
+    gap: 7px;
+    grid-template-columns: 1fr;
+  }
+  .topbar,
+  .infinite-shell .topbar {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 4px;
+  }
+  .infinite-shell .topbar {
+    grid-template-columns: 1fr auto auto auto;
+  }
+  .topbar .controls {
+    display: contents;
+  }
+  .title {
+    grid-column: 1/-3;
+  }
+  h1 {
+    font-size: 22px;
+  }
+  .topbar .primary {
+    grid-column: -3/-1;
+    grid-row: 1;
+    padding-inline: 8px;
+  }
+  .topbar .controls select {
+    min-width: 0;
+    width: 100%;
+    padding-inline: 2px;
+  }
+  .infinite-shell .controls select {
+    font-size: 13px;
+  }
+  .status-grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .infinite-shell .status-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .status-grid .status-card span {
+    font-size: 11px;
+  }
+  .status-grid .status-card strong {
+    font-size: 15px;
+  }
+}
+@media (max-height: 680px) and (max-width: 950px) {
+  .result-card > strong {
+    font-size: 17px;
+  }
+  .status .message {
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .status .result-card {
+    padding-top: 4px;
+  }
+  .status {
+    gap: 5px;
+    padding: 7px;
+  }
+  .stats,
+  .status details {
+    padding-top: 4px;
+  }
+  .stats br {
+    display: none;
+  }
+  .stats strong {
+    margin-left: 4px;
+  }
+  .shell,
+  .game-layout {
+    gap: 7px;
+  }
+}

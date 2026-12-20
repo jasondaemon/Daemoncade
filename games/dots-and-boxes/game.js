@@ -90,6 +90,7 @@ function render() {
     node.textContent = node.dataset.owner = labels[game.boxes[i]];
   });
   $("turn").textContent = winner === null ? labels[turn] : "Done";
+  $("turn").closest(".status").dataset.active = winner !== null ? "done" : turn === 0 ? "first" : "second";
   $("turn").dataset.owner = winner === null ? labels[turn] : "";
   $("a").textContent = "A " + score[0];
   $("b").textContent = "B " + score[1];

@@ -184,3 +184,10 @@ edge, switch apps mid-stroke, then return and make another move. Check that
 the room code can still be pasted and the finished sketch saved. Test on
 Safari and Android with gesture navigation enabled. Browser emulation cannot
 reproduce OS back gestures or the native iOS touch menu.
+
+## Board game layouts
+
+Run `node tools/rooms/table-layout.cjs http://127.0.0.1:4174/` against a static
+checkout with Playwright and Chrome. It checks the shared tabletop layout
+on desktop and simulated touch devices, including the Hangman and iMines
+variants. The four match games also check rules, turns and restart.

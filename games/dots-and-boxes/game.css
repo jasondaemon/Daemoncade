@@ -13,6 +13,7 @@ body {
   position: relative;
   container-type: inline-size;
   isolation: isolate;
+  overflow: clip;
 }
 #board[data-turn="A"],
 [data-owner="A"],
