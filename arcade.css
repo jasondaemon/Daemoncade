@@ -474,18 +474,6 @@ main {
   border-left: 1px solid var(--line);
   padding-left: 12px;
 }
-.shelf-arrows {
-  display: flex;
-  gap: 8px;
-}
-.shelf-arrows .icon-button {
-  width: 30px;
-  height: 30px;
-}
-.shelf-arrows svg {
-  width: 15px;
-  height: 15px;
-}
 .release-filters {
   display: flex;
   align-items: center;
@@ -547,23 +535,17 @@ main {
   color: #dcf2b1;
 }
 .shelf {
-  display: flex;
-  gap: 15px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 20px 15px;
   padding: 5px 5px 12px;
   margin: 0 -5px;
-  scrollbar-color: #485238 transparent;
-  scrollbar-width: thin;
 }
 .game-tile {
   padding: 0;
   background: none;
   text-align: left;
-  flex: 0 0 calc((100% - 75px) / 6);
-  min-width: 145px;
-  scroll-snap-align: start;
+  min-width: 0;
   border-radius: 10px;
 }
 .tile-cover {
@@ -960,12 +942,6 @@ dialog::backdrop {
     min-height: 46px;
   }
 }
-@media (min-width: 1600px) {
-  .game-tile {
-    flex-basis: calc((100% - 105px) / 8);
-    min-width: 150px;
-  }
-}
 @media (max-width: 1049px) {
   .masthead {
     gap: 25px;
@@ -996,9 +972,6 @@ dialog::backdrop {
   }
   .stage-art {
     width: 77%;
-  }
-  .game-tile {
-    flex-basis: calc((100% - 45px) / 4);
   }
   .keyboard-guide {
     gap: 12px;
@@ -1180,10 +1153,6 @@ dialog::backdrop {
   .collection-top {
     margin-bottom: 10px;
   }
-  .shelf-arrows .icon-button {
-    width: 36px;
-    height: 36px;
-  }
   .genre-filters {
     gap: 3px;
     margin-bottom: 8px;
@@ -1192,13 +1161,9 @@ dialog::backdrop {
     padding: 6px 9px;
     min-height: 36px;
   }
-  .game-tile {
-    flex-basis: 43%;
-    min-width: 132px;
-  }
   .shelf {
     gap: 12px;
-    scroll-snap-type: x mandatory;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     padding-bottom: 12px;
   }
   .tile-cover {
