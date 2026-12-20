@@ -84,7 +84,7 @@ async function run() {
     );
     console.log(n, "ready");
     stage = "setup";
-    await h.click("#shuffle");
+    if (n > 3) await h.click("#shuffle");
     if (n > 3) {
       await h.locator(".member button").first().click();
       if (n === 4) assert.ok(await h.isDisabled("#begin"));
