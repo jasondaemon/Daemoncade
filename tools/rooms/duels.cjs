@@ -68,6 +68,7 @@ async function test(browser, slug) {
     await g.click("#room-ready");
   } else await g.goto(await h.evaluate(() => window.link));
   stage = "admission";
+  await g.setViewportSize({ width: 320, height: 568 });
   await h.getByRole("button", { name: "Allow", exact: true }).click();
   await g.fill("#room-name", "Blake");
   await g.click("#room-ready");
@@ -78,6 +79,20 @@ async function test(browser, slug) {
   for (const p of [g, h])
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   if (check) assert.equal(await g.locator(".dark").first().getAttribute("data-index"), "31");
+  stage = "portrait and landscape";
+  async function fit(page, width, height) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      () =>
+        document.documentElement.scrollWidth <= innerWidth &&
+        ["#identity", "#message", "#board", "#turn", "#new", "#resign"].every((selector) => {
+          const r = document.querySelector(selector).getBoundingClientRect();
+          return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight + 1;
+        }),
+    );
+  }
+  await fit(g, 320, 568);
+  await fit(h, 844, 390);
   const path = check
     ? [
         [21, 17],
@@ -92,6 +107,10 @@ async function test(browser, slug) {
       : [0, 3, 1, 4, 2];
   for (const [i, value] of path.entries()) {
     stage = "move " + i;
+    if (i === 1) {
+      await fit(g, 568, 320);
+      await fit(h, 390, 844);
+    }
     await move(i % 2 ? g : h, value);
     if (i === 1 && !check) {
       await h.waitForSelector("#board:not([inert])");

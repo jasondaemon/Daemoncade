@@ -148,3 +148,10 @@ sender, turn, move number and legal move. Each peer applies the accepted
 moves with its own copy of the rules. Checkers transmits each jump separately,
 with mandatory continuation and promotion ending the turn. Online checkers
 draws on threefold repetition or after 512 moves including individual jumps.
+
+For touch and rotation coverage, serve the repository root locally with
+`python3 -m http.server 18149 --bind 127.0.0.1` and run
+`node tools/rooms/duel-mobile.cjs`. An optional base URL with a trailing
+slash selects another deployment. This uses Chrome touch emulation and
+checks portrait and landscape layouts, checker dragging, column taps
+between discs, and board state after rotation.
