@@ -15,9 +15,10 @@ test('dependency scanner handles multiline/minified imports without warning-stri
 });
 test('standalone package has all runtime models, local modules, notices and matching hashes',async()=>{
  const parent=await mkdtemp(join(tmpdir(),'sinkhole-package-test-')),out=join(parent,'build'),inventory=await packagePreview(out),paths=new Set(inventory.files.map(f=>f.path));
- assert.equal(inventory.version,'1.0.0');assert.equal(inventory.build,'qualification52');assert.equal(inventory.kind,'stable');assert.equal(inventory.acceptance.stable,true);assert.ok(inventory.acceptance.verificationLimits.length>=2);assert.equal(inventory.acceptance.music,'owner-confirmed-2026-10-31');
+ assert.equal(inventory.version,'1.4.0');assert.equal(inventory.build,'arena14');assert.equal(inventory.kind,'beta');assert.equal(inventory.acceptance.stable,false);assert.ok(inventory.acceptance.verificationLimits.length>=2);assert.equal(inventory.acceptance.music,'owner-confirmed-2026-10-31');
  const music=inventory.files.find(f=>f.path.endsWith('background-game-quiet.mp3'));assert.equal(music.license,'GPL-3.0-only');assert.equal(music.rightsConfirmation,'owner-confirmed-2026-10-31');assert.ok(paths.has(music.provenanceFile));
  for(const world of['metro','basecamp','deep','alien','orbit'])for(const spec of Object.values(modelPaths(world)))assert.ok(paths.has(resolveDependency(inventory.entry,spec)));
+ for(const p of ['games/sinkhole-city/metro/showdown.js','arcade/rooms/colyseus.js','games/sinkhole-city/route.js'])assert.ok(paths.has(p),p);
  assert.ok(paths.has('games/vendor/three/three.core.min.js'));
  assert.ok(paths.has('games/sinkhole-city/assets/sfx/background-game-quiet.mp3'));
  for(const path of['games/sinkhole-city/app.html','games/sinkhole-city/app-manifest.json','games/sinkhole-city/app-expedition.html','games/sinkhole-city/expedition-manifest.json','games/sinkhole-city/app-icon.png','games/shared/game-app.css','games/shared/game-app.js','games/sinkhole-city/metro/checkpoint.js'])assert.ok(paths.has(path),path);

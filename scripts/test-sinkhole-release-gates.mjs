@@ -16,7 +16,7 @@ try{
  await page.goto(`${process.env.SINKHOLE_BASE_URL||'http://127.0.0.1:4197'}/games/sinkhole-city/metro/?revision=qualification52`);
  await page.waitForFunction(()=>document.querySelector('#title-play').textContent==='Start game').catch(async error=>{console.log('BOOT DIAGNOSTIC',errors,await page.locator('#title-loading').textContent());throw error;});
  assert.deepEqual(await page.evaluate(()=>({previews:__qa.renderer.rimPreviews.size,styles:__qa.renderer.rimStyles.size})),{previews:0,styles:1});
- assert.equal(await page.locator('#frame-rate').textContent(),'30 FPS','new touch installs default to sustained rendering');
+ assert.equal(await page.locator('#frame-rate').textContent(),'Auto FPS','new touch installs use adaptive rendering');
  await page.locator('#title-play').click();assert.equal(await page.evaluate(()=>__qa.renderer.rimPreviews.size),0);
  await page.evaluate(()=>{window.previewOriginal=__qa.renderer.rimPreview;window.failedPreviews=0;__qa.renderer.rimPreview=()=>{failedPreviews++;throw Error('Injected optional thumbnail failure');};});
  await page.locator('#customize').click();await page.waitForFunction(()=>failedPreviews===11);

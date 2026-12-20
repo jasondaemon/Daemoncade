@@ -14,7 +14,7 @@ try{
   await page.goto(base+'/games/sinkhole-city/'+entry+'?install=1');
   const frame=page.frameLocator('#app-game');await frame.locator('#title-play').waitFor();await page.waitForFunction(()=>!document.querySelector('#app-game').contentDocument.querySelector('#title-play').disabled).catch(async e=>{console.log('LOAD STALL',errors,[...pending],await frame.locator('#status').textContent());throw e;});
   assert.deepEqual(errors,[],'candidate load errors');assert.notEqual(await frame.locator('#title-play').textContent(),'Retry loading');
-  assert.equal(await page.locator('#app-game').getAttribute('src'),'metro/index.html?revision=stable-1.0.0');
+  assert.equal(await page.locator('#app-game').getAttribute('src'),'metro/index.html?revision=arena-1.4.0');
   const manifest=await page.evaluate(async()=>await(await fetch(document.querySelector('link[rel=manifest]').href)).json());assert.equal(manifest.start_url,'./'+entry);assert.equal(manifest.id,'/games/sinkhole-city/'+entry);assert.equal(manifest.icons[0].src,'app-icon.png');
   assert.equal(await page.locator('.app-bar').isVisible(),!standalone);
   if(!standalone){assert.equal(await page.locator('#app-guide').isVisible(),true);await page.locator('#guide-close').click();}

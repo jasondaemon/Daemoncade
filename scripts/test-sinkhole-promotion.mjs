@@ -10,13 +10,13 @@ try{
   localStorage.setItem('sinkhole.metro.preferences.v1',JSON.stringify({sound:false,music:false,ambience:false}));
   localStorage.setItem('jasondaemon.sinkhole-city.best.v1','12345');localStorage.setItem('jasondaemon.sinkhole-city.best-by-scene.v1','{"metro":12345}');
  });
- await page.goto(base+'/games/sinkhole-city/?release=1.0.0');await page.waitForFunction(()=>document.querySelector('#title-play')?.textContent==='Continue campaign');
- assert.match(page.url(),/\/sinkhole-city\/metro\//);assert.equal(await page.title(),'Sinkhole City · 1.0.0');assert.match(await page.locator('.title-edition').innerText(),/1\.0\.0/);
+ await page.goto(base+'/games/sinkhole-city/?release=1.4.0');await page.waitForFunction(()=>document.querySelector('#title-play')?.textContent==='Continue campaign');
+ assert.match(page.url(),/\/sinkhole-city\/metro\//);assert.equal(await page.title(),'Sinkhole City · 1.4.0');assert.match(await page.locator('.title-edition').innerText(),/1\.4\.0/);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sinkhole.metro.career.v1')).records.cleanup.medal),3);
  assert.deepEqual(await page.evaluate(()=>[localStorage.getItem('jasondaemon.sinkhole-city.best.v1'),localStorage.getItem('jasondaemon.sinkhole-city.best-by-scene.v1')]),['12345','{"metro":12345}']);
- const game=await page.evaluate(async()=>{const response=await fetch('../game.json?release=1.0.0');return response.json();});assert.equal(game.version,'1.0.0');assert.equal(game.release_stage,'stable');
+ const game=await page.evaluate(async()=>{const response=await fetch('../game.json?release=1.4.0');return response.json();});assert.equal(game.version,'1.4.0');assert.equal(game.release_stage,'beta');
  const legacy=await page.request.get(base+'/games/sinkhole-city/legacy.html');assert.equal(legacy.status(),200);assert.match(await legacy.text(),/game\.js\?v=20260824-37/);
  const manifest=await page.evaluate(async()=>await(await fetch('../app-manifest.json')).json());assert.equal(manifest.id,'/games/sinkhole-city/app.html');assert.equal(manifest.icons[0].src,'app-icon.png');
  await page.locator('#title-play').click();await page.locator('#free').click();await page.locator('#pause').click();assert.ok(await page.locator('#resume').isVisible());assert.deepEqual(errors,[]);
- console.log('PASS: stable default redirect, accepted 3D version, catalog record, campaign and legacy save preservation, retained beta route, unchanged app identity, playable/pause loop.');
+ console.log('PASS: default redirect, beta 3D version, catalog record, campaign and legacy save preservation, retained beta route, unchanged app identity, playable/pause loop.');
 }finally{await browser.close();}

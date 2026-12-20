@@ -114,3 +114,74 @@
   .overlay { padding: 14px; }
   .overlay-card { max-width: 360px; }
 }
+
+/* The outer host owns the safe areas in Home Screen and arcade frames. */
+body { height: min(100dvh, var(--visible-height, 100dvh)); }
+body.direct {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+[hidden] { display: none !important; }
+button { min-height: 44px; min-width: 44px; }
+.controls {
+  position: absolute;
+  z-index: 5;
+  top: var(--tool-top, 8px);
+  right: var(--tool-right, 8px);
+  display: flex;
+  gap: 5px;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: #08182dec;
+  border-radius: 14px;
+  color: var(--cyan);
+}
+.controls button:active, #game-host.steering + #steer { background: #12334a; color: white; }
+.controls svg { fill: none; width: 20px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+#steer {
+  position: absolute;
+  bottom: 5px;
+  width: min(88%, 380px);
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--cyan);
+  background: linear-gradient(90deg, #061324, #10314c, #061324);
+  border: 1px solid #68e8ff42;
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  pointer-events: none;
+}
+.overlay { padding: 60px 12px 10px; }
+.overlay-card, .settings-card { max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.overlay-card { margin-bottom: min(50px, 4dvh); }
+.overlay-card small { color: #adc1d8; font-size: 12px; }
+.overlay-card .touch-help { display: none; }
+.overlay-card button { margin-top: 6px; }
+.overlay-card .secondary-action { margin-left: 0; }
+.settings-panel { padding: 10px; }
+.settings-card { padding: 20px; gap: 8px; }
+.settings-card label { font-size: 14px; gap: 4px; min-height: 44px; color: #c0d2e7; }
+.settings-card input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--cyan); }
+.settings-card select, .settings-card input[type=range] { min-height: 44px; font-size: 16px; margin: 0; }
+.settings-actions { flex-wrap: wrap; }
+#install-tip { display: flex; align-items: center; gap: 6px; font-size: 14px; }
+#install-tip a { color: var(--cyan); }
+#rotate { max-width: min(360px, 85vw); text-align: center; background: #09172a; color: var(--ink); border: 1px solid var(--cyan); padding: 24px; border-radius: 16px; }
+#rotate::backdrop { background: #030914; }
+@media (pointer: coarse) {
+  .overlay-card .desktop-help { display: none; }
+  .overlay-card .touch-help { display: block; }
+  #game-host canvas { filter: none; }
+}
+@media (max-height: 660px) {
+  .settings-card { padding: 12px; gap: 4px; }
+  .settings-card > p { display: none; }
+  .settings-card h2 { font-size: 24px; margin: 0; }
+  .overlay-card { padding: 16px; }
+}

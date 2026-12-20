@@ -13,7 +13,7 @@
     />
     <title>Daemoncade — Press play.</title>
     <link rel="icon" href="arcade/mark.svg" />
-    <link rel="stylesheet" href="arcade.css?v=resume-1" />
+    <link rel="stylesheet" href="arcade.css?v=display-1" />
   </head>
   <body>
     <svg
@@ -147,6 +147,9 @@
                 ><span class="play-corner" aria-hidden="true">↗</span></a
               ><a id="host-room" class="room-link" hidden>Start Room</a>
               <a id="join-room" class="room-link" hidden>Join Room</a>
+              <button id="expand-game" class="favorite-button" hidden aria-label="Play fullscreen" title="Play fullscreen">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+              </button>
               <button
                 class="favorite-button"
                 id="favorite"
@@ -173,6 +176,10 @@
             >
           </div>
         </section>
+        <aside id="phone-tip" hidden>
+          <span>Play without browser bars. <a id="install-game">Open the Home Screen guide</a></span>
+          <button aria-label="Dismiss Home Screen tip">×</button>
+        </aside>
         <section
           class="collection"
           id="collection"
@@ -300,6 +307,11 @@
       </p>
     </dialog>
     <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
-    <script type="module" src="arcade.js?v=stable-batch-1"></script>
+    <dialog id="game-view" aria-label="Game player">
+      <div id="game-host">
+        <div><button id="exit-game">‹ Arcade</button><strong></strong><button id="expand-again">Fullscreen</button></div>
+      </div>
+    </dialog>
+    <script type="module" src="arcade.js?v=sink14"></script>
   </body>
 </html>

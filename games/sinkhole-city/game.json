@@ -1,17 +1,22 @@
 {
   "title": "Sinkhole City",
   "slug": "sinkhole-city",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "release_stage": "stable",
   "order": 19,
   "category": "Arcade",
   "source": "OIAB",
-  "players": "Solo",
+  "players": "Solo or 2\u20134 online",
   "controls": "Keyboard or touch",
-  "summary": "Swallow six living worlds, collect creature rims, challenge AI rivals, and grow from atoms to galaxies in a continuous cosmic finale.",
+  "summary": "Swallow six worlds, tackle the daily challenge or compete and cooperate with friends in Metro and Basecamp.",
   "accent": "cyan",
-  "mark": "●",
+  "mark": "\u25cf",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "orientation": "auto",
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.0.0"
+  }
 }

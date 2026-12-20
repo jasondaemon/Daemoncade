@@ -20,7 +20,7 @@ try{
   await page.setViewportSize(viewport);await page.waitForTimeout(100);assert.ok(await page.evaluate(()=>{const r=document.querySelector('#panel .card').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;}),'four-button settings row fits the mission deck');
   await page.locator('#settings-open').click();const size=await page.locator('#frame-rate').boundingBox();assert.ok(size.height>=44);await page.locator('#close-options').click();
  }
- assert.equal(await page.locator('#frame-rate').innerText(),'30 FPS');await clickOption(page,'frame-rate');assert.equal(await page.locator('#frame-rate').innerText(),'60 FPS');await clickOption(page,'frame-rate');assert.equal(await page.locator('#frame-rate').innerText(),'30 FPS');
+ assert.equal(await page.locator('#frame-rate').innerText(),'Auto FPS');await clickOption(page,'frame-rate');assert.equal(await page.locator('#frame-rate').innerText(),'60 FPS');await clickOption(page,'frame-rate');assert.equal(await page.locator('#frame-rate').innerText(),'30 FPS');
  await clickOption(page,'quality');assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('sinkhole.metro.preferences.v1')).fps),30);
  await page.reload();await page.waitForFunction(()=>!document.querySelector('#start').disabled);await enterWorldMenu(page);assert.equal(await page.locator('#frame-rate').innerText(),'30 FPS');assert.equal(await page.locator('#quality').getAttribute('aria-pressed'),'true');
  const results=[];for(const [rate,native]of[[30,120],[60,120],[30,30],[60,60]]){
