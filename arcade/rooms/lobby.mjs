@@ -130,7 +130,7 @@ export function openLobby(action,game){
         row.append(button(text,()=>{requests.delete(id);net.send(type,{playerId:id});render()}));
       body.append(row);
     }
-    const ready=button(host()?"Start match":me?.ready?"Cancel ready":"Ready",()=>{
+    const ready=button(host()?(game.startLabel||"Start match"):me?.ready?"Cancel ready":"Ready",()=>{
       if((host()||!me.ready)&&!valid())return;
       if(host())net.send("room.start");
       else net.send("room.ready",{ready:!me.ready});
@@ -165,6 +165,11 @@ export function openLobby(action,game){
     if(host())broadcast();
     const transport={
       round,display,publish:net.publish,leave:net.leave,
+      state:value=>net.state(["play",round,value]),
+      privateState(slot,value){
+        const player=party.players.find(p=>p.slot===slot&&p.connected);
+        if(host()&&player&&slot!==0)net.snapshot(player.playerId,["private",round,value]);
+      },
       input:cmd=>net.input(["move",round,cmd])
     };
     game.start(self,party.players,transport,leave,(result,summary,outcome)=>{
@@ -218,9 +223,17 @@ export function openLobby(action,game){
           game.input(m.slot,m.payload[2]);
         return;
       }
+      case "game.snapshot":
       case "game.state":{
         if(!started||host())return;
-        const next=readParty(m.payload,party,optedIn);
+        const data=m.payload;
+        const direct=m.type==="game.snapshot";
+        if(Array.isArray(data)&&data.length===3&&data[0]===(direct?"private":"play")&&data[1]===party.round&&!party.finished){
+          if(direct)game.privateState?.(data[2]);else game.state?.(data[2]);
+          return;
+        }
+        if(direct)return;
+        const next=readParty(data,party,optedIn);
         if(!next)return;
         next.names.set(self.slot,party.names.get(self.slot));
         const restart=next.round!==party.round;

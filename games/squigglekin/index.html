@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#fff8e8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Squigglekin · Daemoncade</title>
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header><a href="../../" id="back">‹ Arcade</a><b>Squigglekin</b><button id="help">Rules</button></header>
+    <main>
+      <section id="home">
+        <img src="mascots.svg" alt="A tangerine and blueberry drawing together" />
+        <h1>Squigglekin</h1>
+        <p>Draw for your team. Guess before the other side gets a shot at stealing the point.</p>
+        <div class="actions" id="room-actions">
+          <a class="primary" href="?room=host">Start room</a><a href="?room=join">Join room</a>
+        </div>
+        <button id="local">Play on one device</button>
+        <small>2–3 together · 4+ in teams</small>
+      </section>
+      <section id="setup" hidden>
+        <p class="eyebrow">Before the first sketch</p>
+        <h2>Pick your teams</h2>
+        <p id="team-hint"></p>
+        <div class="actions">
+          <button id="add">+ Player</button><button id="shuffle">Shuffle teams</button>
+        </div>
+        <div id="groups"></div>
+        <div id="settings">
+          <label
+            >Draw time<select id="seconds">
+              <option value="45">45 sec</option>
+              <option value="60" selected>60 sec</option>
+              <option value="90">90 sec</option>
+            </select></label
+          >
+          <label
+            >Rounds<select id="cycles">
+              <option>1</option>
+              <option>2</option>
+              <option>3</option>
+            </select></label
+          >
+        </div>
+        <p id="plan"></p>
+        <button class="primary" id="begin">Let's draw</button>
+      </section>
+      <section id="play" hidden>
+        <div id="scoreboard"></div>
+        <div class="turn"><span id="counter"></span><span id="timer"></span></div>
+        <section id="pick">
+          <img src="mascots.svg" alt="" />
+          <h2 id="artist"></h2>
+          <p id="private"></p>
+          <button class="primary" id="peek">Show my two words</button>
+          <div id="cards" hidden></div>
+        </section>
+        <section id="live">
+          <div id="brief">
+            <h2 id="task"></h2>
+            <p id="sub"></p>
+          </div>
+          <div id="canvas-wrap">
+            <canvas width="1000" height="720" id="paper" aria-label="Shared drawing paper"></canvas>
+          </div>
+          <div id="tools">
+            <div id="colors"></div>
+            <div id="brushes"><button id="undo">Undo</button><button id="clear">Clear</button></div>
+          </div>
+          <form id="guess-form">
+            <input
+              id="guess"
+              aria-label="Your guess"
+              maxlength="48"
+              placeholder="Type a guess…"
+              enterkeyhint="send"
+              autocomplete="off"
+            /><button class="primary">Guess</button>
+          </form>
+          <div id="guesses" aria-live="polite"></div>
+          <div id="ref">
+            <button id="pass">Pass</button><button class="primary" id="give">They got it!</button>
+          </div>
+          <button id="next" class="primary">Next turn</button>
+          <div id="summary" hidden>
+            <h2 id="final"></h2>
+            <button id="again" class="primary">Play again</button>
+          </div>
+        </section>
+      </section>
+      <p id="notice" role="status"></p>
+      <button id="reset" hidden>Back to teams</button>
+    </main>
+    <dialog id="guide">
+      <h2>How to play</h2>
+      <p>
+        <b>Make teams.</b> With four or more, split into Tangerines and Blueberries. Take turns drawing, with
+        equal turns per team. With two or three, team up to beat a shared target.
+      </p>
+      <p>
+        <b>Pick in secret.</b> Only the artist looks. Pick an easy word for 2 points or a tricky one for 3.
+        Draw pictures only. No letters, numbers, talking or gestures.
+      </p>
+      <p>
+        <b>Guess!</b> Teammates type guesses or call them out. The artist can award a spoken answer with “They
+        got it!” On one device, hide your choices until the drawing starts.
+      </p>
+      <p>
+        <b>Last Splash.</b> When time runs out or the artist passes, the picture freezes. The other team has
+        12 seconds to steal 1 point. Most points wins. Equal scores share the win.
+      </p>
+      <button id="close" class="primary">Got it</button>
+    </dialog>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>SQUIGGLEKIN</small>
+      <h2 id="room-title">Your room</h2>
+      <p id="room-rules">Invite everyone before picking teams. The host keeps this tab open.</p>
+      <div id="room-body"></div>
+      <p id="room-note" role="status"></p>
+      <button id="room-exit">Return to arcade</button>
+    </dialog>
+    <script type="module" src="game.mjs"></script>
+  </body>
+</html>
