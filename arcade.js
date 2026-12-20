@@ -1,4 +1,4 @@
-import {STORAGE_KEY,ART,catalogGames,initialState,collection,toggleFavorite,recordLaunch,neighbor,gameURL,iconURL,artURL} from './arcade/model.mjs?v=launcher-1';
+import {STORAGE_KEY,ART,catalogGames,initialState,collection,toggleFavorite,recordLaunch,neighbor,gameURL,iconURL,artURL} from './arcade/model.mjs?v=launcher-2';
 
 const $=selector=>document.querySelector(selector);
 const shelf=$('#games'),stage=$('#stage'),play=$('#play'),favorite=$('#favorite');
@@ -7,7 +7,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 let games=[],state,visible=[],view='all',genre='All',audio=null,padFrame=0;
 let storageAvailable=true,loadRequest=0;
 
-function readState(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'null');}catch{storageAvailable=false;return null;}}
+function readState(){let raw;try{raw=localStorage.getItem(STORAGE_KEY);}catch{storageAvailable=false;return null;}try{return JSON.parse(raw||'null');}catch{return null;}}
 function save(){
   try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}
   catch{storageAvailable=false;$('#storage-note').textContent='Favorites and recent games are available for this visit. Browser storage is unavailable. Your game saves have not been changed.';}
@@ -76,7 +76,10 @@ function select(slug,{focus=false,quiet=false,scroll=true}={}){
   }
   for(const tile of shelf.children){const selected=tile.dataset.slug===slug;tile.classList.toggle('selected',selected);tile.setAttribute('aria-pressed',String(selected));tile.tabIndex=selected?0:-1;tile.querySelector('.tile-badge').hidden=!selected;}
   const selected=shelf.querySelector(`[data-slug="${slug}"]`);
-  if(selected&&scroll)selected.scrollIntoView({inline:'nearest',block:'nearest',behavior:reducedMotion.matches?'instant':'smooth'});
+  if(selected&&scroll){
+    const left=selected.getBoundingClientRect().left-shelf.getBoundingClientRect().left+shelf.scrollLeft-(shelf.clientWidth-selected.clientWidth)/2;
+    shelf.scrollTo({left:Math.max(0,left),behavior:reducedMotion.matches?'instant':'smooth'});
+  }
   if(focus)selected?.focus({preventScroll:true});
   const index=visible.findIndex(g=>g.slug===slug);$('.selection-number').hidden=index<0;
   $('#selection-index').textContent=String(index+1).padStart(2,'0');$('#selection-total').textContent=String(visible.length).padStart(2,'0');

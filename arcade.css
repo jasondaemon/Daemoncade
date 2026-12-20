@@ -15,3 +15,5 @@ dialog{color:var(--text);background:#1b1f16;border:1px solid #4a533b;border-radi
 @media(min-width:1050px) and (max-height:800px){.stage{height:390px}.stage-copy{padding:20px 30px 30px 12px}.stage[data-title-style="serif"] h1{font-size:74px}.stage-kicker{font-size:9px;margin-bottom:9px}.stage-description{-webkit-line-clamp:2;margin-bottom:11px}.game-traits{margin-bottom:14px}.game-traits span{font-size:9px;padding:3px 6px}.stage-details{font-size:8px;margin-top:10px}.stage.long-title h1{font-size:44px}}
 @media(max-width:700px){.stage.long-title h1{font-size:37px;letter-spacing:-1px}.stage-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media(min-width:1050px) and (max-height:800px){.stage{height:350px}}
+@media(max-width:700px){.stage{height:480px}.header-actions .icon-button{width:40px;height:40px}.header-actions{margin-top:-5px}.shelf-arrows .icon-button{width:36px;height:36px}.genre-button{min-height:36px}}
