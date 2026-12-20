@@ -105,7 +105,8 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     m.shown=true;over=true;paused=true;onlineStatus();
     for(const d of document.querySelectorAll("dialog[open]"))d.close();
     m.result(m.end===-1?"Draw":m.end===m.index?"Your people endure":m.net.display(m.slots[m.end])+" wins",
-      "Dominion · "+m.slots.length+" players · "+Math.floor(simElapsed/60)+"m "+Math.floor(simElapsed%60)+"s");
+      "Dominion · "+m.slots.length+" players · "+Math.floor(simElapsed/60)+"m "+Math.floor(simElapsed%60)+"s",
+      m.end===-1?"draw":m.end===m.index?"win":"loss");
     playCue(m.end===m.index?"victory":"defeat");
   }
   async function publishWorld(){

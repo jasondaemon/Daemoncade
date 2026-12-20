@@ -1,14 +1,5 @@
-// Nicknames are optional, ephemeral display text. Only the relay assigns seats.
-// Accept a small alphabet after normalization. Reject invisible formatting,
-// markup, fake role labels and names which look like generated seat labels.
-export function nickname(raw){
-  if(typeof raw!=="string"||raw.length>48||/[\p{C}\p{Default_Ignorable_Code_Point}]/u.test(raw))return null;
-  const name=raw.normalize("NFKC").replace(/^ +| +$/g,"");
-  if(!name)return "";
-  if([...name].length>12||!/^[\p{L}\p{Nd}]+(?:[ '-][\p{L}\p{Nd}]+)*$/u.test(name))return null;
-  if(/^(host|guest|admin|server|moderator|system|you|player\d*)$/i.test(name.replace(/[ '-]/g,"")))return null;
-  return name;
-}
+import {nickname} from "../profile.mjs";
+export {nickname};
 
 export function label(names,slot){
   const name=names.get(slot);

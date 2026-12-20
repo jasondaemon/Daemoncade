@@ -1,3 +1,4 @@
+import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
 import {
   STORAGE_KEY,
   ART,
@@ -404,7 +405,7 @@ function favoriteCurrent() {
   renderShelf({ scroll: false });
 }
 function launch() {
-  if (!current() || searchDialog.open || helpDialog.open) return;
+  if (!current() || searchDialog.open || helpDialog.open || profile.open) return;
   play.click();
 }
 function renderSearch() {
@@ -467,6 +468,7 @@ async function load() {
     if (!next.length) throw new Error("Empty catalog");
     if (request !== loadRequest) return;
     games = next;
+    if (profile.open) showRecords();
     state = initialState(readState(), games);
     const requested = new URLSearchParams(location.search).get("game");
     if (games.some((g) => g.slug === requested)) state.selected = requested;
@@ -576,7 +578,7 @@ document.addEventListener("keydown", (event) => {
     event.target.closest('input,textarea,[contenteditable="true"]')
   )
     return;
-  if (searchDialog.open || helpDialog.open) return;
+  if (searchDialog.open || helpDialog.open || profile.open) return;
   if (event.key === "/") {
     event.preventDefault();
     openSearch();
@@ -625,7 +627,7 @@ function pollPad(t) {
       : pressed(15) || pad.axes[0] > 0.55
         ? 1
         : 0;
-  const modal = searchDialog.open || helpDialog.open;
+  const modal = searchDialog.open || helpDialog.open || profile.open;
   if (
     direction &&
     (!lastDirection || direction !== lastDirection || t >= repeatAt) &&
@@ -639,6 +641,7 @@ function pollPad(t) {
   if (pressed(1) && !lastButtons[1]) {
     if (searchDialog.open) searchDialog.close();
     else if (helpDialog.open) helpDialog.close();
+    else if (profile.open) profile.open = false;
     else if (view !== "all" || genre !== "All" || multiplayerOnly) {
       multiplayerOnly = false;
       setView("all");
@@ -676,5 +679,67 @@ window.addEventListener("pageshow", () => {
   }
   startPad();
 });
+
+
+const profile = $("#profile");
+const profileName = $("#profile-name");
+const feedback = $("#profile-feedback");
+function refreshName() {
+  $("#profile-label").textContent = readName() || "Player";
+}
+let recordRequest = 0;
+async function showRecords() {
+  const request = ++recordRequest;
+  const list = $("#profile-records");
+  list.replaceChildren();
+  function row(title, win, loss, draw) {
+    const line = document.createElement("div");
+    line.append(span("", title), span("", [win+" W", loss+" L", draw+" D"].join(" · ")));
+    list.append(line);
+  }
+  for (const game of games) {
+    const {win, loss, draw} = roomRecord(game.slug);
+    if (win + loss + draw) row(game.title + " · Rooms", win, loss, draw);
+  }
+  try {
+    const {summarize} = await import("./games/meddle/records.mjs?v=gold1");
+    if (request !== recordRequest) return;
+    const {matches,wins} = summarize(localStorage);
+    if (matches) row("Meddle · Solo", wins, matches - wins, 0);
+  } catch {}
+  if (!list.children.length) list.textContent = "Complete a Meddle match to see your record.";
+}
+profile.querySelector("summary").addEventListener("click", () => {
+  if (profile.open) return;
+  profileName.value = readName();
+  feedback.textContent = "";
+  showRecords();
+});
+$("#profile-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = nickname(profileName.value);
+  if (value === null) {
+    feedback.textContent = "Use 1–12 letters or digits with single spaces, hyphens or apostrophes. Role names are reserved.";
+    profileName.focus();
+  } else if (!saveName(value)) {
+    feedback.textContent = "Browser storage is unavailable.";
+  } else {
+    profileName.value = value;
+    feedback.textContent = value ? "Name saved." : "Name cleared.";
+    refreshName();
+  }
+});
+document.addEventListener("click", e => {
+  if (!profile.contains(e.target)) profile.open = false;
+});
+profile.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    profile.open = false;
+    profile.querySelector("summary").focus();
+  }
+});
+window.addEventListener("pageshow", refreshName);
+window.addEventListener("storage", refreshName);
+refreshName();
 load();
 startPad();

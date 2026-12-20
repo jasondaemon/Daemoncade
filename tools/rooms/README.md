@@ -22,7 +22,14 @@ player number. The relay permits game messages only after kickoff, so approve
 requests by sharing the code privately and confirming who is requesting entry
 outside the game. A display name provides no proof of identity.
 
-The shared lobby keeps names in page memory. It normalizes and validates at
+The arcade header saves one optional name per browser origin. A lobby edit
+updates that default at kickoff. Clear the name and save to remove it. The
+profile shows Meddle's existing solo history and separate per-game win, loss
+and draw counts from completed room rounds. Changing the name keeps these
+counts. These are editable local records. Room credentials stay in memory.
+Storage failure leaves gameplay available without persistence.
+
+The shared lobby normalizes and validates at
 entry, on the host, and again on receiving roster updates. It renders names as
 text. The first valid name binds to the relay-assigned seat for the room.
 Matching names get seat numbers. Names stay out of matchmaking, URLs and saves.

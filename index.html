@@ -73,8 +73,23 @@
           </button>
         </nav>
         <div class="header-actions">
-          <span class="free-play"><i></i> FREE PLAY</span
-          ><button
+          <details id="profile">
+            <summary title="Player name and records"><bdi id="profile-label">Player</bdi></summary>
+            <div class="profile-panel">
+              <form id="profile-form">
+                <label for="profile-name">Display name</label>
+                <div class="profile-edit">
+                  <input id="profile-name" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Up to 12 characters" aria-describedby="profile-feedback" />
+                  <button type="submit">Save</button>
+                </div>
+                <p id="profile-feedback" role="status"></p>
+              </form>
+              <h2>My records</h2>
+              <div id="profile-records"></div>
+              <p>Names and records stay in this browser. Your name is shared with players when a match starts. Clear the field and save to use a player number.</p>
+            </div>
+          </details>
+          <button
             class="icon-button"
             id="search-open"
             aria-label="Search games"

@@ -1,3 +1,4 @@
+import {readName,saveName,recordRound} from "../profile.mjs";
 import {channel,codePattern,enabled} from "./channel.mjs";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
@@ -18,15 +19,15 @@ export function openLobby(action,game){
     frame:b=>{if(started&&!ended&&!party.finished&&!host())game.frame(b)},status,closed});
   const leave=()=>{net.leave();exit()};
   const field=node("label","Display name · optional"),input=document.createElement("input");
-  const hint=node("span","Shared with players at kickoff. Leave blank for a player number.");
+  const hint=node("span","Saved in this browser at kickoff and shared with players. Blank uses a player number.");
   field.id="room-profile";input.id="room-name";input.placeholder="Up to 12 characters";
-  input.autocomplete="off";input.spellcheck=false;input.maxLength=24;
+  input.value=readName();input.autocomplete="off";input.spellcheck=false;input.maxLength=24;
   hint.id="name-hint";hint.setAttribute("role","status");input.setAttribute("aria-describedby",hint.id);
   field.append(input,hint);body.before(field);
   function valid(){
     const ok=nickname(input.value)!==null;
     input.setAttribute("aria-invalid",String(!ok));
-    hint.textContent=ok?"Shared at kickoff. Leave blank for a player number.":
+    hint.textContent=ok?"Saved here and shared at kickoff. Blank uses a player number.":
       "Use 1–12 letters or digits with single spaces, hyphens or apostrophes. Role names are reserved.";
     if(!ok)input.focus();
     return ok;
@@ -140,8 +141,9 @@ export function openLobby(action,game){
       round,display,publish:net.publish,leave:net.leave,
       input:cmd=>net.input(["move",round,cmd])
     };
-    game.start(self,party.players,transport,leave,(result,summary)=>{
-      if(ended||party.round!==round)return;
+    game.start(self,party.players,transport,leave,(result,summary,outcome)=>{
+      if(ended||party.finished||party.round!==round)return;
+      recordRound(game.slug,outcome);
       party.finished=true;
       title.textContent=result;
       $("#room-rules").textContent="Round "+round+" · "+summary;
@@ -178,6 +180,7 @@ export function openLobby(action,game){
       case "room.started":
         if(started)return;
         party.names.set(self.slot,nickname(input.value)||"");
+        saveName(input.value);
         input.value="";
         begin();
         if(!host())announce();
@@ -222,7 +225,7 @@ export function openLobby(action,game){
   }
   for(let i=0;i<8;i++){
     const input=document.createElement("input");inputs.push(input);fields.append(input);
-    input.maxLength=1;input.required=true;input.autocomplete="off";input.spellcheck=false;
+    input.maxLength=1;input.required=true;input.value=readName();input.autocomplete="off";input.spellcheck=false;
     input.setAttribute("aria-label","Character "+(i+1));input.onfocus=()=>input.select();
     input.onpaste=e=>{e.preventDefault();const s=e.clipboardData.getData("text").trim();fill(s,s.length>=8?0:i)};
     input.oninput=()=>{const s=input.value;input.value="";fill(s,i)};
