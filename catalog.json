@@ -1,6 +1,22 @@
 {
   "games": [
     {
+      "title": "The Names We Own",
+      "slug": "the-names-we-own",
+      "version": "1.0.0-rc.3",
+      "release_stage": "beta",
+      "order": 29,
+      "category": "Adventure",
+      "source": "Daemoncade",
+      "players": "Solo",
+      "controls": "Type commands or select actions",
+      "orientation": "auto",
+      "summary": "A village vanishes from a road sign. Follow the missing names through an animated text adventure where your choices shape who gets home.",
+      "accent": "gold",
+      "mark": "N",
+      "icon": "icon.png"
+    },
+    {
       "title": "Apex Run",
       "slug": "apex-run",
       "version": "0.5.0-alpha.37",
@@ -20,20 +36,24 @@
     {
       "title": "Meddle",
       "slug": "meddle",
-      "version": "0.2.0-beta.1",
-      "release_stage": "beta",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 28,
       "category": "Strategy",
       "source": "Daemoncade",
-      "players": "Solo",
-      "controls": "Mouse or touch",
+      "players": "Solo or 2–4 online",
+      "controls": "Mouse, keyboard or touch",
       "mobile_ready": true,
-      "orientation": "landscape",
-      "summary": "Sculpt an isometric world, shelter an autonomous tribe, challenge a rival deity, and turn influence into world-shaking power.",
+      "orientation": "auto",
+      "summary": "Raise mountains, split valleys and lead a growing civilization against up to three rival gods. Fight for the Crown, conquer four worlds or build freely in Sandbox.",
       "accent": "gold",
       "mark": "M",
       "icon": "icon.webp",
-      "metric": "score"
+      "metric": "score",
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Circuit Rush",
@@ -239,19 +259,23 @@
     {
       "title": "Chess",
       "slug": "chess",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "release_stage": "stable",
       "order": 15,
       "category": "Board",
       "source": "OIAB",
-      "players": "Solo or local two-player",
-      "controls": "Mouse or touch",
-      "summary": "Play a complete chess game against a local computer opponent or someone sharing the board.",
+      "players": "Solo or 2–3 players",
+      "controls": "Mouse, keyboard or touch",
+      "summary": "Play classic chess or face two rivals across a hexagonal board. Challenge the computer, share a screen or start a private room.",
       "accent": "gold",
       "mark": "♞",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Checkers",

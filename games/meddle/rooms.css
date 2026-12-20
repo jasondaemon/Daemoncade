@@ -1,0 +1,4 @@
+@import url("../../arcade/rooms/lobby.css");
+#net-status:not(:empty){position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:20;background:#161821ef;border:1px solid #ffd872;padding:10px 14px;color:#ffdf91;text-align:center;pointer-events:none}
+body.online .speed-row,body.online #share,body.online.guest #pause,body.online [data-power=armageddon]{display:none!important}
+body.online :is(#rival-label,.faction.player>span,#realms button){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}

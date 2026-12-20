@@ -1,6 +1,77 @@
 export function populationOf(people, houses, faction) {
-  return people.filter((person) => person.faction === faction).length
+  return people.filter((person) => person.faction === faction).reduce((sum, person) => sum + bandSize(person), 0)
     + houses.filter((house) => house.faction === faction).reduce((sum, house) => sum + house.pop, 0);
+}
+
+export function bandSize(person) {
+  return Number.isInteger(person?.members) && person.members > 0 ? Math.min(4, person.members) : 1;
+}
+
+export function bandTier(person) {
+  if (Number.isInteger(person?.rank) && person.rank >= 1 && person.rank <= 3) return person.rank;
+  const experience = Math.max(0, Number(person?.experience) || 0);
+  return experience >= 8 ? 3 : experience >= 3 ? 2 : 1;
+}
+
+export function awardBandExperience(person, amount = 1) {
+  person.experience = Math.max(0, (Number(person.experience) || 0) + Math.max(0, Number(amount) || 0));
+  person.rank = person.experience >= 8 ? 3 : person.experience >= 3 ? 2 : 1;
+  return person.rank;
+}
+
+export function followerMaximumHealth(person) {
+  return person?.champion ? 120 : 18 * bandSize(person);
+}
+
+export function recoverFollowerHealth(person, dt, simElapsed, cooldown = 10, rate = .25) {
+  const maximum = followerMaximumHealth(person), hp = Number(person?.hp) || 0;
+  if (hp <= 0 || hp >= maximum || !Number.isFinite(dt) || dt <= 0 || !Number.isFinite(simElapsed)) return 0;
+  const lastHarmAt = Number.isFinite(person.lastHarmAt) ? person.lastHarmAt : simElapsed;
+  if (simElapsed - lastHarmAt < cooldown) return 0;
+  const gained = Math.min(maximum - hp, dt * rate);
+  person.hp = hp + gained;
+  return gained;
+}
+
+export function dwellingVeteranExperience(house) {
+  return Math.max(0, Number(house?.veteranExperience) || 0);
+}
+
+export function withdrawDwellingVeteran(house) {
+  const experience = dwellingVeteranExperience(house);
+  house.veteranExperience = 0;
+  return experience;
+}
+
+export function followerAnimationFrame(person, elapsed = 0) {
+  if ((person?.combatUntil || 0) > elapsed) return 3 + Math.floor((elapsed + (Number(person?.id) || 0) * .03125) * 9) % 3;
+  if ((person?.movingUntil || 0) <= elapsed) return 0;
+  return Math.floor(Math.max(0, Number(person?.age) || 0) * 7) % 3;
+}
+
+export function mergeFollowerBands(target, source, maximum = 4) {
+  const sourceSize = bandSize(source), moved = Math.min(sourceSize, Math.max(0, maximum - bandSize(target)));
+  if (!moved) return 0;
+  const movedExperience = (Number(source.experience) || 0) * moved / sourceSize;
+  const sourceHealth = Math.max(0, Number(source.hp) || 0), movedHealth = sourceHealth * moved / sourceSize;
+  target.members = bandSize(target) + moved;
+  target.hp = Math.min(target.members * 18, Math.max(0, Number(target.hp) || 0) + movedHealth);
+  awardBandExperience(target, movedExperience);
+  const harmTimes = [target.lastHarmAt, source.lastHarmAt].filter(Number.isFinite);
+  if (harmTimes.length) target.lastHarmAt = Math.max(...harmTimes);
+  source.members = sourceSize - moved;
+  source.experience = Math.max(0, (Number(source.experience) || 0) - movedExperience);
+  source.rank = source.experience >= 8 ? 3 : source.experience >= 3 ? 2 : 1;
+  source.hp = source.members > 0 ? Math.min(sourceHealth - movedHealth, source.members * 18) : 0;
+  return moved;
+}
+
+export function applyFollowerCasualty(person) {
+  const size = bandSize(person);
+  if (size <= 1) return { dead: true, lost: 1 };
+  person.members = size - 1;
+  person.hp = Math.max(6, Math.min(person.members * 18, 10));
+  return { dead: false, lost: 1 };
 }
 
 export function terminalOutcome(playerPopulation, rivalPopulation, elapsed) {
@@ -52,17 +123,19 @@ export function advanceDwelling(house) {
   return true;
 }
 
-export function captureDwelling(house, faction) {
+export function captureDwelling(house, faction, population = 1, veteranExperience = 0) {
   house.faction = faction;
-  house.pop = 1;
+  house.pop = Math.max(1, Math.floor(population));
+  house.veteranExperience = Math.max(0, Number(veteranExperience) || 0);
   house.hp = 20 + house.level * 10;
 }
 
 export function releaseForReckoning(houses) {
   const released = [];
   for (const house of houses) {
+    const veteranExperience = withdrawDwellingVeteran(house);
     for (let index = 0; index < house.pop; index += 1) {
-      released.push({ faction: house.faction, x: house.x, y: house.y });
+      released.push({ faction: house.faction, x: house.x, y: house.y, experience: index === 0 ? veteranExperience : 0 });
     }
     house.pop = 0;
   }
@@ -115,8 +188,10 @@ export function findTerrainPath({heights,landmarks=[],bogs=new Set(),water,size,
 }
 
 export const MATCH_VARIANTS = Object.freeze({
-  classic: Object.freeze({ name: "Classic contest", summary: "Every power is available; ordinary conquest or Reckoning can end the world.", reckoning: true }),
-  mortal: Object.freeze({ name: "Mortal contest", summary: "Reckoning is sealed. Win through followers, champions, terrain, and ordinary conquest.", reckoning: false })
+  classic: Object.freeze({ name:"Classic", summary:"Conquer all rivals or hold the Crown for 15s to unlock Reckoning.", reckoning:true }),
+  mortal: Object.freeze({ name:"Conquest", summary:"Eliminate every rival. No Reckoning.", reckoning:false }),
+  dominion: Object.freeze({ name:"Dominion", summary:"Claim shrines in 5s. Hold two for 45s or defeat all rivals.", reckoning:false }),
+  sandbox: Object.freeze({ name:"Sandbox", summary:"Build and experiment without rival armies or a time limit.", reckoning:false })
 });
 
 export function matchVariantRule(id) {
@@ -357,14 +432,14 @@ export function clusterFollowerGroups(people, radius = 3) {
 }
 
 export function followerGroupStatus(group, elapsed = 0) {
-  return { count: group.length, fighting: group.some(person => (person.combatUntil || 0) > elapsed) };
+  return { count: group.reduce((sum, person) => sum + bandSize(person), 0), fighting: group.some(person => (person.combatUntil || 0) > elapsed) };
 }
 
 export function followerReadout(person) {
-  const maximum = person.champion ? 120 : 18;
+  const members = bandSize(person), maximum = person.champion ? 120 : 18 * members;
   const strength = Math.max(0, Math.min(maximum, Math.round(person.hp || 0)));
   const ratio = strength / maximum;
-  const role = person.champion ? "champion" : person.leader ? "leader" : "follower";
+  const role = person.champion ? "champion" : person.leader ? "leader" : bandTier(person) === 3 ? "warrior band" : bandTier(person) === 2 ? "fighter band" : "follower";
   const condition = ratio <= .33 ? "fading" : ratio < .55 ? "wounded" : ratio < .8 ? "steady" : "strong";
   return { role, strength, maximum, condition };
 }
@@ -387,7 +462,7 @@ export function onboardingDecision({ profileRaw = null, legacyCampaignRaw = null
   return { showTutorial: !returning, returning, validLegacy, profile };
 }
 
-export function isValidGameSave(value, size = 34) {
+export function isValidGameSave(value, size = 34, allowedFactions = size > 34 ? ["player", "rival", "rival2"] : ["player", "rival"]) {
   if (!value || typeof value !== "object" || value.version !== 1 || value.complete === true) return false;
   if (!Number.isInteger(value.currentWorld) || value.currentWorld < 0 || value.currentWorld > 3) return false;
   if (!Number.isInteger(value.worldSeed) || value.worldSeed < 0) return false;
@@ -397,10 +472,18 @@ export function isValidGameSave(value, size = 34) {
   if (![value.mana, value.rivalMana, value.water, value.elapsed, value.simElapsed, value.nextId].every(Number.isFinite)) return false;
   if (!value.beacon || !value.camera || !value.factionStarts) return false;
   const point = item => item && Number.isFinite(item.x) && Number.isFinite(item.y) && item.x >= 0 && item.y >= 0 && item.x <= size && item.y <= size;
-  if (!point(value.beacon) || !point(value.camera) || !point(value.factionStarts.player) || !point(value.factionStarts.rival)) return false;
-  if (!value.houses.every(house => point(house) && ["player", "rival"].includes(house.faction) && Number.isInteger(house.level) && house.level >= 1 && house.level <= 4 && Number.isFinite(house.pop))) return false;
-  if (!value.people.every(person => point(person) && ["player", "rival"].includes(person.faction) && Number.isFinite(person.hp))) return false;
+  if (!point(value.beacon) || !point(value.camera) || !allowedFactions.every(faction=>point(value.factionStarts[faction]))) return false;
+  if (!value.houses.every(house => point(house) && allowedFactions.includes(house.faction) && Number.isInteger(house.level) && house.level >= 1 && house.level <= 4 && Number.isFinite(house.pop) && (house.veteranExperience === undefined || Number.isFinite(house.veteranExperience) && house.veteranExperience >= 0))) return false;
+  if (!value.people.every(person => point(person) && allowedFactions.includes(person.faction) && Number.isFinite(person.hp) && (person.members === undefined || Number.isInteger(person.members) && person.members >= 1 && person.members <= 4) && (person.rank === undefined || Number.isInteger(person.rank) && person.rank >= 1 && person.rank <= 3) && (person.experience === undefined || Number.isFinite(person.experience) && person.experience >= 0) && (person.lastHarmAt === undefined || Number.isFinite(person.lastHarmAt) && person.lastHarmAt >= 0))) return false;
   return true;
+}
+
+export function multiFactionOutcome(populations, elapsed, grace = 10) {
+  if (elapsed <= grace) return null;
+  const player = Number(populations.player) || 0;
+  if (player <= 0) return false;
+  const enemies = Object.entries(populations).filter(([id]) => id !== "player").reduce((sum, [,count]) => sum + Math.max(0, Number(count) || 0), 0);
+  return enemies <= 0 ? true : null;
 }
 
 export function dwellingGrowthInterval(level) {
@@ -437,4 +520,22 @@ export function separatedStarts(size, random, minimumDistance = size * .58) {
     if (distance >= minimumDistance) return { player, rival, distance };
   }
   return best;
+}
+
+// Deterministic farthest-point placement for modes with more than two factions.
+// Classic continues to use separatedStarts() unchanged.
+export function separatedFactionStarts(size, random, count = 3, minimumDistance = size * .42) {
+  const margin = Math.max(5, Math.round(size * .13)), candidates = [];
+  for (let y = margin; y <= size - margin; y += 2) for (let x = margin; x <= size - margin; x += 2) candidates.push({ x: x + .5, y: y + .5 });
+  const starts = [candidates[Math.floor(random() * candidates.length)]];
+  while (starts.length < count) {
+    let best = null, bestDistance = -1;
+    for (const point of candidates) {
+      const nearest = Math.min(...starts.map(start => Math.hypot(point.x - start.x, point.y - start.y)));
+      if (nearest > bestDistance) { best = point; bestDistance = nearest; }
+    }
+    if (!best || bestDistance < minimumDistance) return null;
+    starts.push(best);
+  }
+  return starts;
 }

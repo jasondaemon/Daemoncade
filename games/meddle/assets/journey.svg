@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 120" preserveAspectRatio="none">
+<defs>
+ <pattern id="sea" width="30" height="18" patternUnits="userSpaceOnUse"><path fill="none" stroke="#81b7c3" stroke-opacity=".34" d="M2 5h6m10 9h8"/></pattern>
+ <path id="land" d="M-8 22L12 8l30 7 19-9 29 9 7 13 25 11 13-6 8 11-15 19-15-4-8 16-24 5-10 20-30 4-8-14-30-8-11 7ZM123 8l27-8 32 15 12-9 14 7-4 19 22 5 7 16-9 25-38 2-23 21-21-12 7-19 9-12-10-31-26-6ZM247 5l44-8 26 17 12-3 19 20 23 5 8 36-27-2-25 17-39-10-34 10-15-22 8-28-9-16ZM380 4l25 15 29-14 18 7 20-10 19 10v71l-23-10-11 10-27-12-22 6-15-12 2-25-19-18Z"/>
+ <g id="ridge"><path fill="#52636c" d="M0 20L14 0l15 20Z"/><path fill="#ccdce0" d="M6 12L14 0l8 11-7-3-3 4-2-3Z"/></g>
+ <g id="pine"><path fill="#244c39" d="M0 15L4 7H2L7 0l5 7h-2l4 8Z"/></g>
+</defs>
+<path fill="#234459" d="M0 0h480v120H0z"/><path fill="url(#sea)" d="M0 0h480v120H0z"/>
+<use href="#land" y="4" fill="#51453c" stroke="#a7c5bd" stroke-width="4"/>
+<use href="#land" fill="#71834f" stroke="#cebd82" stroke-width="2"/>
+<path fill="#9e553c" d="M249 7l39-6 34 21 13 1 17 19-10 19-37-3-33 12-23-18 9-13-12-17Z"/>
+<path fill="#96afba" d="M387 10l14 14 33-16 22 7 25-10v66l-21-8-31 4-29-18 2-17Z"/>
+<path stroke="#426477" fill="none" stroke-width="6" d="M175 0l-3 22 13 12-12 14 10 18-10 25"/>
+<use href="#pine" x="14" y="23"/><use href="#pine" x="25" y="16"/><use href="#pine" x="74" y="22"/><use href="#pine" x="94" y="46"/><use href="#pine" x="202" y="46"/>
+<use href="#ridge" x="260" y="17"/><use href="#ridge" x="313" y="26"/><use href="#ridge" x="388" y="24"/><use href="#ridge" x="435" y="15"/><use href="#ridge" x="450" y="29"/>
+<path d="M56 42Q84 17 121 42T183 49Q243 22 300 39T420 42" fill="none" stroke="#ffe6a1" stroke-width="3" stroke-dasharray="5 5"/>
+</svg>

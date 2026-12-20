@@ -1,0 +1,149 @@
+html,body{overscroll-behavior:none;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#world{touch-action:none}
+body .game-shell{height:100dvh;width:100%;min-height:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;grid-template-rows:48px 66px minmax(0,1fr)}
+.game-shell .topbar{padding:4px 14px;height:auto;min-height:0}
+.brand .sigil{width:27px;height:27px}
+.brand h1{font-size:19px}
+.game-shell .command-deck{padding:5px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr);gap:12px;min-height:0}
+.command-deck .faction,.command-deck .mana-panel{min-width:0;margin:0;padding-block:0}
+.command-deck .faction small{font-size:10px;letter-spacing:0}
+#world-state{margin:0}
+.game-shell .play-area{display:grid;grid-template-columns:minmax(0,1fr) 232px;grid-template-rows:minmax(0,1fr);height:auto;min-height:0}
+.play-area .world-wrap{height:auto;min-height:0}
+.world-wrap .map-key,.camera-help,.camera-readout,.sidebar .eyebrow,#order-state,#order-help,#event-history,.sidebar #overview-help,.sidebar #overview-legend{display:none!important}
+.world-wrap .map-navigation{width:auto;padding:3px;border-radius:6px}
+.map-navigation .camera-grid{display:flex;gap:2px}
+.map-navigation button[data-pan]{display:none}
+.map-navigation .camera-grid button{height:36px;width:36px;padding:0;font-size:16px}
+.play-area .sidebar{display:flex;flex-flow:column nowrap;height:auto;min-height:0;overflow:auto;gap:9px;padding:12px;background:linear-gradient(#1b2029,#10121a)}
+.sidebar>section{flex:none;padding:0 0 8px;border:0;border-bottom:1px solid #ffffff19;margin:0}
+.sidebar .overview-panel{order:-3}
+.sidebar .camera-panel{order:-2}
+.sidebar .chronicle{order:-1}
+#overview{width:100%;height:auto;max-height:108px}
+.sidebar #rival-intent,#advice,#status,#tool-hint{font:12px/1.32 system-ui;letter-spacing:.01em;margin:5px 0;color:#dad7c9}
+#rival-intent{color:var(--duel-ink,#ffaaa0)!important}
+#advice{color:#8ce1cf;order:3}
+.sidebar button,.top-actions button{border-radius:5px}
+.sidebar .speed-row{display:flex;margin:0;gap:4px;align-items:center}
+.speed-row button{flex:1;min-height:30px}
+.sidebar .powers{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.sidebar .powers button,.sidebar .tool,.sidebar .order{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 0;min-height:46px;height:auto}
+.sidebar button span,.sidebar button small{font-size:10px;letter-spacing:0}
+.powers button b,.tool b,.order b{font-size:16px}
+.sidebar .orders-panel{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.orders-panel .orders{grid-column:1/-1}
+.orders-panel button small{display:none}
+.orders-panel #beacon,.orders-panel #consolidate-bands{margin:0;display:flex;align-items:center;justify-content:center;padding:0 3px;min-height:36px}
+#switcher{display:none}
+#outcome .modal-card{background:radial-gradient(ellipse at top,#394441,#151923 66%);text-align:center;border-top:3px solid var(--gold)}
+#outcome h2{color:#ffe6aa}
+#tally{font:14px/1.6 system-ui;color:var(--cyan)}
+@media(max-height:880px),(max-width:850px){
+ #switcher{display:flex;gap:4px;order:-5;flex:none}
+ #switcher button{flex:1;min-width:0;min-height:39px;background:#151923;color:#d0caba;border:1px solid #464650;padding:2px;font-size:12px}
+ #switcher [aria-pressed=true]{color:#f4cd76;border-color:currentColor;background:#312b24}
+ .sidebar:not([data-panel=land]) .tool-panel,.sidebar:not([data-panel=tribe]) .orders-panel,.sidebar:not([data-panel=powers]) .powers-panel{display:none}
+ .sidebar .tool-panel,.sidebar .orders-panel,.sidebar .powers-panel{order:-4}
+}
+@media(max-width:850px),(max-height:550px){
+ body .game-shell{grid-template-rows:40px 49px minmax(0,1fr)}
+ .game-shell .topbar{padding:2px 5px}
+ .topbar .brand .sigil,.command-deck .faction small,.command-deck #world-state{display:none}
+ .topbar .brand h1{display:block;font-size:13px;letter-spacing:1px}
+ .topbar .top-actions{display:flex;gap:3px}
+ .top-actions button{font-size:10px;padding:2px 5px;min-height:33px}
+ .game-shell .command-deck{padding:2px 6px;gap:4px;grid-template-columns:21% 1fr 21%}
+ .command-deck .faction{display:flex;flex-direction:column;align-items:center;gap:0;padding:0}
+ .command-deck .faction span,.command-deck .faction strong{font-size:11px;line-height:16px}
+ .command-deck .faction strong{font-size:18px}
+ #world-name{font-size:9px;letter-spacing:0;margin:0;padding:0;white-space:nowrap}
+ .command-deck .mana-panel{padding:0}
+ .sidebar .camera-panel,.sidebar .overview-panel,.sidebar .chronicle{display:none}
+ .sidebar[data-panel=map] :is(.camera-panel,.overview-panel,.chronicle){display:block}
+ .sidebar[data-panel=map] #advice{display:none}
+ .play-area .sidebar{padding:6px;gap:3px}
+ #overview{width:160px;max-height:80px}
+ .sidebar .powers button{min-height:52px}
+ #tool-hint,#advice{font-size:11px;margin:2px}
+}
+@media(max-width:650px) and (orientation:portrait){
+ .game-shell .play-area{grid-template-columns:100%;grid-template-rows:minmax(0,1fr) 196px}
+ .sidebar[data-panel=map]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:39px auto auto}
+ #switcher,.sidebar .chronicle{grid-column:1/-1}
+ .sidebar[data-panel=map] #status{display:none}
+ .sidebar .focus-row{display:flex;flex-direction:column}
+ .sidebar .focus-row button{min-height:36px}
+ .sidebar .tool,.sidebar .order{min-height:52px}
+ .topbar .top-actions button{padding-inline:3px}
+ .sidebar[data-panel=powers] #advice{display:none}
+}
+@media(min-width:851px) and (min-height:551px){#switcher [data-show=map]{display:none}}
+@media(max-width:355px){.topbar .brand{display:none}}
+@media(max-width:620px){
+ .sidebar[data-panel=tribe] .orders-panel{display:grid!important}
+ .sidebar:not([data-panel=tribe]) .orders-panel{display:none!important}
+ .sidebar .chronicle .speed-row{display:flex!important}
+ .sidebar[data-panel=map] .chronicle{display:block!important}
+}
+.sidebar .powers button:last-child{grid-column:auto}
+.sidebar .powers button:disabled{opacity:.65}
+.sidebar .powers button.selected{border-color:#ffcc65;color:#ffeab3}
+.sidebar .powers{grid-template-rows:auto auto}
+.sidebar .powers button{min-width:0}
+.sidebar .powers button span{font-size:11px}
+#world{cursor:crosshair}
+@media(max-width:650px) and (orientation:portrait){
+ .sidebar[data-panel=map]{grid-template-rows:39px 95px 38px}
+ .sidebar[data-panel=map] #rival-intent{display:none}
+ .sidebar[data-panel=map] .chronicle{padding:0;min-height:0}
+ .sidebar .speed-row button{min-height:35px}
+}
+.launch-copy .opponents{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0;color:#ebd294;font-size:15px}
+#cpu-count{font:14px system-ui;color:#fff4d8;border:1px solid #937850;background:#201f24;padding:9px 12px;border-radius:4px;max-width:70%}
+.launch-copy .map-choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.launch-copy .map-choice label{min-width:0;padding:9px 2px;flex-direction:column;align-items:center;text-align:center;gap:4px}
+.launch-copy .map-choice label:has(:disabled){opacity:.42}
+.launch-copy .map-choice b{font:600 12px system-ui;letter-spacing:0}
+.launch-copy .map-choice small{font:11px system-ui;letter-spacing:0}
+.launch-card .launch-copy{max-height:calc(100dvh - 36px);overflow:auto;padding:24px}
+[data-realm=rival]{color:#ff887e}
+[data-realm=rival2]{color:#ffc85a}
+[data-realm=rival3]{color:#d4a8ff}
+#realms button:disabled{opacity:.52}
+@media(max-width:620px){
+ .launch-card .launch-copy{max-height:none;padding:16px}
+ .launch-copy .map-choice b{font-size:11px}
+}
+.campaign-target:not([hidden]){display:flex;grid-column:1/-1;align-items:center;justify-content:center;gap:10px;color:#f3db9a;font-size:13px}
+#priority{padding:6px;background:#222631;color:#f7ead0;border:1px solid #716955;border-radius:4px}
+@media(max-width:650px) and (orientation:portrait){
+ .orders-panel:has(.campaign-target:not([hidden])){gap:3px}
+ .sidebar[data-panel=tribe]:has(.campaign-target:not([hidden])) #advice{display:none}
+}
+.command-deck #realms:not([hidden]){display:flex;align-items:center;gap:4px;justify-content:flex-end}
+#realms button{background:#12161e;font:600 12px system-ui;border:1px solid currentColor;padding:3px 1px;flex:1;min-width:0;letter-spacing:0;border-radius:4px}
+#realms button b{display:block;font:bold 17px/20px Georgia,serif;font-variant-numeric:tabular-nums}
+#realms:not([hidden])+.rival{display:none}
+.game-shell .command-deck:has(#realms:not([hidden])){grid-template-columns:1fr 1.6fr minmax(180px,1.2fr)}
+@media(max-width:700px){
+ .game-shell .command-deck:has(#realms:not([hidden])){grid-template-columns:19% 1fr 40%;gap:3px;padding-inline:4px}
+ #realms button{font-size:10px;padding:2px 0}
+ #realms button b{font-size:14px}
+ .command-deck:has(#realms:not([hidden])) #world-name{overflow:hidden;text-overflow:ellipsis;max-width:100%}
+}
+#resume-battle:not([hidden]){
+ position:absolute;z-index:6;top:clamp(118px,19%,180px);left:50%;transform:translate(-50%,-50%);
+ display:flex;align-items:center;gap:16px;padding:8px 9px 8px 18px;
+ color:#fff0c9;background:#10141bf5;border:1px solid #d9b961;border-radius:5px;
+ box-shadow:0 4px 20px #0006;white-space:nowrap;font:600 16px Georgia,serif;
+}
+#resume-battle b{padding:10px 14px;background:#efcd78;border-radius:3px;color:#181519;font:700 14px system-ui}
+#resume-battle:is(:hover,:focus-visible) b{background:#ffe6a7}
+.world-wrap:has(#resume-battle:not([hidden])) .toast{display:none}
+@media(max-width:1020px),(max-height:550px){
+ #resume-battle:not([hidden]){top:53%;font-size:14px;gap:10px;padding-left:12px}
+}
+.game-shell[data-opponent="rival2"]{--red:#f5b740;--duel-ink:#ffc85a}
+.game-shell[data-opponent="rival3"]{--red:#c79aff;--duel-ink:#d4a8ff}
+.game-shell .faction.rival #rival-label{color:var(--duel-ink,#ffaaa0)}

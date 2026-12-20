@@ -1,3 +1,5 @@
+import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
+import { isRoomOrigin } from "./arcade/rooms/environment.mjs?v=multiplayer-1";
 import {
   STORAGE_KEY,
   ART,
@@ -198,7 +200,6 @@ function select(
           ? "Online multiplayer"
           : game.players,
     ];
-    $("#stage-mode-note").hidden = mode !== "preview";
     if (game.mobile_ready) traits.push("Touch ready");
     else if (/keyboard/i.test(game.controls)) traits.push("Keyboard");
     $("#game-traits").replaceChildren(...traits.map((t) => span("", t)));
@@ -208,7 +209,18 @@ function select(
         ? `v${game.version}`
         : `${game.release_stage === "beta" ? "Beta" : "Early access"} · ${game.version}`;
     play.href = gameURL(game);
-    play.setAttribute("aria-label", `Play ${game.title}`);
+    const rooms = game.multiplayer?.online === true && isRoomOrigin(location.origin);
+    $(".stage-actions").classList.toggle("has-rooms", rooms);
+    $("#stage-mode-note").hidden = !rooms;
+    $("#stage-mode-note").textContent = game.slug === "chess" ? "Private rooms · 2–3 players" : "Private rooms · 2–4 players";
+    play.querySelector("span").textContent = rooms ? "Solo Play" : "Play now";
+    for (const action of ["host", "join"]) {
+      const link = $("#"+action+"-room");
+      link.hidden = !rooms;
+      if (rooms) link.href = play.href+"?room="+action;
+      else link.removeAttribute("href");
+    }
+    play.setAttribute("aria-label", rooms ? `Solo Play · ${game.title}` : `Play ${game.title}`);
     play.hidden = false;
     favorite.hidden = false;
     if (!quiet) {
@@ -324,7 +336,7 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
         : "More games to discover.";
       $("#empty-copy").textContent =
         multiplayerOnly && hiddenMatches.some((g) => g.slug === "meddle")
-          ? "Enable beta games to see Meddle’s multiplayer test listing. Online play is not connected yet."
+          ? "Enable the Beta filter to play Meddle with friends."
           : hiddenMatches.length
             ? "Include early releases using the filters below."
             : "No multiplayer games match these filters.";
@@ -337,6 +349,7 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
   if (!selected) {
     stage.dataset.game = "";
     play.hidden = favorite.hidden = true;
+    $("#host-room").hidden = $("#join-room").hidden = true;
   }
   if (selected) select(selected, { focus, quiet, scroll, persist: false });
 }
@@ -393,7 +406,7 @@ function favoriteCurrent() {
   renderShelf({ scroll: false });
 }
 function launch() {
-  if (!current() || searchDialog.open || helpDialog.open) return;
+  if (!current() || searchDialog.open || helpDialog.open || profile.open) return;
   play.click();
 }
 function renderSearch() {
@@ -456,6 +469,7 @@ async function load() {
     if (!next.length) throw new Error("Empty catalog");
     if (request !== loadRequest) return;
     games = next;
+    if (profile.open) showRecords();
     state = initialState(readState(), games);
     const requested = new URLSearchParams(location.search).get("game");
     if (games.some((g) => g.slug === requested)) state.selected = requested;
@@ -472,6 +486,7 @@ async function load() {
     $("#stage-description").textContent =
       "The game collection couldn’t load. Check your connection and try again.";
     $("#error").hidden = false;
+    $("#host-room").hidden = $("#join-room").hidden = true;
     play.hidden = true;
     favorite.hidden = true;
   }
@@ -516,7 +531,7 @@ $("#include-prerelease").addEventListener("click", () => {
   renderShelf();
 });
 $("#retry").addEventListener("click", load);
-play.addEventListener("click", (event) => {
+for (const link of [play, $("#host-room"), $("#join-room")]) link.addEventListener("click", (event) => {
   const game = current();
   if (!game) {
     event.preventDefault();
@@ -559,7 +574,7 @@ document.addEventListener("keydown", (event) => {
     event.target.closest('input,textarea,[contenteditable="true"]')
   )
     return;
-  if (searchDialog.open || helpDialog.open) return;
+  if (searchDialog.open || helpDialog.open || profile.open) return;
   if (event.key === "/") {
     event.preventDefault();
     openSearch();
@@ -608,7 +623,7 @@ function pollPad(t) {
       : pressed(15) || pad.axes[0] > 0.55
         ? 1
         : 0;
-  const modal = searchDialog.open || helpDialog.open;
+  const modal = searchDialog.open || helpDialog.open || profile.open;
   if (
     direction &&
     (!lastDirection || direction !== lastDirection || t >= repeatAt) &&
@@ -622,6 +637,7 @@ function pollPad(t) {
   if (pressed(1) && !lastButtons[1]) {
     if (searchDialog.open) searchDialog.close();
     else if (helpDialog.open) helpDialog.close();
+    else if (profile.open) profile.open = false;
     else if (view !== "all" || genre !== "All" || multiplayerOnly) {
       multiplayerOnly = false;
       setView("all");
@@ -659,5 +675,67 @@ window.addEventListener("pageshow", () => {
   }
   startPad();
 });
+
+
+const profile = $("#profile");
+const profileName = $("#profile-name");
+const feedback = $("#profile-feedback");
+function refreshName() {
+  $("#profile-label").textContent = readName() || "Player";
+}
+let recordRequest = 0;
+async function showRecords() {
+  const request = ++recordRequest;
+  const list = $("#profile-records");
+  list.replaceChildren();
+  function row(title, win, loss, draw) {
+    const line = document.createElement("div");
+    line.append(span("", title), span("", [win+" W", loss+" L", draw+" D"].join(" · ")));
+    list.append(line);
+  }
+  for (const game of games) {
+    const {win, loss, draw} = roomRecord(game.slug);
+    if (win + loss + draw) row(game.title + " · Rooms", win, loss, draw);
+  }
+  try {
+    const {summarize} = await import("./games/meddle/records.mjs?v=gold1");
+    if (request !== recordRequest) return;
+    const {matches,wins} = summarize(localStorage);
+    if (matches) row("Meddle · Solo", wins, matches - wins, 0);
+  } catch {}
+  if (!list.children.length) list.textContent = "Complete a supported match to see your record.";
+}
+profile.querySelector("summary").addEventListener("click", () => {
+  if (profile.open) return;
+  profileName.value = readName();
+  feedback.textContent = "";
+  showRecords();
+});
+$("#profile-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const value = nickname(profileName.value);
+  if (value === null) {
+    feedback.textContent = "Use 1–12 letters or digits with single spaces, hyphens or apostrophes. Role names are reserved.";
+    profileName.focus();
+  } else if (!saveName(value)) {
+    feedback.textContent = "Browser storage is unavailable.";
+  } else {
+    profileName.value = value;
+    feedback.textContent = value ? "Name saved." : "Name cleared.";
+    refreshName();
+  }
+});
+document.addEventListener("click", e => {
+  if (!profile.contains(e.target)) profile.open = false;
+});
+profile.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    profile.open = false;
+    profile.querySelector("summary").focus();
+  }
+});
+window.addEventListener("pageshow", refreshName);
+window.addEventListener("storage", refreshName);
+refreshName();
 load();
 startPad();

@@ -13,7 +13,7 @@
     />
     <title>Daemoncade — Press play.</title>
     <link rel="icon" href="arcade/mark.svg" />
-    <link rel="stylesheet" href="arcade.css?v=launcher-6" />
+    <link rel="stylesheet" href="arcade.css?v=multiplayer-1" />
   </head>
   <body>
     <svg
@@ -81,8 +81,23 @@
           </button>
         </nav>
         <div class="header-actions">
-          <span class="free-play"><i></i> FREE PLAY</span
-          ><button
+          <details id="profile">
+            <summary title="Player name and records"><bdi id="profile-label">Player</bdi></summary>
+            <div class="profile-panel">
+              <form id="profile-form">
+                <label for="profile-name">Display name</label>
+                <div class="profile-edit">
+                  <input id="profile-name" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Up to 12 characters" aria-describedby="profile-feedback" />
+                  <button type="submit">Save</button>
+                </div>
+                <p id="profile-feedback" role="status"></p>
+              </form>
+              <h2>My records</h2>
+              <div id="profile-records"></div>
+              <p>Names and records stay in this browser. Your name is shared with players when a match starts. Clear the field and save to use a player number.</p>
+            </div>
+          </details>
+          <button
             class="icon-button"
             id="search-open"
             aria-label="Search games"
@@ -129,7 +144,9 @@
               <a class="play-button" id="play" hidden
                 ><svg><use href="#i-play" /></svg><span>Play now</span
                 ><span class="play-corner" aria-hidden="true">↗</span></a
-              ><button
+              ><a id="host-room" class="room-link" hidden>Start Room</a>
+              <a id="join-room" class="room-link" hidden>Join Room</a>
+              <button
                 class="favorite-button"
                 id="favorite"
                 aria-label="Add to favorites"
@@ -142,7 +159,7 @@
             <div class="stage-details">
               <span id="stage-controls"></span><span id="stage-version"></span>
               <span id="stage-mode-note" hidden
-                >Test listing · online play is not connected</span
+                >Private rooms · 2–4 players</span
               >
             </div>
           </div>
@@ -297,6 +314,6 @@
       </p>
     </dialog>
     <p class="sr-only" id="announcer" role="status" aria-live="polite"></p>
-    <script type="module" src="arcade.js?v=launcher-6"></script>
+    <script type="module" src="arcade.js?v=multiplayer-1"></script>
   </body>
 </html>
