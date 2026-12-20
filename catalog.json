@@ -259,19 +259,23 @@
     {
       "title": "Chess",
       "slug": "chess",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "release_stage": "stable",
       "order": 15,
       "category": "Board",
       "source": "OIAB",
-      "players": "Solo or local two-player",
-      "controls": "Mouse or touch",
-      "summary": "Play a complete chess game against a local computer opponent or someone sharing the board.",
+      "players": "Solo or 2–3 players",
+      "controls": "Mouse, keyboard or touch",
+      "summary": "Play classic chess or face two rivals across a hexagonal board. Challenge the computer, share a screen or start a private room.",
       "accent": "gold",
       "mark": "♞",
       "icon": "icon.webp",
       "metric": "score",
-      "mobile_ready": true
+      "mobile_ready": true,
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.1.0"
+      }
     },
     {
       "title": "Checkers",

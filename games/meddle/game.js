@@ -198,7 +198,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
   async function rooms(action){
     const [api,{openLobby}]=await Promise.all([import("./online.mjs"),import("../../arcade/rooms/lobby.mjs")]);
     openLobby(action,{
-      slug:"meddle",version:"1.1.0",maxPlayers:4,
+      slug:"meddle",version:"1.1.0",maxPlayers:4,compressed:true,
       names(){
         if(!match?.loaded)return;
         setRoster(activeIds());

@@ -1,205 +1,326 @@
-import { Chess } from "./vendor/chess.js";
+import { Match, encode, resign, packet, receive } from "./match.mjs";
+import { Board } from "./board.mjs";
 
 const $ = (id) => document.getElementById(id);
-const glyph = { wp: "♟", wn: "♞", wb: "♝", wr: "♜", wq: "♛", wk: "♚", bp: "♟", bn: "♞", bb: "♝", br: "♜", bq: "♛", bk: "♚" };
-const pieceName = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
-const value = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
-const key = "jasondaemon.chess.stats.v1";
-let chess = new Chess(), selected = "", orientation = "w", thinking = false, last = null, pendingAnimation = null;
-
+const board = new Board($("board"), choose);
+const action =
+  location.origin === "https://dev.jasondaemon.net" && /^\?room=(host|join)$/.exec(location.search)?.[1];
+let game,
+  room,
+  worker,
+  selected = -1,
+  view = 0,
+  waiting = "",
+  pending = false,
+  finished = false;
+const computer = () => !room && ["cpu", "bots"].includes($("mode").value);
+const colors = () => (game.size === 3 ? ["Ivory", "Black", "Ruby"] : ["White", "Black"]);
+const player = (i) => (room ? room.net.display(room.slots[i]) : colors()[i]);
+const myTurn = () =>
+  !game.done &&
+  !waiting &&
+  !pending &&
+  !worker &&
+  (room ? game.turn === room.me : !computer() || game.turn === 0);
+const statsKey = "jasondaemon.chess.stats.v1";
 function stats() {
-  try { return JSON.parse(localStorage.getItem(key)) || { wins: 0, losses: 0, draws: 0 }; }
-  catch { return { wins: 0, losses: 0, draws: 0 }; }
+  const data = { wins: 0, losses: 0, draws: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(statsKey));
+    for (const k of Object.keys(data))
+      if (Number.isSafeInteger(saved?.[k]) && saved[k] >= 0) data[k] = saved[k];
+  } catch {}
+  return data;
 }
-
-function save(result) {
-  const current = stats();
-  current[result] = (current[result] || 0) + 1;
-  localStorage.setItem(key, JSON.stringify(current));
-  GameScores.record({ game: "chess", mode: $("mode").value, difficulty: $("difficulty").value, value: current.wins, meta: { result } });
+function save(winner) {
+  const data = stats(),
+    result = winner === -1 ? "draws" : computer() && winner !== 0 ? "losses" : "wins";
+  data[result]++;
+  try {
+    localStorage.setItem(statsKey, JSON.stringify(data));
+    window.GameScores.record({
+      game: "chess",
+      mode: $("mode").value,
+      difficulty: $("difficulty").value,
+      value: data.wins,
+      meta: { result },
+    });
+  } catch {}
 }
-
-function squares() {
-  const ranks = orientation === "w" ? [8, 7, 6, 5, 4, 3, 2, 1] : [1, 2, 3, 4, 5, 6, 7, 8];
-  const files = orientation === "w" ? ["a", "b", "c", "d", "e", "f", "g", "h"] : ["h", "g", "f", "e", "d", "c", "b", "a"];
-  return ranks.flatMap((rank) => files.map((file) => file + rank));
+function render(animate = false) {
+  const labels = colors(),
+    tri = game.size === 3;
+  board.render(game, view, labels, selected, game.moves(selected), animate);
+  $("variant").textContent = tri ? "Three-player" : "Classic";
+  $("classic-help").hidden = tri;
+  $("tri-help").hidden = !tri;
+  $("difficulty").hidden = !computer();
+  $("undo").disabled = game.done || !game.actions.length;
+  $("resign").disabled = !!waiting || pending || game.done || game.out.includes(room?.me);
+  $("copy").textContent = tri ? "Copy moves" : "Copy PGN";
+  $("players").replaceChildren(
+    ...labels.map((color, i) => {
+      const row = document.createElement("div"),
+        name = document.createElement("b"),
+        tag = document.createElement("small");
+      const out = game.out.includes(i);
+      row.className = "player" + (out ? " out" : !game.done && game.turn === i ? " active" : "");
+      name.dir = "auto";
+      name.textContent = player(i);
+      tag.textContent = out
+        ? "Out"
+        : room
+          ? color + (i === room.me ? " · You" : "")
+          : computer()
+            ? i
+              ? "CPU"
+              : "You"
+            : "Player " + (i + 1);
+      row.title = name.textContent + " · " + tag.textContent;
+      row.append(name, tag);
+      return row;
+    }),
+  );
+  const { label, winner } = game.status;
+  $("turn").textContent = waiting
+    ? ""
+    : game.done
+      ? winner === -1
+        ? "Draw"
+        : player(winner) + " wins"
+      : worker
+        ? "Thinking…"
+        : room && game.turn === room.me
+          ? "Your turn · " + labels[game.turn]
+          : labels[game.turn] + " to move";
+  $("result").textContent = waiting || (pending ? "Sending…" : label === "In play" ? "" : label);
+  $("count").textContent = game.actions.length;
+  if ($("history").childElementCount !== game.history.length) {
+    $("history").replaceChildren(
+      ...game.history.map(({ seat, text }) => {
+        const li = document.createElement("li");
+        li.textContent = labels[seat] + " · " + text;
+        return li;
+      }),
+    );
+    $("history").scrollTop = $("history").scrollHeight;
+  }
+  if (room) $("stats").textContent = "Round " + room.net.round + " · You play " + labels[room.me];
+  else {
+    const s = stats();
+    $("stats").textContent =
+      "Local · " + s.wins + " wins · " + s.losses + " losses · " + s.draws + " draws";
+  }
 }
-
-function legal(from = selected) { return from ? chess.moves({ square: from, verbose: true }) : []; }
-function status() {
-  if (chess.isCheckmate()) return { done: true, label: "Checkmate", winner: chess.turn() === "w" ? "black" : "white" };
-  if (chess.isDraw()) return { done: true, label: "Draw", winner: "draw" };
-  return { done: false, label: chess.isCheck() ? "Check" : "In play" };
+function complete() {
+  if (!game.done || finished) return;
+  finished = true;
+  const { winner, label } = game.status;
+  if (!room) return save(winner);
+  const outcome =
+    winner === room.me ? "win" : winner === -1 && !game.out.includes(room.me) ? "draw" : "loss";
+  for (const d of [$("help"), $("promotion")]) if (d.open) d.close();
+  room.result(
+    winner === -1 ? "Draw" : winner === room.me ? "You win" : player(winner) + " wins",
+    label + " · " + game.history.length + " turns",
+    outcome,
+  );
 }
-function recordResult(current) {
-  if ($("mode").value === "cpu") save(current.winner === "white" ? "wins" : current.winner === "draw" ? "draws" : "losses");
-  else save(current.winner === "draw" ? "draws" : "wins");
+function publish() {
+  if (room?.host && !waiting) room.net.publish(packet(game, room.net.round));
 }
-
-function move(from, to, promotion = "q") {
-  if (thinking) return;
-  const applied = chess.move({ from, to, promotion });
-  if (!applied) return;
-  last = { from: applied.from, to: applied.to };
-  pendingAnimation = last;
-  selected = "";
-  const current = status();
-  if (current.done) { recordResult(current); render(); }
-  else if ($("mode").value === "cpu" && chess.turn() === "b") {
-    thinking = true;
+function updated() {
+  if ($("promotion").open) $("promotion").close();
+  selected = -1;
+  pending = false;
+  publish();
+  if (!game.done && computer() && game.turn !== 0) startCPU();
+  complete();
+  render(true);
+}
+function send(cmd) {
+  if (!myTurn() || !cmd) return;
+  if (room && !room.host) {
+    room.net.input([game.actions.length, ...cmd]);
+    pending = true;
+    selected = -1;
     render();
-    setTimeout(cpuMove, 180);
-  } else render();
+  } else if (game.apply(game.turn, cmd)) updated();
 }
-
-function clickSquare(square) {
-  if (thinking || status().done) return;
-  const piece = chess.get(square);
-  if ($("mode").value === "cpu" && chess.turn() !== "w") return;
-  if (selected) {
-    const target = legal().find((candidate) => candidate.to === square);
-    if (target) {
-      if (target.piece === "p" && (square.endsWith("8") || square.endsWith("1"))) return promote(target);
-      return move(target.from, target.to, target.promotion || "q");
-    }
-    if (square === selected) { selected = ""; return render(); }
+function choose(i) {
+  if (!myTurn()) return;
+  const candidates = game.moves(selected).filter((m) => m.to === i);
+  if (candidates.length > 1) {
+    const dialog = $("promotion"),
+      position = game,
+      ply = game.actions.length;
+    dialog.returnValue = "";
+    dialog.onclose = () => {
+      if (position !== game || game.actions.length !== ply) return;
+      const choice = candidates.find((m) => m.promotion === dialog.returnValue);
+      if (choice) send(encode(choice));
+    };
+    dialog.showModal();
+  } else if (candidates.length) send(encode(candidates[0]));
+  else {
+    selected = selected !== i && game.board[i]?.seat === game.turn ? i : -1;
+    render();
   }
-  selected = piece?.color === chess.turn() ? square : "";
-  render();
 }
-
-function promote(candidate) {
-  const dialog = $("promotion");
-  if (!dialog.showModal) return move(candidate.from, candidate.to, "q");
-  const done = () => {
-    dialog.removeEventListener("close", done);
-    move(candidate.from, candidate.to, ["q", "r", "b", "n"].includes(dialog.returnValue) ? dialog.returnValue : "q");
+function stopCPU() {
+  worker?.terminate();
+  worker = null;
+}
+function startCPU() {
+  const cpu = new Worker(new URL("./cpu.mjs", import.meta.url), { type: "module" });
+  worker = cpu;
+  cpu.onmessage = ({ data }) => {
+    if (worker !== cpu) return;
+    stopCPU();
+    if (game.apply(game.turn, data)) updated();
   };
-  dialog.addEventListener("close", done);
-  dialog.showModal();
+  cpu.onerror = () => {
+    if (worker !== cpu) return;
+    stopCPU();
+    render();
+    $("result").textContent = "Computer unavailable. Undo to retry.";
+  };
+  cpu.postMessage({ fen: game.classic?.fen(), state: game.variant, level: $("difficulty").value });
 }
-
-function evaluate(game, color) {
-  if (game.isCheckmate()) return game.turn() === color ? -100000 : 100000;
-  if (game.isDraw()) return 0;
-  let total = 0;
-  for (const row of game.board()) for (const piece of row) if (piece) total += (piece.color === color ? 1 : -1) * (value[piece.type] || 0);
-  if (game.isCheck()) total += game.turn() === color ? -30 : 30;
-  return total;
-}
-
-function search(game, depth, alpha, beta, color, budget) {
-  if (depth <= 0 || game.isGameOver() || budget.n++ > budget.max) return evaluate(game, color);
-  const maximize = game.turn() === color;
-  let best = maximize ? -Infinity : Infinity;
-  const moves = game.moves({ verbose: true }).sort((a, b) => (b.captured ? value[b.captured] : 0) - (a.captured ? value[a.captured] : 0));
-  for (const candidate of moves) {
-    const trial = new Chess(game.fen());
-    trial.move({ from: candidate.from, to: candidate.to, promotion: candidate.promotion || "q" });
-    const score = search(trial, depth - 1, alpha, beta, color, budget);
-    if (maximize) { best = Math.max(best, score); alpha = Math.max(alpha, best); }
-    else { best = Math.min(best, score); beta = Math.min(beta, best); }
-    if (beta <= alpha || budget.n > budget.max) break;
+function zoom(on) {
+  const area = $("board");
+  area.classList.toggle("zoomed", on);
+  $("zoom").textContent = on ? "Fit" : "Zoom";
+  $("zoom").setAttribute("aria-pressed", String(on));
+  if (on) {
+    const cell = board.cells[selected]?.g;
+    const r = area.getBoundingClientRect(),
+      c = cell?.getBoundingClientRect();
+    area.scrollLeft = c
+      ? c.left + c.width / 2 - r.left - r.width / 2
+      : (area.scrollWidth - area.clientWidth) / 2;
+    area.scrollTop = c
+      ? c.top + c.height / 2 - r.top - r.height / 2
+      : area.scrollHeight - area.clientHeight;
   }
-  return best;
 }
-
-function chooseCpu() {
-  const moves = chess.moves({ verbose: true }), difficulty = $("difficulty").value;
-  if (difficulty === "easy" && Math.random() < .7) return moves[Math.floor(Math.random() * moves.length)];
-  const depth = difficulty === "hard" ? 3 : difficulty === "medium" ? 2 : 1;
-  const budget = { n: 0, max: difficulty === "hard" ? 12000 : 2500 };
-  let best = -Infinity, pool = [];
-  for (const candidate of moves) {
-    const trial = new Chess(chess.fen());
-    trial.move({ from: candidate.from, to: candidate.to, promotion: candidate.promotion || "q" });
-    const score = search(trial, depth - 1, -Infinity, Infinity, "b", budget) + (Math.random() - .5) * (difficulty === "hard" ? 2 : 22);
-    if (score > best + 2) { best = score; pool = [candidate]; }
-    else if (Math.abs(score - best) <= 2) pool.push(candidate);
-  }
-  return pool[Math.floor(Math.random() * pool.length)] || moves[0];
-}
-
-function cpuMove() {
-  const candidate = chooseCpu();
-  thinking = false;
-  if (candidate) move(candidate.from, candidate.to, candidate.promotion || "q");
-}
-
-function animateMove(animation) {
-  if (!animation || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const from = $("board").querySelector(`[data-square="${animation.from}"]`);
-  const to = $("board").querySelector(`[data-square="${animation.to}"]`);
-  const piece = to?.querySelector(".piece");
-  if (!from || !to || !piece) return;
-  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
-  piece.animate([
-    { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(.94)`, zIndex: 5 },
-    { transform: "translate(0, 0) scale(1.06)", offset: .78, zIndex: 5 },
-    { transform: "translate(0, 0) scale(1)", zIndex: 5 },
-  ], { duration: 260, easing: "cubic-bezier(.2,.8,.2,1)" });
-}
-
-function render() {
-  const moves = legal(), current = status(), kingCheck = chess.isCheck() ? findKing(chess.turn()) : "", animation = pendingAnimation;
-  pendingAnimation = null;
-  const nodes = squares().map((square, index) => {
-    const button = document.createElement("button"), piece = chess.get(square);
-    button.type = "button";
-    button.dataset.square = square;
-    button.dataset.label = square[0] === "a" || square[1] === "1" ? square : "";
-    button.className = `square ${(Math.floor(index / 8) + index % 8) % 2 ? "dark" : ""}`;
-    button.ariaLabel = `${square}${piece ? ` ${piece.color === "w" ? "white" : "black"} ${pieceName[piece.type]}` : " empty"}`;
-    if (piece) {
-      const token = document.createElement("span");
-      token.className = `piece ${piece.color === "w" ? "white" : "black"}`;
-      token.textContent = glyph[piece.color + piece.type];
-      token.ariaHidden = "true";
-      button.append(token);
-    }
-    if (square === selected) button.classList.add("selected");
-    const target = moves.find((candidate) => candidate.to === square);
-    if (target) button.classList.add(target.captured ? "capture" : "target");
-    if (last && (square === last.from || square === last.to)) button.classList.add("last");
-    if (square === kingCheck) button.classList.add("check");
-    button.onclick = () => clickSquare(square);
-    return button;
-  });
-  $("board").replaceChildren(...nodes);
-  animateMove(animation);
-  $("turn").textContent = current.done ? "—" : thinking ? "Black thinking" : chess.turn() === "w" ? "White" : "Black";
-  $("result").textContent = current.label;
-  $("message").textContent = current.done ? (current.winner === "draw" ? "The game ends in a draw." : `${current.winner} wins by checkmate.`) : thinking ? "Computer is thinking…" : chess.isCheck() ? "The king is in check." : `${chess.turn() === "w" ? "White" : "Black"} to move.`;
-  $("history").replaceChildren(...chess.history().map((notation, index) => {
-    const item = document.createElement("li");
-    item.textContent = `${index + 1}. ${notation}`;
-    return item;
-  }));
-  const currentStats = stats();
-  $("stats").innerHTML = `Local record<br><strong>${currentStats.wins || 0} wins · ${currentStats.losses || 0} losses · ${currentStats.draws || 0} draws</strong>`;
-}
-
-function findKing(color) {
-  for (const row of chess.board()) for (const piece of row) if (piece?.type === "k" && piece.color === color) return piece.square;
-  return "";
-}
-
+$("zoom").onclick = () => zoom(!$("board").classList.contains("zoomed"));
 function reset() {
-  chess = new Chess(); selected = ""; last = null; pendingAnimation = null; thinking = false;
-  $("difficulty").hidden = $("mode").value !== "cpu";
+  zoom(false);
+  stopCPU();
+  game = new Match(room ? room.slots.length : ["bots", "three"].includes($("mode").value) ? 3 : 2);
+  view = room?.me || 0;
+  selected = -1;
+  pending = finished = false;
+  waiting = "";
+  $("setup").hidden = $("undo").hidden = !!room;
+  $("resign").hidden = !room;
+  $("new").textContent = room ? "Leave" : "New game";
   render();
 }
-
-$("new").onclick = reset;
+$("new").onclick = () => {
+  if (room) {
+    if (confirm(room.host ? "End the room for everyone?" : "Leave this room?")) room.leave();
+  } else reset();
+};
 $("mode").onchange = reset;
-$("flip").onclick = () => { orientation = orientation === "w" ? "b" : "w"; render(); };
+$("rules").onclick = () => $("help").showModal();
+$("flip").onclick = () => {
+  view = (view + 1) % game.size;
+  render();
+};
 $("undo").onclick = () => {
-  if (thinking) return;
-  if ($("mode").value === "cpu") { chess.undo(); chess.undo(); } else chess.undo();
-  last = null; pendingAnimation = null; selected = ""; render();
+  if (room || game.done || !game.actions.length) return;
+  stopCPU();
+  const moves = game.actions.slice();
+  do {
+    moves.pop();
+  } while (computer() && moves.length % game.size);
+  game = new Match(game.size);
+  for (const move of moves) game.apply(game.turn, move);
+  selected = -1;
+  render();
 };
 $("copy").onclick = async () => {
-  try { await navigator.clipboard.writeText(chess.pgn()); $("message").textContent = "PGN copied."; }
-  catch { $("message").textContent = "Copy was blocked by the browser."; }
+  const text =
+    game.classic?.pgn() ?? game.history.map(({ seat, text }) => colors()[seat] + " " + text).join("\n");
+  try {
+    await navigator.clipboard.writeText(text);
+    $("result").textContent = "Copied";
+  } catch {
+    $("result").textContent = "Clipboard unavailable";
+  }
+};
+$("resign").onclick = () => {
+  if (!room || !confirm("Resign this round?")) return;
+  const cmd = resign(room.me);
+  if (room.host) {
+    if (game.apply(room.me, cmd)) updated();
+  } else {
+    pending = true;
+    room.net.input([game.actions.length, ...cmd]);
+    render();
+  }
 };
 reset();
+if (action) {
+  const { openLobby } = await import("../../arcade/rooms/lobby.mjs");
+  openLobby(action, {
+    slug: "chess",
+    version: "1.1.0",
+    maxPlayers: 3,
+    start(self, players, net, leave, result) {
+      const slots = players.map((p) => p.slot);
+      // Alternate the first move across rematches without changing relay roles.
+      slots.push(...slots.splice(0, (net.round - 1) % slots.length));
+      room = { me: slots.indexOf(self.slot), host: self.role === "host", slots, net, leave, result };
+      reset();
+      publish();
+    },
+    names() {
+      if (room) render();
+    },
+    wait(text) {
+      waiting = text;
+      render();
+    },
+    stop() {
+      waiting = "Room closed";
+      stopCPU();
+    },
+    roster(players, reason) {
+      waiting = reason;
+      pending = false;
+      if (room.host) {
+        for (const [i, slot] of room.slots.entries()) {
+          if (!players.some((p) => p.slot === slot) && game.apply(i, resign(i))) {
+            selected = -1;
+            if ($("promotion").open) $("promotion").close();
+          }
+        }
+        publish();
+        complete();
+      }
+      render();
+    },
+    sync: publish,
+    input(slot, cmd) {
+      if (waiting || !Array.isArray(cmd) || cmd.length !== 4 || cmd[0] !== game.actions.length) return;
+      const seat = room.slots.indexOf(slot);
+      if (game.apply(seat, cmd.slice(1))) updated();
+    },
+    frame(bytes) {
+      try {
+        const before = game.actions.length;
+        if (!receive(game, room.net.round, bytes)) return;
+        if (before !== game.actions.length) updated();
+        else if (pending) {
+          pending = false;
+          render();
+        }
+      } catch {
+        room.net.leave();
+      }
+    },
+  });
+}

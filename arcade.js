@@ -211,6 +211,7 @@ function select(
     const rooms = game.multiplayer?.online === true && location.origin === "https://dev.jasondaemon.net";
     $(".stage-actions").classList.toggle("has-rooms", rooms);
     $("#stage-mode-note").hidden = !rooms;
+    $("#stage-mode-note").textContent = game.slug === "chess" ? "Private rooms · 2–3 players" : "Private rooms · 2–4 players";
     play.querySelector("span").textContent = rooms ? "Solo Play" : "Play now";
     for (const action of ["host", "join"]) {
       const link = $("#"+action+"-room");
@@ -701,7 +702,7 @@ async function showRecords() {
     const {matches,wins} = summarize(localStorage);
     if (matches) row("Meddle · Solo", wins, matches - wins, 0);
   } catch {}
-  if (!list.children.length) list.textContent = "Complete a Meddle match to see your record.";
+  if (!list.children.length) list.textContent = "Complete a supported match to see your record.";
 }
 profile.querySelector("summary").addEventListener("click", () => {
   if (profile.open) return;

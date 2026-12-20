@@ -68,3 +68,21 @@ or raw WebSocket URLs. Repeated runs are subject to the relay's creation limit.
 Public use requires a separate relay rollout and review of CSP, the two
 development origin checks, edge logs, and authentication of forwarded IPs.
 The legacy flattened games site does not serve the root arcade SDK.
+
+## Chess
+
+The development relay allows game `chess`, version `1.1.0`, up to three
+players. The number of approved players at kickoff selects the game. Two
+play standard chess via the bundled chess.js. Three use six connected
+quadrilateral regions (96 squares) with the last-player-standing ending
+described by [Exeter Chess Club](https://exeterchessclub.org.uk/sites/exeterchessclub.org.uk/files/Three%20Player%20Chess%20Rules.pdf).
+The Rules button lists the specific conventions used here. Remaining
+players rotate colors at rematch. A departing guest resigns. The host
+must remain connected even after elimination.
+
+Guest commands contain the expected ply and a numeric move. The host checks
+the sender's seat, turn and legal destinations. The binary state is a round
+number, player count and the complete three-byte move log, capped at 2,048
+plies (draw). Guests verify the existing prefix and apply new moves locally.
+Updates are event driven. There is no continuous world stream for chess.
+As in Meddle the host is trusted for fair play. Room results are local.

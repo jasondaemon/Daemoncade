@@ -79,7 +79,7 @@ export function openLobby(action,game){
     ready.disabled=disconnected||optedIn||!enough||(host()&&!canRestart(party));
     body.append(ready);
     if(!disconnected)note.textContent=!enough?"No opponents left in this room.":host()?
-      "Start a fresh world when everyone is ready. Same room and code.":optedIn?
+      "Start another game when everyone is ready. Same room and code.":optedIn?
       "Ready for another round. Waiting for the host.":"Choose Rematch to stay with this group.";
   }
   function render(){
@@ -87,7 +87,7 @@ export function openLobby(action,game){
     if(party.finished)return showResults();
     if(started)return;
     const players=party.players,me=players.find(p=>p.playerId===self.playerId);
-    title.textContent=host()?"Your private room":"Ready your people";
+    title.textContent=host()?"Your private room":"Get ready";
     input.disabled=!host()&&!!me?.ready;
     const invite=button(self.room.slice(0,4)+" "+self.room.slice(4),async()=>{
       try{await navigator.clipboard.writeText(self.room);note.textContent="Code copied"}catch{note.textContent="Share the eight characters above."}
@@ -207,7 +207,7 @@ export function openLobby(action,game){
     }
     render();
   }
-  if(!enabled||!window.CompressionStream||!window.DecompressionStream){
+  if(!enabled||game.compressed&&(!window.CompressionStream||!window.DecompressionStream)){
     closed("unavailable");note.textContent="Rooms require the LAN arcade and a current browser.";return;
   }
   if(action==="host"){
