@@ -23,8 +23,10 @@ export function controls(g, run, play, pause) {
     touches.clear();
   }
   function direction(p, x, y) {
-    if (p.queue.length < 3)
-      p.queue.push(Math.abs(x) > Math.abs(y) ? [Math.sign(x), 0] : [0, Math.sign(y) || -1]);
+    const next = Math.abs(x) > Math.abs(y) ? [Math.sign(x), 0] : [0, Math.sign(y) || -1];
+    // A long swipe must not fill the queue with copies of the same turn.
+    if (g.slug === "snake" && p.queue.at(-1)?.every((v, i) => v === next[i])) return;
+    if (p.queue.length < 3) p.queue.push(next);
   }
   function axes() {
     inputs.forEach((p, i) => {
@@ -108,9 +110,9 @@ export function controls(g, run, play, pause) {
     if (!t) return;
     if (t.el === el && g.kind === "grid" && !t.swiped && e.type === "pointerup") {
       const s = run.s,
-        n = s.snake?.[0];
+        n = (t.i && s.rival ? s.rival : s).snake?.[0];
       direction(
-        inputs[0],
+        inputs[t.i],
         t.x - (s.x ?? (n % 20) * 18 + 9),
         t.y - (s.snake ? Math.floor(n / 20) * 18 + 9 : s.row * 30 + 15),
       );
@@ -125,36 +127,55 @@ export function controls(g, run, play, pause) {
   attach(el);
   function buttons() {
     pad.replaceChildren();
-    const names = g.actions || { grid: ["←", "↑", "↓", "→"], orbit: ["↶", "↷"] }[g.kind] || [];
-    for (let i = 0; i < (local() && g.actions ? 2 : 1); i++)
+    const dualTurns = local() && (g.kind === "orbit" || g.slug === "snake");
+    const names = dualTurns
+      ? ["↶", "↷"]
+      : g.actions || { grid: ["←", "↑", "↓", "→"], orbit: ["↶", "↷"] }[g.kind] || [];
+    for (let i = 0; i < (local() && (g.actions || dualTurns) ? 2 : 1); i++)
       names.forEach((name, j) => {
         const b = document.createElement("button"),
           id = local() ? i : run.me;
         b.textContent = (local() ? "P" + (i + 1) + " " : "") + name;
-        b.ariaLabel = g.actions
-          ? b.textContent
-          : g.kind === "grid"
-            ? arrows[j]
-            : j
-              ? "Clockwise"
-              : "Counterclockwise";
+        if (dualTurns) {
+          b.style.color = i ? "#ff89b9" : "#56f5df";
+          b.style.fontSize = "15px";
+          b.style.padding = "2px";
+        }
+        b.ariaLabel = dualTurns
+          ? "Player " + (i + 1) + (j ? " clockwise" : " counterclockwise")
+          : g.actions
+            ? b.textContent
+            : g.kind === "grid"
+              ? arrows[j]
+              : j
+                ? "Clockwise"
+                : "Counterclockwise";
         if (g.kind === "orbit") {
           b.onpointerdown = (e) => {
             if (run.playing()) {
               b.setPointerCapture(e.pointerId);
-              touches.set(e.pointerId, { el: b, i: 0, dir: j ? 0 : 3 });
+              touches.set(e.pointerId, { el: b, i: id, dir: j ? 0 : 3 });
               axes();
             }
           };
           attach(b);
           b.onclick = (e) => {
-            if (!e.detail && run.playing()) run.s.angle += j ? 0.24 : -0.24;
+            if (!e.detail && run.playing()) {
+              const angle = run.s.angles[id] + (j ? 0.24 : -0.24);
+              inputs[id].x = 180 + 150 * Math.cos(angle);
+              inputs[id].y = 180 + 150 * Math.sin(angle);
+            }
           };
         } else
           b.onclick = () => {
             if (!run.playing()) return;
             if (g.actions) inputs[id][j ? "b" : "a"] = true;
-            else direction(inputs[0], ...dirs[j]);
+            else if (dualTurns) {
+              const p = inputs[id],
+                body = id ? run.s.rival : run.s;
+              const [x, y] = p.queue.at(-1) || [body.dx, body.dy];
+              direction(p, j ? -y : y, j ? x : -x);
+            } else direction(inputs[id], ...dirs[j]);
           };
         pad.append(b);
       });

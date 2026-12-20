@@ -1,17 +1,21 @@
 {
   "title": "Snake",
   "slug": "snake",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "release_stage": "beta",
   "order": 10,
   "category": "Arcade",
   "source": "DaemonOS",
-  "players": "Solo",
+  "players": "Solo, local or online for two",
   "controls": "Keyboard, mouse, or touch",
-  "summary": "Chase apples and golden pears across a wraparound garden or risk solid walls.",
+  "summary": "Collect fruit to grow, then cut off a rival in Battle. Play solo with wraparound edges or solid walls.",
   "accent": "cyan",
   "mark": "▰",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }

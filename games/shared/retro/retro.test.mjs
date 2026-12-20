@@ -110,3 +110,90 @@ test("interceptors spend the nearest available silo's ammunition", () => {
   g.tick(s, [{ ...neutral(), x: 200, y: 150, a: true }]);
   assert.deepEqual(s.ammo, [10, 0, 9]);
 });
+
+function battle(first, second) {
+  const g = games.snake,
+    s = state(g, "online");
+  Object.assign(s, { ready: 0, tick: 20, food: 303, bonus: 330, snake: first });
+  s.rival.snake = second;
+  return { s, move: () => g.tick(s, [neutral(), neutral()]) };
+}
+test("Snake Battle resolves head-on ties and swaps simultaneously", () => {
+  for (const x of [105, 106]) {
+    const { s, move } = battle([104, 103, 102, 101], [x, x + 1, x + 2, x + 3]);
+    s.score[0] = 50;
+    move();
+    assert.equal(s.done, true);
+    assert.equal(s.winner, -1);
+  }
+});
+test("Snake Battle permits entry into a vacated tail but blocks a growing one", () => {
+  for (const eating of [true, false]) {
+    const { s, move } = battle([104, 103, 102, 101], [86, 87, 107, 106, 105]);
+    if (eating) s.food = 85;
+    move();
+    assert.equal(s.done, eating);
+    if (eating) assert.equal(s.winner, 1);
+    else assert.equal(s.snake[0], 105);
+  }
+});
+test("two fruit pickups grow both tails and reserve both new heads", () => {
+  const { s, move } = battle([104, 103, 102, 101], [115, 116, 117, 118]);
+  s.food = 105;
+  s.bonus = 114;
+  move();
+  assert.deepEqual(s.score, [10, 10]);
+  assert.equal(s.snake.length, 5);
+  assert.equal(s.rival.snake.length, 5);
+  assert.ok(unpack("snake", pack("snake", s), s.opts));
+});
+test("Snake Battle survival beats fruit points", () => {
+  const { s, move } = battle([119, 118, 117, 116], [145, 146, 147, 148]);
+  s.score = [100, 0];
+  move();
+  assert.equal(s.winner, 1);
+});
+test("Orbit Run credits the firing pilot and shares damage", () => {
+  const g = games["orbit-run"],
+    s = state(g, "online"),
+    inputs = [neutral(), neutral()];
+  s.age = 1;
+  s.foes = [{ a: 0, r: 70, hp: 1, v: 0, boss: false }];
+  s.shots = [{ a: 0, r: 74, who: 1 }];
+  s.enemy = [{ a: s.angles[1], r: 143 }];
+  g.tick(s, inputs);
+  assert.deepEqual(s.score, [0, 100]);
+  assert.equal(s.lives, 3);
+  assert.ok(unpack(g.slug, pack(g.slug, s), s.opts));
+});
+
+test("both pilots can pass through the same angle and reach a guardian wave", () => {
+  const g = games["orbit-run"],
+    s = state(g, "online"),
+    input = [neutral(), neutral()];
+  s.angles = [0, 0];
+  s.stage = 4;
+  s.left = 0;
+  s.foes = [];
+  s.age = 1;
+  g.tick(s, input);
+  assert.equal(s.stage, 5);
+  for (let i = 0; i < 40; i++) {
+    s.age++;
+    g.tick(s, input);
+  }
+  assert.equal(s.foes[0].boss, true);
+  assert.equal(s.lives, 4);
+  const restored = unpack(g.slug, pack(g.slug, s), s.opts);
+  assert.equal(restored.foes[0].v, s.foes[0].v);
+});
+test("co-op requires moving to cover short arcs between opposing cannons", () => {
+  const g = games["orbit-run"],
+    s = state(g, "online"),
+    input = [neutral(), neutral()];
+  s.delay = 1;
+  s.left = 3;
+  s.age = 1;
+  g.tick(s, input);
+  assert.equal(Math.abs(s.foes[0].v), 0.004);
+});

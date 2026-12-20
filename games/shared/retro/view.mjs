@@ -43,8 +43,9 @@ export function view(g) {
   marquee($("title"), g);
   $("screen").ariaLabel = g.title + " playfield";
   $("help").textContent = g.help + " Press P to pause.";
-  $("room-rules").textContent =
-    g.kind === "paddle"
+  $("room-rules").textContent = g.roomRules
+    ? g.roomRules
+    : g.kind === "paddle"
       ? "First to five wins. Host plays left or bottom."
       : "Shared hulls, separate scores. The host is teal. The guest has white side fins. Highest score wins.";
 }

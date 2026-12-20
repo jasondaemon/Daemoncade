@@ -219,9 +219,10 @@ Serve the checkout with `./scripts/serve.sh 18151`. With Playwright and Chrome i
 The loop test advances the browser clock and places an apple ahead of the snake.
 Run `node --test games/shared/retro/retro.test.mjs` for game rules and wire validation.
 
-Run `node tools/rooms/retro.cjs` against dev once the three two-seat entries are enabled.
+Run `node tools/rooms/retro.cjs` against dev for Paddle Duel, Spacefighter and Canyon Crawler.
 It creates three private matches, tests an invited guest, pause and guest reload,
 then closes each room. Paddle Duel also exercises the result and rematch flow.
+Run `node tools/rooms/retro.cjs --pair` for Snake Battle and Orbit Run, including results and rematches. Allow the relay creation budget to refill between suites.
 The optional `--local` flag targets a separate Colyseus test relay on loopback
-port 18152 allowing origin http://127.0.0.1:18152 and the three games on protocol
+port 18152 allowing origin http://127.0.0.1:18152 and the selected games on protocol
 1.1.0. Playwright serves the game files from port 18151 in that test only.

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self';connect-src 'self';object-src 'none';base-uri 'none';form-action 'none'"
+      content="default-src 'self';connect-src 'self' wss://arcade.jasondaemon.net/ws/ wss://dev.jasondaemon.net/ws/;object-src 'none';base-uri 'none';form-action 'none'"
     />
     <title>Snake</title>
     <link rel="icon" href="icon.webp" />
@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="../shared/retro/cabinet.css?v=1" />
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
     <script src="../shared/scores.js" defer></script>
-    <script type="module" src="../shared/retro/cabinet.mjs?v=1"></script>
+    <script type="module" src="../shared/retro/cabinet.mjs?v=2"></script>
   </head>
   <body>
     <main aria-label="Snake"></main>

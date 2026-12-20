@@ -1,7 +1,7 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
 import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
 import {channel,enabled} from "./channel.mjs?v=resume-1";
-import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=retro-1";
+import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=retro-2";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};

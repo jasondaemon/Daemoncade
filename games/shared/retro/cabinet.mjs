@@ -1,7 +1,7 @@
-import { view, fit, $ } from "./view.mjs";
-import { controls } from "./controls.mjs";
+import { view, fit, $ } from "./view.mjs?v=2";
+import { controls } from "./controls.mjs?v=2";
 import { sparks } from "./art.mjs";
-const { default: g } = await import(new URL("game.js?v=retro-1", document.baseURI));
+const { default: g } = await import(new URL("game.js?v=retro-2", document.baseURI));
 view(g);
 await import("../play-input.js?v=1");
 const screen = $("screen"),
@@ -165,16 +165,17 @@ function finish() {
   const s = r.s,
     [a, b] = s.score,
     dual = options.mode === "local" || online || options.mode === "cpu",
-    win = s.score[r.me] > s.score[1 - r.me];
+    winner = s.rival ? s.winner : a === b ? -1 : Number(b > a),
+    win = winner === r.me;
   const msg = dual
-    ? a === b
+    ? winner === -1
       ? "Draw"
       : online
         ? win
           ? "You win!"
           : r.name(1 - r.me) + " wins"
         : options.mode === "local"
-          ? "Player " + (a > b ? 1 : 2) + " wins"
+          ? "Player " + (winner + 1) + " wins"
           : win
             ? "You win!"
             : "CPU wins"
@@ -182,6 +183,7 @@ function finish() {
       ? "You win!"
       : "Game over";
   const detail =
+    (s.rival ? "Fruit points " : "") +
     (dual ? a + " – " + b : "Score " + a) +
     " · " +
     (g.summary?.(s) || (g.kind === "grid" ? "Run " : "Wave ") + s.stage);
@@ -195,7 +197,7 @@ function finish() {
   $("settings").close();
   render();
   banner(msg, detail + (high && !dual ? " · New best!" : ""));
-  if (online) r.result(msg, detail, a === b ? "draw" : win ? "win" : "loss");
+  if (online) r.result(msg, detail, winner === -1 ? "draw" : win ? "win" : "loss");
 }
 function banner(msg, detail = "") {
   $("banner").hidden = !msg;
@@ -256,6 +258,14 @@ function render() {
       " · Drag to move";
   else if (g.slug === "road-hopper" && options.mode === "road")
     hint = "Hop past nine lanes of traffic. Rest on grass.";
+  else if (r.s.rival)
+    hint = online
+      ? "You are " + (r.me ? "pink" : "teal") + " · Avoid both tails and walls"
+      : "Swipe on your half or turn with ↶ ↷ · Last survivor wins";
+  else if (r.s.angles?.length === 2)
+    hint = online
+      ? "You fly " + (r.me ? "pink" : "teal") + " · Shared lives, separate scores"
+      : "P1 teal · P2 pink · Hold to turn or use A/D and ←/→";
   else if (r.s.players?.length === 2)
     hint = online
       ? "You fly " + (r.me ? "pink" : "teal") + " · Drag to move · Shared hulls"
@@ -335,7 +345,7 @@ function frame(now) {
 }
 if (online) {
   $("room-dialog").addEventListener("click", enable);
-  const { match } = await import("./match.mjs");
+  const { match } = await import("./match.mjs?v=2");
   room = match(action, g, r, control, begin, render, finish);
 }
 requestAnimationFrame(frame);

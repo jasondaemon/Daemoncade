@@ -1,17 +1,21 @@
 {
   "title": "Orbit Run",
   "slug": "orbit-run",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "release_stage": "beta",
   "order": 16,
   "category": "Arcade",
   "source": "OIAB",
-  "players": "Solo",
+  "players": "Solo, local or online for two",
   "controls": "Keyboard, mouse, or touch",
-  "summary": "Circle the tunnel, fire inward, and survive enemies spiraling out from its center.",
+  "summary": "Guard the rim against spirals and bosses. Fly solo or share lives while competing for individual scores.",
   "accent": "violet",
   "mark": "◎",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }

@@ -7,7 +7,8 @@ let step = "start";
 (async () => {
   const browser = await chromium.launch({ channel: "chrome" });
   try {
-    for (const slug of ["paddle-duel", "spacefighter", "canyon-crawler"]) {
+    const pair = process.argv.includes("--pair");
+    for (const slug of pair ? ["snake", "orbit-run"] : ["paddle-duel", "spacefighter", "canyon-crawler"]) {
       const errors = [];
       async function page(width) {
         const p = await browser.newPage({
@@ -82,9 +83,16 @@ let step = "start";
       );
       await h.tap("#play");
       await g.waitForFunction(() => document.querySelector("#play").textContent.includes("Pause"));
-      if (slug === "paddle-duel") {
+      if (slug === "snake") {
+        // A remote upward turn takes the guest into the top wall before the host reaches the right wall.
+        await g.tap("#pad button:nth-child(2)");
+        await h.waitForSelector("#room-rematch", { timeout: 12000 });
+        assert.equal(await h.textContent("#room-title"), "You win!");
+        assert.match(await g.textContent("#room-title"), /River wins/);
+      }
+      if (slug === "paddle-duel" || pair) {
         step = slug + " result";
-        await h.waitForSelector("#room-rematch", { timeout: 65000 });
+        await h.waitForSelector("#room-rematch", { timeout: 90000 });
         await g.tap("#room-rematch");
         await h.tap("#room-rematch");
         step = slug + " rematch";

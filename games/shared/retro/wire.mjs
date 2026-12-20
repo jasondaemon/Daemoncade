@@ -13,7 +13,30 @@ const base = {
   fx: list(10, { ...xy, tone: 3, at: 1e7 }),
 };
 const pilots = list(2, { ...xy, id: who, inv: 300, cool: 12, gun: 3, missiles: 1e6, bombs: 1e6, reload: 30 });
+const polar = { a: 100, r: 200 };
+const serpent = { snake: list(400, 399), dx: 1, dy: 1 };
 const schemas = {
+  snake: {
+    ...base,
+    ...serpent,
+    rival: serpent,
+    ready: 150,
+    tick: 20,
+    speed: 12,
+    food: 399,
+    bonus: 399,
+    winner: 1,
+  },
+  "orbit-run": {
+    ...base,
+    angles: list(2, 4),
+    inv: 90,
+    left: 1e5,
+    delay: 90,
+    foes: list(32, { ...polar, v: 1, boss: flag, hp: 1e6 }),
+    shots: list(16, { ...polar, who }),
+    enemy: list(48, polar),
+  },
   "paddle-duel": {
     ...base,
     pads: list(2, 300),
@@ -48,7 +71,7 @@ const schemas = {
 };
 function encode(spec, v) {
   if (spec === true) return v;
-  if (typeof spec === "number") return Math.round(v * 100) / 100;
+  if (typeof spec === "number") return Math.round(v * 1000) / 1000;
   if (Array.isArray(spec)) return v.map((x) => encode(spec[1], x));
   return Object.keys(spec).map((k) => encode(spec[k], v[k]));
 }
@@ -56,7 +79,7 @@ function decode(spec, v, key) {
   if (spec === true && typeof v === "boolean") return v;
   if (typeof spec === "number" && Number.isFinite(v) && Math.abs(v) <= spec) {
     if (
-      ["id", "type", "who", "tone", "gun", "score", "age", "stage", "lives", "max"].includes(key) &&
+      ["snake", "id", "type", "who", "tone", "gun", "score", "age", "stage", "lives", "max"].includes(key) &&
       (!Number.isInteger(v) || v < 0)
     )
       throw Error();
@@ -67,7 +90,7 @@ function decode(spec, v, key) {
   if (Array.isArray(spec)) {
     if (
       v.length > spec[0] ||
-      (["pads", "players", "score"].includes(key) && v.length !== 2) ||
+      (["pads", "players", "score", "angles"].includes(key) && v.length !== 2) ||
       (key === "nodes" && !v.length)
     )
       throw Error();
@@ -83,6 +106,25 @@ export const pack = (slug, s) => encode(schemas[slug], s);
 export function unpack(slug, data, opts) {
   try {
     const s = decode(schemas[slug], data);
+    if (slug === "snake") {
+      if (
+        ![-1, 0, 1].includes(s.winner) ||
+        ![s, s.rival].every(
+          (p) =>
+            p.snake.length >= 4 &&
+            Number.isInteger(p.dx) &&
+            Number.isInteger(p.dy) &&
+            Math.abs(p.dx) + Math.abs(p.dy) === 1,
+        )
+      )
+        return null;
+      const cells = [...s.snake, ...s.rival.snake];
+      if (
+        new Set(cells).size !== cells.length ||
+        ![s.food, s.bonus].every((n) => Number.isInteger(n) && n >= -1 && !cells.includes(n))
+      )
+        return null;
+    }
     s.opts = opts;
     return s;
   } catch {
