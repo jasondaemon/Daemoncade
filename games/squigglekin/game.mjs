@@ -8,7 +8,7 @@ import {
   teams,
   validTeams,
   artist,
-  teamTurn,
+  side,
   guessing,
   canGuess,
   total,
@@ -195,7 +195,9 @@ function pickScreen() {
   text(
     "private",
     !mine()
-      ? "Get ready for the next sketch."
+      ? s.groups[1].length && side(s, me()) !== guessing(s)
+        ? "Watch closely. Your team can steal if time runs out."
+        : "Get ready to guess the sketch."
       : revealed
         ? "Pick one. The clock starts when you tap."
         : "Keep the screen to yourself.",
@@ -241,6 +243,10 @@ function render() {
     ...s.groups.flatMap((g, i) => {
       if (!g.length) return [];
       const card = node("div", team(i), active === i && live ? "active" : "");
+      if (online && g.includes(me()) && s.groups[1].length) {
+        card.classList.add("my-team");
+        card.setAttribute("aria-label", "Your team, " + team(i) + ", " + s.score[i] + " points");
+      }
       card.append(node("strong", s.score[i] + (s.groups[1].length ? "" : " / " + goal(s))));
       return [card];
     }),
@@ -334,6 +340,7 @@ function sync() {
 function transition() {
   lastTick = performance.now();
   if (s.phase === "pick") newPaper();
+  window.scrollTo(0, 0);
   if (["reveal", "done", "steal"].includes(s.phase)) $("guess").blur();
   if (s.phase !== "draw") {
     buffer = [];
@@ -469,7 +476,7 @@ let lastSend = 0,
   lastFrame = 0;
 function animate(now) {
   if (!s || finished || paused) return;
-  if (buffer.length > 1 && now - lastSend >= 42) {
+  if (buffer.length > 1 && (ref || now - lastSend >= 34)) {
     flush();
     lastSend = now;
   }
@@ -478,7 +485,7 @@ function animate(now) {
     redraw = false;
     updateTools();
   }
-  if (ref && online && dirty && now - lastFrame >= 100) {
+  if (ref && online && dirty && s.phase === "draw" && now - lastFrame >= 100) {
     online.net.publish(encodePaper(paper, online.net.round, s.index));
     dirty = false;
     lastFrame = now;
@@ -517,6 +524,10 @@ function pause(reason) {
 function receive(next) {
   if (!validState(next, slots)) return;
   if (s?.index !== next.index || next.phase === "setup") newPaper();
+  if (s?.phase !== next.phase) {
+    $("guess").blur();
+    window.scrollTo(0, 0);
+  }
   const rebuild =
     !s ||
     s.phase !== next.phase ||
@@ -594,7 +605,7 @@ if (action) {
     sync,
     wait(reason) {
       pause(reason);
-      if (drawing() || s?.phase === "draw") {
+      if (!ref && s?.phase === "draw") {
         paper = new Paper();
         redraw = true;
       }

@@ -118,3 +118,7 @@ Short guesses and drawings are visible to the room. No drawing archive,
 accounts or chat service are required. Use invitations with people you know.
 
 Run `node --test games/squigglekin/game.test.mjs` to check rules and drawing limits.
+Run `node tools/rooms/squigglekin.cjs 4` for a multiplayer phone smoke test.
+Use 12 for a full household. Each run uses one private development room,
+one browser context per player, and one host reconnect. Allow the per-IP
+join budget to refill between runs.
