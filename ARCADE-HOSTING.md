@@ -9,9 +9,9 @@ alongside the shared catalog and `/games/` directories.
 - `catalog.json`: shared game catalog; regenerate it using the existing catalog
   builder when game metadata changes.
 - `games/<slug>/`: game pages/assets. Use relative or same-origin paths.
-- Future multiplayer endpoint: current origin plus `/ws`. The public endpoint
-  remains disabled pending separate relay activation; the working LAN Colyseus
-  SDK base is `https://dev.jasondaemon.net/ws`.
+- Multiplayer endpoint: current origin plus `/ws`. Production private rooms run
+  at `https://arcade.jasondaemon.net/ws`, behind the arcade WAF and isolated
+  from the LAN Colyseus environment at `https://dev.jasondaemon.net/ws`.
 
 ## Git workflow
 
@@ -36,5 +36,5 @@ to the new origin and do not automatically migrate from the old website.
 
 Infrastructure, TLS renewal, rollout/rollback and smoke tests are in the private
 k8s-platform repo under `apps/arcade-web/`. Public game implementation files
-remain here. Individual game multiplayer and the lobby UI are separate integration
-work; the hosting change does not add those controls by itself.
+remain here. Meddle and Chess expose solo play, host-approved private rooms and
+invite links through the shared lobby.
