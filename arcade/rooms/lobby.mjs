@@ -1,91 +1,205 @@
 import {channel,codePattern,enabled} from "./channel.mjs";
+import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
 function button(text,action){
   const b=node("button",text);b.type="button";b.onclick=action;return b;
 }
-const number=p=>"Player "+(p.slot+1);
 
 export function openLobby(action,game){
   const dialog=$("#room-dialog"),title=$("#room-title"),body=$("#room-body"),note=$("#room-note");
   const exit=()=>location.replace("../../");
-  let self,players=[],started=false,ended=false,disconnected=false;
+  let self,started=false,ended=false,disconnected=false,optedIn=false,pendingUpdate;
+  const party={names:new Map(),votes:new Set(),round:1,players:[],finished:false};
+  const host=()=>self?.role==="host";
+  const display=slot=>label(party.names,slot);
   const requests=new Map();
-  const net=channel({game:game.slug,gameVersion:game.version,control,frame:b=>{if(started&&!ended&&self.role==="guest")game.frame(b)},status,closed});
+  const net=channel({game:game.slug,gameVersion:game.version,maxPlayers:game.maxPlayers,control,
+    frame:b=>{if(started&&!ended&&!party.finished&&!host())game.frame(b)},status,closed});
   const leave=()=>{net.leave();exit()};
+  const field=node("label","Display name · optional"),input=document.createElement("input");
+  const hint=node("span","Shared with players at kickoff. Leave blank for a player number.");
+  field.id="room-profile";input.id="room-name";input.placeholder="Up to 12 characters";
+  input.autocomplete="off";input.spellcheck=false;input.maxLength=24;
+  hint.id="name-hint";hint.setAttribute("role","status");input.setAttribute("aria-describedby",hint.id);
+  field.append(input,hint);body.before(field);
+  function valid(){
+    const ok=nickname(input.value)!==null;
+    input.setAttribute("aria-invalid",String(!ok));
+    hint.textContent=ok?"Shared at kickoff. Leave blank for a player number.":
+      "Use 1–12 letters or digits with single spaces, hyphens or apostrophes. Role names are reserved.";
+    if(!ok)input.focus();
+    return ok;
+  }
+  input.oninput=()=>{if(input.getAttribute("aria-invalid")==="true")valid()};
   $("#room-exit").onclick=leave;
   dialog.oncancel=e=>e.preventDefault();
   dialog.showModal();
   function status(text){
-    note.textContent=text;
-    disconnected=true;
+    note.textContent=text;disconnected=true;
     if(started)game.wait(text);
+    render();
   }
   function closed(reason){
     if(ended)return;
-    ended=true;game.stop();
-    title.textContent=started?"Match ended":"Room unavailable";
+    ended=true;game.stop();clearTimeout(pendingUpdate);
+    field.remove();$("#room-rules").hidden=true;party.names.clear();input.value="";
+    title.textContent=started?"Room closed":"Room unavailable";
     note.textContent=({rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the code and development network, then try again.";
     body.replaceChildren(...(started?[]:[button("Try again",()=>location.reload())]));
     $("#room-exit").onclick=exit;
     if(!dialog.open)dialog.showModal();
   }
+  function rosterRow(p,state){
+    const row=node("div","");
+    const name=node("b",display(p.slot));
+    name.dir="auto";
+    row.append(name,p.slot===0?" · Host":p.slot===self.slot?" · You":"",node("span",p.connected?state:"Reconnecting"));
+    body.append(row);
+    return row;
+  }
+  function showResults(){
+    body.replaceChildren();
+    for(const p of party.players)rosterRow(p,p.slot===0?"Hosting":party.votes.has(p.slot)?"Ready":"Waiting");
+    const enough=party.players.length>=2;
+    const ready=button(host()?"Start rematch":optedIn?"Ready for rematch":"Rematch",()=>{
+      if(host()){
+        if(!canRestart(party))return;
+        party.round++;
+        party.votes.clear();
+        begin();
+      }else{
+        optedIn=true;
+        net.input(["vote",party.round,optedIn]);
+        showResults();
+      }
+    });
+    ready.id="room-rematch";
+    ready.disabled=disconnected||optedIn||!enough||(host()&&!canRestart(party));
+    body.append(ready);
+    if(!disconnected)note.textContent=!enough?"No opponents left in this room.":host()?
+      "Start a fresh world when everyone is ready. Same room and code.":optedIn?
+      "Ready for another round. Waiting for the host.":"Choose Rematch to stay with this group.";
+  }
   function render(){
-    if(!self||started||ended)return;
-    const host=self.role==="host",me=players.find(p=>p.playerId===self.playerId);
-    title.textContent=host?"Your private room":"Ready your people";
+    if(!self||ended)return;
+    if(party.finished)return showResults();
+    if(started)return;
+    const players=party.players,me=players.find(p=>p.playerId===self.playerId);
+    title.textContent=host()?"Your private room":"Ready your people";
+    input.disabled=!host()&&!!me?.ready;
     const invite=button(self.room.slice(0,4)+" "+self.room.slice(4),async()=>{
       try{await navigator.clipboard.writeText(self.room);note.textContent="Code copied"}catch{note.textContent="Share the eight characters above."}
     });
     invite.id="room-invite";invite.title="Copy room code";
     body.replaceChildren(invite);
     for(const p of players){
-      const row=node("div",number(p)+(p===me?" · You":"")+(p.slot===0?" · Host":""));
-      row.append(node("span",!p.connected?"Reconnecting":p.ready?"Ready":"Waiting"));
-      if(host&&p!==me)row.append(button("Remove",()=>net.send("room.kick",{playerId:p.playerId})));
-      body.append(row);
+      const row=rosterRow(p,p.ready?"Ready":"Waiting");
+      if(host()&&p!==me)row.append(button("Remove",()=>net.send("room.kick",{playerId:p.playerId})));
     }
     for(const id of requests.keys()){
       const row=node("div","Guest "+id.slice(1)+" requests entry");
-      for(const [label,type] of [["Allow","room.accept"],["Decline","room.reject"]])
-        row.append(button(label,()=>{requests.delete(id);net.send(type,{playerId:id});render()}));
+      for(const [text,type] of [["Allow","room.accept"],["Decline","room.reject"]])
+        row.append(button(text,()=>{requests.delete(id);net.send(type,{playerId:id});render()}));
       body.append(row);
     }
-    const ready=host?button("Start match",()=>net.send("room.start")):
-      button(me?.ready?"Cancel ready":"Ready",()=>net.send("room.ready",{ready:!me?.ready}));
-    ready.disabled=disconnected||!me||host&&(players.length<2||players.some(p=>!p.ready||!p.connected));
+    const ready=button(host()?"Start match":me?.ready?"Cancel ready":"Ready",()=>{
+      if((host()||!me.ready)&&!valid())return;
+      if(host())net.send("room.start");
+      else net.send("room.ready",{ready:!me.ready});
+    });
+    ready.disabled=disconnected||!me||host()&&(players.length<2||players.some(p=>!p.ready||!p.connected));
     ready.id="room-ready";body.append(ready);
+  }
+
+  // The relay stays in playing mode between rounds. It authenticates all
+  // senders and owns the membership list for the entire room lifetime.
+  function broadcast(){
+    clearTimeout(pendingUpdate);pendingUpdate=null;
+    if(host()&&!ended&&!disconnected)net.state(partyState(party));
+  }
+  function changed(){
+    if(!party.finished)game.names();
+    render();
+    if(host()&&!pendingUpdate)pendingUpdate=setTimeout(broadcast,180);
+  }
+  function announce(){
+    if(host())broadcast();
+    else{
+      net.input(["name",party.names.get(self.slot)||""]);
+      if(party.finished&&optedIn)net.input(["vote",party.round,true]);
+    }
+  }
+  function begin(){
+    if(started)game.stop();
+    started=true;party.finished=false;optedIn=false;
+    field.remove();dialog.close();
+    const round=party.round;
+    if(host())broadcast();
+    const transport={
+      round,display,publish:net.publish,leave:net.leave,
+      input:cmd=>net.input(["move",round,cmd])
+    };
+    game.start(self,party.players,transport,leave,(result,summary)=>{
+      if(ended||party.round!==round)return;
+      party.finished=true;
+      title.textContent=result;
+      $("#room-rules").textContent="Round "+round+" · "+summary;
+      $("#room-exit").textContent=host()?"End room":"Leave room";
+      render();
+      if(!dialog.open)dialog.showModal();
+    });
   }
   function control(m){
     if(ended)return;
     switch(m.type){
       case "room.created":case "room.joined":case "session.resumed":
         self=m;disconnected=false;
-        note.textContent=self.role==="host"?"Tap the code to copy it. Approve only guests you expect.":"Ready up when you want to play.";
+        if(started)announce();
+        else note.textContent=host()?"Tap the code to copy it. Approve only guests you expect.":"Ready up when you want to play.";
         break;
       case "room.request":{
         const token={};requests.set(m.requestId,token);
         setTimeout(()=>{if(requests.get(m.requestId)===token){requests.delete(m.requestId);render()}},29000);
         break;
       }
-      case "room.updated":
-        players=m.players.slice().sort((a,b)=>a.slot-b.slot);
+      case "room.updated":{
+        const wasAway=party.players.some(p=>!p.connected);
+        party.players=m.players.slice().sort((a,b)=>a.slot-b.slot);
+        for(const slot of party.names.keys())if(!party.players.some(p=>p.slot===slot))party.names.delete(slot);
         if(started){
-          const away=players.find(p=>!p.connected);
-          game.roster(players,away?number(away)+" disconnected · waiting up to 60s":"");
+          const away=party.players.find(p=>!p.connected);
+          game.roster(party.players,away?display(away.slot)+" disconnected · waiting up to 60s":"");
+          if(!away&&wasAway)announce();
+          else if(host())broadcast();
         }
         break;
+      }
       case "room.started":
         if(started)return;
-        started=true;dialog.close();
-        game.start(self,players,net,leave,(result,detail)=>{
-          ended=true;title.textContent=result;note.textContent=detail;body.replaceChildren();
-          $("#room-exit").onclick=leave;
-          if(!dialog.open)dialog.showModal();
-        });
+        party.names.set(self.slot,nickname(input.value)||"");
+        input.value="";
+        begin();
+        if(!host())announce();
         break;
-      case "game.input":if(started&&self.role==="host")game.input(m.slot,m.payload);break;
-      case "game.sync":if(started)game.sync();break;
+      case "game.input":{
+        if(!started||!host()||!Array.isArray(m.payload))return;
+        if(acceptPartyInput(party,m.slot,m.payload))changed();
+        else if(!party.finished&&m.payload.length===3&&m.payload[0]==="move"&&m.payload[1]===party.round)
+          game.input(m.slot,m.payload[2]);
+        return;
+      }
+      case "game.state":{
+        if(!started||host())return;
+        const next=readParty(m.payload,party,optedIn);
+        if(!next)return;
+        next.names.set(self.slot,party.names.get(self.slot));
+        const restart=next.round!==party.round;
+        Object.assign(party,next);
+        if(restart)begin();else changed();
+        return;
+      }
+      case "game.sync":if(started){broadcast();game.sync()}return;
       case "error":note.textContent="Action unavailable. Check the roster and try again.";break;
     }
     render();
@@ -118,7 +232,7 @@ export function openLobby(action,game){
   form.append(fields,join);body.append(form);inputs[0].focus();
   form.onsubmit=e=>{
     e.preventDefault();const code=inputs.map(n=>n.value).join("");
-    if(!codePattern.test(code))return;
+    if(!valid()||!codePattern.test(code))return;
     form.remove();title.textContent="Waiting for approval";note.textContent="The host has 30 seconds to accept.";net.connect(code);
   };
 }

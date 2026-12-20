@@ -11,7 +11,7 @@ test("only bounded room actions can reach a host",()=>{
 });
 
 function world(){
-  return {v:1,seed:1,time:1000,water:1,paused:false,end:-2,land:"1".repeat(35*35),bogs:[],
+  return {v:1,round:1,seed:1,time:1000,water:1,paused:false,end:-2,land:"1".repeat(35*35),bogs:[],
     majority:-1,seconds:0,sites:Array(3).fill([-1,-1,0,0]),
     teams:Array(2).fill([125,0,-1,-1,12,12,0,0,0,0]),
     props:[],effects:[],homes:[[1,2,0,1,5,1,30,0,2,0]],units:[[3,2,1,10,8,1,1,0,0,1,1,0]]};
@@ -23,7 +23,7 @@ test("render frames round trip with no active simulation objects",async()=>{
   assert.throws(()=>validate(s,34,3));
 });
 test("malformed or excessive state is rejected before rendering",async()=>{
-  for(const bad of [{land:""}, {end:8},{bogs:[-1]},{homes:[[0,0,0,9,0,1,0,0,0,0]]},
+  for(const bad of [{round:0},{round:"1"},{round:1.5},{land:""}, {end:8},{bogs:[-1]},{homes:[[0,0,0,9,0,1,0,0,0,0]]},
     {units:[[3,2,"player",10,8,1,1,0,0,1,1,0]]},{props:Array(1200).fill([0,0,0,1,0,0])}])
     assert.throws(()=>validate({...world(),...bad},34,2));
   await assert.rejects(unpack(await pack("x".repeat(300000)),34,2),/Oversized/);

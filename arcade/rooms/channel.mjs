@@ -7,7 +7,7 @@ const magic=0x44435231;
 
 // One independently decodable state per update. No partial snapshots or
 // growing send queue. A missed frame is superseded by the next one.
-export function channel({game,gameVersion,control,frame,status,closed}) {
+export function channel({game,gameVersion,maxPlayers,control,frame,status,closed}) {
   const options={v:1,game,gameVersion};
   let socket,identity,seq=0,attempt=0,deadline=0,timer,done=false;
   const send=(type,fields={})=>{
@@ -33,7 +33,7 @@ export function channel({game,gameVersion,control,frame,status,closed}) {
     try{
       const client=new Client(location.origin+"/ws");
       const room=code?await client.joinById(code,resume?{...options,resume:true}:options):
-        await client.create("private",{...options,maxPlayers:4});
+        await client.create("private",{...options,maxPlayers});
       if(done){room.leave();return}
       socket=room;seq=0;
       room.reconnection.enabled=false;
@@ -66,6 +66,7 @@ export function channel({game,gameVersion,control,frame,status,closed}) {
   }
   return {
     connect,send,
+    state(payload){send("game.state",{seq:++seq,payload})},
     input(payload){send("game.input",{seq:++seq,payload})},
     publish(bytes){
       if(!socket?.connection.isOpen||socket.connection.transport.ws.bufferedAmount>65536)return;

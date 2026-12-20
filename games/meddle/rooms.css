@@ -7,12 +7,20 @@
 #room-body>div span{margin-left:auto;color:#69e1d7}
 #room-dialog button{cursor:pointer;min-height:36px;padding:8px 12px}
 #room-body #room-invite{width:100%;font:700 27px monospace;letter-spacing:4px;color:#f4cf75;margin-bottom:10px;border:1px dashed #ac8a4b}
-#room-dialog #room-ready,#room-exit{display:block;width:100%;margin-top:13px;min-height:44px;font:bold 15px Georgia,serif}
-#room-dialog #room-ready{background:#f1cd77;color:#161721}
-#room-dialog #room-ready:disabled{opacity:.45}
+#room-dialog :is(#room-ready,#room-rematch),#room-exit{display:block;width:100%;margin-top:13px;min-height:44px;font:bold 15px Georgia,serif}
+#room-dialog :is(#room-ready,#room-rematch){background:#f1cd77;color:#161721}
+#room-dialog :is(#room-ready,#room-rematch):disabled{opacity:.45}
 #room-digits{display:flex;gap:4px}
 #room-digits input{min-width:0;width:11%;flex:1;font:bold clamp(17px,5vw,24px) monospace;text-align:center;background:#0b0f16;color:#ffdf8b;border:1px solid #787360;border-radius:4px;height:48px;padding:0}
 #room-digits input:nth-child(4){margin-right:6px}
 #room-digits input:focus{outline:2px solid #67dfd3}
 #net-status:not(:empty){position:fixed;top:22%;left:50%;transform:translateX(-50%);z-index:20;background:#161821ef;border:1px solid #ffd872;padding:10px 14px;color:#ffdf91;text-align:center;pointer-events:none}
 body.online .speed-row,body.online #share,body.online.guest #pause,body.online [data-power=armageddon]{display:none!important}
+#room-profile{display:grid;gap:6px;margin-bottom:18px;font:600 14px system-ui}
+#room-profile span{color:#c1c6cd;font:12px/1.4 system-ui}
+#room-name{min-width:0;padding:10px 12px;font:16px system-ui;background:#0b0f16;color:#ffdf8b;border:1px solid #787360;border-radius:4px}
+#room-name:focus{outline:2px solid #67dfd3}
+#room-name[aria-invalid=true]{border-color:#ff9688}
+#room-name[aria-invalid=true]+span{color:#ffab99}
+#room-title,#room-body>div b{overflow-wrap:anywhere;unicode-bidi:isolate}
+body.online :is(#rival-label,.faction.player>span,#realms button){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;unicode-bidi:isolate}

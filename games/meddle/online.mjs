@@ -38,7 +38,7 @@ export function validate(s,n,count){
     check(Array.isArray(a)&&a.length<=max&&a.every(r=>Array.isArray(r)&&r.length===len&&
       r.every(v=>Number.isFinite(v)&&Math.abs(v)<=1e8)&&valid(...r)));
   }
-  check(s?.v===1&&int(s.seed,4294967295)&&int(s.time,86400000)&&int(s.water,7)&&
+  check(s?.v===1&&int(s.round,1000000,1)&&int(s.seed,4294967295)&&int(s.time,86400000)&&int(s.water,7)&&
         int(s.end,count-1,-2)&&typeof s.paused==="boolean"&&faction(s.majority)&&int(s.seconds,46000));
   check(typeof s.land==="string"&&s.land.length===(n+1)**2&&!/[^0-7]/.test(s.land));
   check(Array.isArray(s.bogs)&&s.bogs.length<=n*n&&s.bogs.every(i=>int(i,n*n-1)));
