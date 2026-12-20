@@ -1,4 +1,2 @@
-import { createApp } from "./game.js?v=1.0.0";
-import { mount } from "../daemonos-shared/bootstrap.js?v=1.0.0";
-
-mount(createApp);
+import { createApp } from "./game.js?v=1.1.0";
+document.querySelector("#stage").append(createApp().content);

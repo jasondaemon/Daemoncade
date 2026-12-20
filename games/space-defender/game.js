@@ -2,11 +2,11 @@ import { createGameSurface } from "../daemonos-shared/gameUtils.js?v=1.0.0";
 import { createAppLoop } from "../daemonos-shared/appPerformance.js?v=1.0.0";
 import { resourceTracker } from "../daemonos-shared/resourceTracker.js?v=1.0.0";
 import { audioRegistry } from "../daemonos-shared/audioRegistry.js?v=1.0.0";
-import { getBoardIdForGame, submitFinalScore, fetchHighScores, getActivePlayerName } from "../daemonos-shared/scoreSystem.js?v=1.0.0";
+import { readName, nickname } from "../../arcade/profile.mjs?v=1";
 import { createVoxelRenderer } from "../daemonos-shared/voxelRenderer.js?v=1.0.0";
 
 const SETTINGS_KEY = "space-defender_settings";
-const HIGH_KEY = "space-defender_highscore";
+const RECORDS_KEY = "space-defender.records.v1";
 
 const BASE_WIDTH = 600;
 const BASE_HEIGHT = 520;
@@ -20,7 +20,8 @@ const DIFFICULTY = {
   hard: { fireRate: 0.95, speed: 16, lives: 2, playerShots: 3 },
 };
 
-const UFO_SCORE = 200;
+const SHIP_INTERVAL = 5000;
+const WAVE_BONUS = 250;
 
 const shadeHex = (hex, amount) => {
   const value = Number.parseInt(hex.slice(1), 16);
@@ -29,60 +30,12 @@ const shadeHex = (hex, amount) => {
 };
 
 const spriteDefs = {
-  invaderA: [
-    "001000100",
-    "000101000",
-    "001111100",
-    "011010110",
-    "111111111",
-    "101111101",
-    "101000101",
-  ],
-  invaderAAlt: [
-    "001000100",
-    "000101000",
-    "001111100",
-    "011010110",
-    "111111111",
-    "101111101",
-    "010000010",
-  ],
-  invaderB: [
-    "000101000",
-    "001111100",
-    "011111110",
-    "110101011",
-    "111111111",
-    "001010100",
-    "010000010",
-  ],
-  invaderBAlt: [
-    "000101000",
-    "001111100",
-    "011111110",
-    "110101011",
-    "111111111",
-    "010101010",
-    "100000001",
-  ],
-  invaderC: [
-    "001111100",
-    "011111110",
-    "111010111",
-    "111111111",
-    "001101100",
-    "010010010",
-    "100000001",
-  ],
-  invaderCAlt: [
-    "001111100",
-    "011111110",
-    "111010111",
-    "111111111",
-    "001101100",
-    "100010001",
-    "010000010",
-  ],
+  invaderA: ["001000100", "000101000", "001111100", "011010110", "111111111", "101111101", "101000101"],
+  invaderAAlt: ["001000100", "000101000", "001111100", "011010110", "111111111", "101111101", "010000010"],
+  invaderB: ["000101000", "001111100", "011111110", "110101011", "111111111", "001010100", "010000010"],
+  invaderBAlt: ["000101000", "001111100", "011111110", "110101011", "111111111", "010101010", "100000001"],
+  invaderC: ["001111100", "011111110", "111010111", "111111111", "001101100", "010010010", "100000001"],
+  invaderCAlt: ["001111100", "011111110", "111010111", "111111111", "001101100", "100010001", "010000010"],
   ship: [
     "00000100000",
     "00001110000",
@@ -92,14 +45,7 @@ const spriteDefs = {
     "11101110111",
     "11001110011",
   ],
-  ufo: [
-    "00011111000",
-    "00111111100",
-    "01101010110",
-    "11111111111",
-    "01111111110",
-    "00101010100",
-  ],
+  ufo: ["00011111000", "00111111100", "01101010110", "11111111111", "01111111110", "00101010100"],
 };
 
 const rowConfig = [
@@ -149,6 +95,7 @@ const makeSprite = (pattern, color) => {
 
 const spriteCache = {
   ship: makeSprite(spriteDefs.ship, "#7bd5ff"),
+  gold: makeSprite(spriteDefs.ufo, "#ffd166"),
   ufo: makeSprite(spriteDefs.ufo, "#ff6f91"),
   invaders: rowConfig.map((row) => ({
     primary: makeSprite(spriteDefs[row.sprite], row.color),
@@ -180,18 +127,6 @@ const drawVoxelBlock = (ctx, x, y, size, color) => {
   ctx.fillRect(x + size - 1, y + 1, 1, size - 1);
 };
 
-const voxelGlyphs = {
-  "0":["111","101","101","101","111"],"1":["010","110","010","010","111"],"2":["111","001","111","100","111"],
-  "3":["111","001","111","001","111"],"4":["101","101","111","001","001"],"5":["111","100","111","001","111"],
-  "6":["111","100","111","101","111"],"7":["111","001","010","010","010"],"8":["111","101","111","101","111"],
-  "9":["111","101","111","001","111"],A:["010","101","111","101","101"],C:["111","100","100","100","111"],
-  E:["111","100","110","100","111"],H:["101","101","111","101","101"],I:["111","010","010","010","111"],
-  O:["111","101","101","101","111"],P:["110","101","110","100","100"],R:["110","101","110","101","101"],
-  S:["111","100","111","001","111"],V:["101","101","101","101","010"],W:["101","101","111","111","101"],
-  "-":["000","000","111","000","000"],"<":["001","010","100","010","001"],">":["100","010","001","010","100"],
-  " ":["0","0","0","0","0"],
-};
-
 export function createApp(osAPI) {
   const appId = "space-defender";
   const controller = new AbortController();
@@ -199,10 +134,6 @@ export function createApp(osAPI) {
 
   const wrapper = document.createElement("div");
   wrapper.className = "space-defender-app";
-
-  const toolbar = document.createElement("header");
-  toolbar.className = "defender-toolbar";
-  toolbar.innerHTML = '<div class="defender-brand"><i>⌃</i><span><small>Daemoncade defense grid</small><strong>Space Defender</strong></span></div><div class="defender-status"><span><small>Score&lt;1&gt;</small><b data-stat="score">000000</b></span><span><small>Hi-Score</small><b data-stat="high">000000</b></span><span><small>Wave</small><b data-stat="level">01</b></span><span><small>Ships</small><b data-stat="lives">⌃ ⌃ ⌃</b></span></div><div class="defender-actions"><button class="menu-button" data-new-game type="button">New game</button><button class="icon-button" data-settings type="button" aria-label="Settings">⚙</button><button class="icon-button" data-fullscreen type="button" aria-label="Fullscreen">⛶</button></div>';
 
   const { content, canvas, ctx, view, resizeObserver, clear } = createGameSurface({
     baseWidth: BASE_WIDTH,
@@ -213,215 +144,198 @@ export function createApp(osAPI) {
   content.style.flex = "1";
   content.style.minHeight = "0";
   content.style.position = "relative";
-  canvas.parentElement.appendChild(toolbar);
+
   let voxelLayer = null;
   try {
-    voxelLayer = createVoxelRenderer({ surface: canvas.parentElement, width: BASE_WIDTH, height: BASE_HEIGHT });
+    voxelLayer = createVoxelRenderer({
+      surface: canvas.parentElement,
+      width: BASE_WIDTH,
+      height: BASE_HEIGHT,
+    });
   } catch (error) {
     console.error("Space Defender voxel renderer unavailable; using canvas fallback.", error);
   }
 
-  const scoreOverlay = document.createElement("div");
-  scoreOverlay.className = "defender-overlay";
-  scoreOverlay.style.position = "absolute";
-  scoreOverlay.style.left = "50%";
-  scoreOverlay.style.top = "50%";
-  scoreOverlay.style.transform = "translate(-50%, -50%)";
-  scoreOverlay.style.minWidth = "240px";
-  scoreOverlay.style.padding = "14px 16px";
-  scoreOverlay.style.borderRadius = "14px";
-  scoreOverlay.style.background = "rgba(10, 14, 20, 0.85)";
-  scoreOverlay.style.border = "1px solid rgba(255,255,255,0.08)";
-  scoreOverlay.style.boxShadow = "0 18px 40px rgba(0,0,0,0.45)";
-  scoreOverlay.style.color = "#E6EDF6";
-  scoreOverlay.style.fontSize = "12px";
-  scoreOverlay.style.letterSpacing = "0.2px";
-  scoreOverlay.style.textAlign = "center";
-  scoreOverlay.style.display = "none";
-  scoreOverlay.style.pointerEvents = "auto";
-
-  const overlayTitle = document.createElement("div");
-  overlayTitle.style.fontSize = "14px";
-  overlayTitle.style.fontWeight = "600";
-  overlayTitle.style.marginBottom = "6px";
-  const overlaySubtitle = document.createElement("div");
-  overlaySubtitle.style.opacity = "0.7";
-  overlaySubtitle.style.marginBottom = "10px";
-  const overlayList = document.createElement("div");
-  overlayList.className = "defender-score-list";
-  overlayList.style.display = "grid";
-  overlayList.style.gap = "4px";
-  overlayList.style.fontSize = "12px";
-  overlayList.style.textAlign = "left";
-  const overlayAction = document.createElement("button");
-  overlayAction.className = "primary";
-  overlayAction.type = "button";
-  overlayAction.textContent = "Defend Earth";
-  const overlayControls = document.createElement("small");
-  overlayControls.textContent = "Move: A/D or ←/→ · Fire: Space · Pause: P";
-  scoreOverlay.append(overlayTitle, overlaySubtitle, overlayList, overlayAction, overlayControls);
-  content.appendChild(scoreOverlay);
-
-  const stored = localStorage.getItem(SETTINGS_KEY);
-  const settings = stored
-    ? { difficulty: "normal", controls: "keyboard", sfx: true, music: true, ...JSON.parse(stored) }
-    : { difficulty: "normal", controls: "keyboard", sfx: true, music: true };
-  canvas.classList.toggle("mouse-controls", settings.controls === "mouse");
-
-  let highScore = Number(localStorage.getItem(HIGH_KEY)) || 0;
-  const statScore = toolbar.querySelector('[data-stat="score"]');
-  const statHigh = toolbar.querySelector('[data-stat="high"]');
-  const statLevel = toolbar.querySelector('[data-stat="level"]');
-  const statLives = toolbar.querySelector('[data-stat="lives"]');
-
-  const prefsModal = document.createElement("div");
-  prefsModal.className = "defender-settings";
-  prefsModal.style.position = "absolute";
-  prefsModal.style.inset = "0";
-  prefsModal.style.display = "none";
-  prefsModal.style.alignItems = "center";
-  prefsModal.style.justifyContent = "center";
-  prefsModal.style.background = "rgba(0,0,0,0.45)";
-  prefsModal.style.zIndex = "5";
-
-  const prefsCard = document.createElement("div");
-  prefsCard.className = "defender-settings-card";
-  prefsCard.style.minWidth = "280px";
-  prefsCard.style.maxWidth = "360px";
-  prefsCard.style.padding = "16px 18px";
-  prefsCard.style.borderRadius = "14px";
-  prefsCard.style.background = "rgba(16, 22, 30, 0.96)";
-  prefsCard.style.border = "1px solid rgba(255,255,255,0.08)";
-  prefsCard.style.boxShadow = "0 18px 40px rgba(0,0,0,0.55)";
-  prefsCard.style.color = "#E6EDF6";
-  prefsCard.style.display = "grid";
-  prefsCard.style.gap = "12px";
-
-  const prefsTitle = document.createElement("div");
-  prefsTitle.textContent = "Preferences";
-  prefsTitle.className = "defender-settings-title";
-  prefsTitle.style.fontSize = "14px";
-  prefsTitle.style.fontWeight = "600";
-
-  const difficultyRow = document.createElement("div");
-  difficultyRow.className = "defender-setting-row defender-setting-select";
-  difficultyRow.style.display = "grid";
-  difficultyRow.style.gap = "6px";
-  const difficultyLabel = document.createElement("div");
-  difficultyLabel.textContent = "Difficulty";
-  const difficultySelect = document.createElement("select");
-  difficultySelect.className = "menu-select";
-  ["Easy", "Normal", "Hard"].forEach((label) => {
-    const opt = document.createElement("option");
-    opt.value = label.toLowerCase();
-    opt.textContent = label;
-    difficultySelect.appendChild(opt);
-  });
-  difficultyRow.append(difficultyLabel, difficultySelect);
-
-  const controlsRow = document.createElement("div");
-  controlsRow.className = "defender-setting-row defender-setting-select";
-  const controlsLabel = document.createElement("div");
-  controlsLabel.textContent = "Controls";
-  const controlsSelect = document.createElement("select");
-  controlsSelect.className = "menu-select";
-  [{ value: "keyboard", label: "Keyboard" }, { value: "mouse", label: "Mouse" }].forEach(({ value, label }) => {
-    const opt = document.createElement("option");
-    opt.value = value;
-    opt.textContent = label;
-    controlsSelect.appendChild(opt);
-  });
-  controlsRow.append(controlsLabel, controlsSelect);
-
-  const audioRow = document.createElement("div");
-  audioRow.className = "defender-setting-row";
-  audioRow.style.display = "grid";
-  audioRow.style.gap = "8px";
-  const sfxToggle = document.createElement("label");
-  sfxToggle.style.display = "inline-flex";
-  sfxToggle.style.alignItems = "center";
-  sfxToggle.style.gap = "8px";
-  const sfxInput = document.createElement("input");
-  sfxInput.type = "checkbox";
-  const sfxText = document.createElement("span");
-  sfxText.textContent = "Sound Effects";
-  sfxToggle.append(sfxInput, sfxText);
-
-  const musicToggle = document.createElement("label");
-  musicToggle.style.display = "inline-flex";
-  musicToggle.style.alignItems = "center";
-  musicToggle.style.gap = "8px";
-  const musicInput = document.createElement("input");
-  musicInput.type = "checkbox";
-  const musicText = document.createElement("span");
-  musicText.textContent = "Music";
-  musicToggle.append(musicInput, musicText);
-  audioRow.append(sfxToggle, musicToggle);
-
-  const controlsNote = document.createElement("div");
-  controlsNote.style.fontSize = "11px";
-  controlsNote.style.opacity = "0.7";
-  controlsNote.textContent = "Keyboard: A/D or arrows and Space. Mouse: move to steer and click to fire. P pauses.";
-
-  const prefsActions = document.createElement("div");
-  prefsActions.style.display = "flex";
-  prefsActions.style.justifyContent = "flex-end";
-  const closePrefs = document.createElement("button");
-  closePrefs.className = "defender-settings-close";
-  closePrefs.textContent = "×";
-  closePrefs.setAttribute("aria-label", "Close settings");
-  prefsActions.append(closePrefs);
-
-  prefsCard.append(prefsTitle, difficultyRow, controlsRow, audioRow, controlsNote, prefsActions);
-  prefsModal.appendChild(prefsCard);
-  content.appendChild(prefsModal);
-
-  const openPreferences = () => {
-    difficultySelect.value = settings.difficulty;
-    controlsSelect.value = settings.controls;
-    sfxInput.checked = settings.sfx;
-    musicInput.checked = settings.music;
-    prefsModal.style.display = "flex";
-  };
-
-  const closePreferences = () => {
-    prefsModal.style.display = "none";
-  };
-
-  prefsModal.addEventListener("click", (event) => {
-    if (event.target === prefsModal) closePreferences();
-  });
-  closePrefs.addEventListener("click", closePreferences);
-
-  difficultySelect.addEventListener("change", () => {
-    settings.difficulty = difficultySelect.value;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    refreshLeaderboard();
-  });
-  controlsSelect.addEventListener("change", () => {
-    settings.controls = controlsSelect.value;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    canvas.classList.toggle("mouse-controls", settings.controls === "mouse");
-  });
-  sfxInput.addEventListener("change", () => {
-    settings.sfx = sfxInput.checked;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  });
-  musicInput.addEventListener("change", () => {
-    settings.music = musicInput.checked;
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-    if (!settings.music) {
-      stopMarch();
-    } else if (state === "playing") {
-      startMarch(lastTempo || 0.35);
+  const $ = (id) => document.getElementById(id);
+  const cabinet = $("cabinet"),
+    panel = $("panel"),
+    prefs = $("prefs");
+  const pad = $("pad"),
+    stage = $("stage"),
+    fullscreen = $("fullscreen");
+  const coarse = matchMedia("(pointer: coarse)");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const listen = (node, event, fn) => node.addEventListener(event, fn, { signal });
+  const readLocal = (key) => {
+    try {
+      return JSON.parse(localStorage.getItem(key)) || {};
+    } catch {
+      return {};
     }
-  });
-
+  };
+  const store = (key, value) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      /* Private browsing can block storage. */
+    }
+  };
+  const settings = {
+    difficulty: "normal",
+    controls: "auto",
+    sfx: true,
+    music: true,
+    ...readLocal(SETTINGS_KEY),
+  };
+  if (!Object.hasOwn(DIFFICULTY, settings.difficulty)) settings.difficulty = "normal";
+  // Old installs stored "keyboard" even if the player never chose a control.
+  if (!settings.touchReady && coarse.matches) settings.controls = "auto";
+  settings.touchReady = true;
+  if (![...$("controls").options].some((o) => o.value === settings.controls)) settings.controls = "auto";
+  let highScore = 0,
+    shots = 0,
+    hits = 0,
+    nextShip = SHIP_INTERVAL,
+    elapsed = 0;
+  let dirty = true,
+    playingName = "",
+    intermission = 0,
+    resumeTime = 0,
+    awardTime = 0;
+  const fmt = (n) => String(n).padStart(6, "0");
+  const stat = Object.fromEntries(
+    [...document.querySelectorAll("[data-stat]")].map((el) => [el.dataset.stat, el]),
+  );
+  const setText = (node, text) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+  const rows = (target, items) => {
+    target.replaceChildren(
+      ...items.map((pair) => {
+        const line = document.createElement("div");
+        for (const text of pair) {
+          const span = document.createElement("span");
+          span.textContent = text;
+          line.append(span);
+        }
+        return line;
+      }),
+    );
+  };
+  const storedScores = readLocal(RECORDS_KEY);
+  const records = typeof storedScores === "object" && !Array.isArray(storedScores) ? storedScores : {};
+  // The original high score had no difficulty attached. Keep it separate.
+  const legacy = Number(readLocal("space-defender_highscore"));
+  if (Number.isFinite(legacy) && legacy > 0) $("legacy").textContent = "Original best · " + fmt(legacy);
+  const difficultyKey = () => "arcade-" + settings.difficulty;
+  const loadRecords = (fallback) => {
+    const saved = window.GameScores?.game(appId);
+    const key = difficultyKey();
+    const best = saved?.best?.["solo:" + key + ":score"];
+    const recent = (saved?.recent || []).filter((r) => r.metric === "score" && r.difficulty === key);
+    if (best && !recent.some((r) => r.achievedAt === best.achievedAt)) recent.push(best);
+    const old = Array.isArray(records[key]) ? records[key].filter((r) => Number.isFinite(r?.score)) : [];
+    if (fallback) old.push(fallback);
+    const known = new Set(old.map((r) => r.at));
+    for (const r of recent)
+      if (!known.has(r.achievedAt)) old.push({ name: r.meta?.name, score: r.value, at: r.achievedAt });
+    records[key] = old
+      .filter((r) => Number.isFinite(r.score))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+    highScore = records[key][0]?.score || 0;
+    store(RECORDS_KEY, records);
+    const lines = records[key]
+      .slice(0, 3)
+      .map((r, i) => [i + 1 + "  " + (nickname(r.name) || "Player"), fmt(r.score)]);
+    if (lines.length) rows($("records"), lines);
+    else $("records").textContent = "Stop the fleet before it reaches your ship.";
+  };
+  const instructions = {
+    keyboard: "Move with A/D or ← → · Hold Space to fire · P pauses",
+    mouse: "Move to steer · Hold the mouse button to fire · P pauses",
+    drag: "Slide below the ship to steer. Hold to fire.",
+    buttons: "Hold an arrow to steer. Use a second finger to fire.",
+  };
+  function syncControls() {
+    const mode = settings.controls === "auto" ? (coarse.matches ? "drag" : "keyboard") : settings.controls;
+    cabinet.dataset.controls = mode;
+    const slide = orient.matches ? "Slide on the pad to steer. Hold to fire." : instructions.drag;
+    $("instructions").textContent = mode === "drag" ? slide : instructions[mode];
+    $("guide").textContent =
+      $("instructions").textContent + (mode === "keyboard" ? " Press R while paused to restart." : "");
+  }
+  function showPanel() {
+    dirty = true;
+    const intro = state === "intro",
+      ended = state === "gameover";
+    panel.hidden = state === "playing";
+    $("pause").disabled = state !== "playing";
+    $("deck").inert = state !== "playing";
+    $("logo").hidden = !intro;
+    $("headline").hidden = intro;
+    $("headline").textContent = ended ? "Game over" : "Paused";
+    $("results").hidden = !ended;
+    $("records").hidden = !intro;
+    $("legacy").hidden = !intro || !legacy;
+    $("restart").hidden = state !== "paused";
+    $("start").textContent = intro ? "Defend Earth" : ended ? "Defend again" : "Resume";
+    $("subtitle").textContent = intro
+      ? settings.difficulty + " · " + (records[difficultyKey()]?.length ? "Local scores" : "Solo defense")
+      : "Wave " + level + " · " + fmt(score) + " points";
+    panel.scrollTop = 0;
+    $("banner").hidden = true;
+    $("award").hidden = true;
+    cabinet.dataset.state = state;
+    updateHud();
+  }
+  function finish() {
+    if (state !== "playing") return;
+    const record = score > highScore;
+    alive = false;
+    state = "gameover";
+    clearInput();
+    stopMarch();
+    const accuracy = shots ? Math.round((hits / shots) * 100) : 0;
+    const meta = { name: playingName, runMs: Math.round(elapsed * 1000), wave: level, hits, shots };
+    let saved;
+    try {
+      saved = window.GameScores?.record({
+        game: appId,
+        mode: "solo",
+        difficulty: difficultyKey(),
+        value: score,
+        meta,
+      });
+    } catch {}
+    loadRecords(saved ? null : { name: playingName, score, at: new Date().toISOString() });
+    rows($("results"), [
+      ["Pilot", playingName || "Player"],
+      ["Destroyed", hits],
+      ["Accuracy", accuracy + "%"],
+      [record ? "New personal best" : "Best · " + settings.difficulty, fmt(highScore)],
+    ]);
+    showPanel();
+  }
+  function award(points) {
+    score += points;
+    if (score >= nextShip) {
+      nextShip += SHIP_INTERVAL;
+      lives++;
+      awardTime = 2;
+      $("award").textContent = "+1 ship · " + lives + " ready";
+    }
+  }
   const shipScale = 4;
   const invaderScale = 4;
   const ufoScale = 4;
 
-  let player = { x: view.baseWidth / 2, y: view.baseHeight - 48, width: spriteCache.ship.w * shipScale, height: spriteCache.ship.h * shipScale };
+  let player = {
+    x: view.baseWidth / 2,
+    y: view.baseHeight - 48,
+    width: spriteCache.ship.w * shipScale,
+    height: spriteCache.ship.h * shipScale,
+  };
   let bullets = [];
   let enemyBullets = [];
   let invaders = [];
@@ -441,10 +355,13 @@ export function createApp(osAPI) {
   let respawnTimer = 0;
   let alive = true;
   let state = "intro"; // intro | playing | paused | gameover
-  let moveLeft = false;
-  let moveRight = false;
   let fireCooldown = 0;
-  let runStart = 0;
+  const keys = new Set(),
+    pointers = new Map();
+  function held(action) {
+    for (const item of pointers.values()) if (item.action === action) return true;
+    return false;
+  }
   let starSeed = 0x51ace;
   const starRandom = () => {
     starSeed |= 0;
@@ -463,47 +380,6 @@ export function createApp(osAPI) {
     depth: 0.2 + starRandom() * 0.8,
   }));
 
-  const resolveBoardId = () => getBoardIdForGame("space-defender", "arcade", settings.difficulty);
-
-  const renderLeaderboard = (payload) => {
-    overlayList.textContent = "";
-    if (!payload?.entries?.length) {
-      const empty = document.createElement("div");
-      empty.textContent = "No scores yet.";
-      empty.style.opacity = "0.7";
-      overlayList.appendChild(empty);
-      return;
-    }
-    payload.entries.forEach((entry) => {
-      const row = document.createElement("div");
-      row.textContent = `${entry.rank}. ${entry.name} — ${entry.score}`;
-      overlayList.appendChild(row);
-    });
-  };
-
-  const refreshLeaderboard = async () => {
-    try {
-      const payload = await fetchHighScores({ board: resolveBoardId(), windowDays: 7, limit: 5 });
-      const topFive = (payload.entries || []).map((entry, idx) => ({ ...entry, rank: idx + 1 }));
-      renderLeaderboard({ ...payload, entries: topFive });
-    } catch (err) {
-      overlayList.textContent = "Leaderboard unavailable.";
-    }
-  };
-
-  const maybeSubmitScore = async () => {
-    const name = getActivePlayerName();
-    if (!name) {
-      overlayList.textContent = "Select a profile to submit scores.";
-      return;
-    }
-    await submitFinalScore({
-      board: resolveBoardId(),
-      score,
-      runMs: Math.floor(performance.now() - runStart),
-    });
-    refreshLeaderboard();
-  };
   let invaderFireTimer = 0;
   let ufo = null;
   let ufoCooldown = 12 + Math.random() * 12;
@@ -573,10 +449,13 @@ export function createApp(osAPI) {
   const diffSettings = () => DIFFICULTY[settings.difficulty] || DIFFICULTY.normal;
 
   const updateHud = () => {
-    statScore.textContent = String(score).padStart(6, "0");
-    statHigh.textContent = String(Math.max(score, highScore)).padStart(6, "0");
-    statLevel.textContent = String(level).padStart(2, "0");
-    statLives.textContent = Array.from({ length: Math.max(0, lives) }, () => "⌃").join(" ") || "—";
+    setText(stat.score, fmt(score));
+    setText(stat.high, fmt(Math.max(score, highScore)));
+    setText(stat.level, String(level).padStart(2, "0"));
+    setText(stat.lives, String(lives));
+    setText($("next"), fmt(nextShip));
+    const progress = score % SHIP_INTERVAL;
+    if ($("progress").value !== progress) $("progress").value = progress;
   };
 
   const createInvaders = () => {
@@ -598,13 +477,7 @@ export function createApp(osAPI) {
     shields = [];
     const baseY = view.baseHeight - 130;
     const positions = [82, 202, 322, 442];
-    const bunker = [
-      "01111110",
-      "11111111",
-      "11111111",
-      "11100111",
-      "11000011",
-    ];
+    const bunker = ["01111110", "11111111", "11111111", "11100111", "11000011"];
     positions.forEach((x) => {
       for (let row = 0; row < bunker.length; row += 1) {
         for (let col = 0; col < bunker[row].length; col += 1) {
@@ -634,7 +507,7 @@ export function createApp(osAPI) {
 
   const spawnExplosion = (x, y, sourceColor = "#ffd166") => {
     const colors = [shadeHex(sourceColor, 70), sourceColor, shadeHex(sourceColor, -55), "#fff0a8", "#ff8b54"];
-    for (let i = 0; i < 42; i += 1) {
+    for (let i = 0; i < (reduced.matches ? 9 : 52); i += 1) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 35 + Math.random() * 145;
       const life = 0.45 + Math.random() * 0.7;
@@ -651,12 +524,12 @@ export function createApp(osAPI) {
       });
     }
     impactFreeze = 0.04;
-    screenShake = 0.16;
+    screenShake = reduced.matches ? 0 : 0.16;
   };
 
   const spawnEnemyBurst = (x, y, sourceColor) => {
     const colors = [shadeHex(sourceColor, 55), sourceColor, shadeHex(sourceColor, -40), "#fff0a8"];
-    for (let i = 0; i < 16; i += 1) {
+    for (let i = 0; i < (reduced.matches ? 5 : 20); i += 1) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 20 + Math.random() * 72;
       const life = 0.22 + Math.random() * 0.3;
@@ -676,6 +549,7 @@ export function createApp(osAPI) {
 
   const reset = () => {
     score = 0;
+    nextShip = SHIP_INTERVAL;
     level = 1;
     lives = diffSettings().lives;
     bullets = [];
@@ -699,30 +573,15 @@ export function createApp(osAPI) {
   };
 
   const startGame = () => {
-    score = 0;
-    level = 1;
-    lives = diffSettings().lives;
-    bullets = [];
-    enemyBullets = [];
-    particles = [];
-    scorePopups = [];
-    ufo = null;
-    ufoCooldown = 12 + Math.random() * 12;
-    speed = diffSettings().speed;
-    direction = 1;
-    formationFrame = 0;
-    marchDistance = 0;
-    impactFreeze = 0;
-    screenShake = 0;
-    respawnTimer = 0;
-    alive = true;
-    player.x = view.baseWidth / 2;
-    createInvaders();
-    createShields();
+    reset();
+    clearInput();
+    playingName = readName();
+    shots = hits = elapsed = awardTime = fireCooldown = invaderFireTimer = resumeTime = 0;
+    nextShip = SHIP_INTERVAL;
+    intermission = 1.15;
     state = "playing";
-    runStart = performance.now();
-    scoreOverlay.style.display = "none";
-    refreshLeaderboard();
+    audioCtx.resume().catch(() => {});
+    showPanel();
   };
 
   const firePlayer = () => {
@@ -732,37 +591,43 @@ export function createApp(osAPI) {
     if (fireCooldown > 0) return;
     bullets.push({ x: player.x, y: player.y - 12, vy: -280, trailTimer: 0 });
     spawnImpact(player.x, player.y - 14, "#fff0a8", 6, 35);
+    shots++;
     fireCooldown = 0.35;
     playSfx(pewAudio);
   };
 
-  canvas.addEventListener("pointermove", (event) => {
-    if (settings.controls !== "mouse" || state !== "playing") return;
-    const rect = canvas.getBoundingClientRect();
-    player.x = Math.max(20, Math.min(view.baseWidth - 20, ((event.clientX - rect.left) / rect.width) * view.baseWidth));
-  }, { signal });
-
-  canvas.addEventListener("pointerdown", (event) => {
-    if (settings.controls !== "mouse" || state !== "playing") return;
-    event.preventDefault();
-    firePlayer();
-  }, { signal });
-
-  const step = (dt) => {
-    if (state !== "playing") {
-      stopMarch();
+  function step(dt) {
+    if (state !== "playing" || document.hidden) return;
+    if (resumeTime > 0 || intermission > 0) {
+      const resume = resumeTime > 0;
+      setText(
+        $("banner"),
+        resume
+          ? "Ready · " + Math.ceil(resumeTime)
+          : level > 1 && intermission > 1.1
+            ? "Wave " + (level - 1) + " clear   +" + WAVE_BONUS
+            : "Wave " + String(level).padStart(2, "0"),
+      );
+      $("banner").hidden = false;
+      if (resume) resumeTime = Math.max(0, resumeTime - dt);
+      else intermission = Math.max(0, intermission - dt);
       return;
     }
-
+    $("banner").hidden = true;
+    elapsed += dt;
+    awardTime = Math.max(0, awardTime - dt);
+    $("award").hidden = !awardTime;
     screenShake = Math.max(0, screenShake - dt);
     if (impactFreeze > 0) {
       impactFreeze = Math.max(0, impactFreeze - dt);
       return;
     }
 
-    if (moveLeft) player.x = Math.max(20, player.x - 220 * dt);
-    if (moveRight) player.x = Math.min(view.baseWidth - 20, player.x + 220 * dt);
+    const left = held("left") || keys.has("ArrowLeft") || keys.has("KeyA");
+    const right = held("right") || keys.has("ArrowRight") || keys.has("KeyD");
+    steer(player.x + (Number(right) - Number(left)) * 220 * dt);
     fireCooldown = Math.max(0, fireCooldown - dt);
+    if (keys.has("Space") || held("fire") || held("drag")) firePlayer();
     respawnTimer = Math.max(0, respawnTimer - dt);
 
     const aliveInvaders = invaders.filter((i) => i.alive);
@@ -783,7 +648,10 @@ export function createApp(osAPI) {
         formationFrame = formationFrame ? 0 : 1;
         formationY += drop;
         // Nudge back inside bounds to avoid repeated edge-trigger drops.
-        formationX = Math.min(Math.max(formationX, leftBound - minCol * INVADER_SPACING_X), rightBound - maxCol * INVADER_SPACING_X);
+        formationX = Math.min(
+          Math.max(formationX, leftBound - minCol * INVADER_SPACING_X),
+          rightBound - maxCol * INVADER_SPACING_X,
+        );
         formationX += direction * 4;
       } else {
         const movement = direction * moveSpeed * dt;
@@ -794,39 +662,51 @@ export function createApp(osAPI) {
           marchDistance %= 8;
         }
       }
-      if (formationY + 4 * INVADER_SPACING_Y > player.y - 30) {
-        alive = false;
-        state = "gameover";
-        overlayTitle.textContent = "Game Over";
-        overlaySubtitle.textContent = "Top Scores (7 days)";
-        scoreOverlay.style.display = "block";
-        if (score > highScore) {
-          highScore = score;
-          localStorage.setItem(HIGH_KEY, String(highScore));
-        }
-        maybeSubmitScore();
-      }
+      const bottomRow = Math.max(...aliveInvaders.map((i) => i.row));
+      if (formationY + bottomRow * INVADER_SPACING_Y > player.y - 30) return finish();
     }
 
     const beatTempo = Math.max(0.12, 0.4 - speedBoost * 0.08);
     startMarch(beatTempo);
 
     bullets.forEach((b) => {
+      b.fromY = b.y;
       b.y += b.vy * dt;
       b.trailTimer = (b.trailTimer || 0) + dt;
       if (b.trailTimer >= 0.035) {
         b.trailTimer = 0;
-        particles.push({ x: b.x - 1, y: b.y + 7, vx: (Math.random() - 0.5) * 10, vy: 28, life: 0.18, maxLife: 0.18, size: 2, color: "#ffd166", drag: 0.92 });
+        particles.push({
+          x: b.x - 1,
+          y: b.y + 7,
+          vx: (Math.random() - 0.5) * 10,
+          vy: 28,
+          life: 0.18,
+          maxLife: 0.18,
+          size: 2,
+          color: "#ffd166",
+          drag: 0.92,
+        });
       }
     });
     bullets = bullets.filter((b) => b.y > -20);
 
     enemyBullets.forEach((b) => {
+      b.fromY = b.y;
       b.y += b.vy * dt;
       b.trailTimer = (b.trailTimer || 0) + dt;
       if (b.trailTimer >= 0.045) {
         b.trailTimer = 0;
-        particles.push({ x: b.x - 1, y: b.y - 5, vx: (Math.random() - 0.5) * 8, vy: -20, life: 0.2, maxLife: 0.2, size: 2, color: "#ff6f91", drag: 0.92 });
+        particles.push({
+          x: b.x - 1,
+          y: b.y - 5,
+          vx: (Math.random() - 0.5) * 8,
+          vy: -20,
+          life: 0.2,
+          maxLife: 0.2,
+          size: 2,
+          color: "#ff6f91",
+          drag: 0.92,
+        });
       }
     });
     enemyBullets = enemyBullets.filter((b) => b.y < view.baseHeight + 20);
@@ -856,7 +736,13 @@ export function createApp(osAPI) {
       ufoCooldown = Math.max(0, ufoCooldown - dt);
       if (ufoCooldown <= 0) {
         const fromLeft = Math.random() > 0.5;
-        ufo = { x: fromLeft ? -30 : view.baseWidth + 30, y: HUD_HEIGHT + 12, vx: fromLeft ? 120 : -120 };
+        const gold = Math.random() < 0.22;
+        ufo = {
+          x: fromLeft ? -30 : view.baseWidth + 30,
+          y: HUD_HEIGHT + 8,
+          vx: (fromLeft ? 1 : -1) * (gold ? 165 : 120),
+          gold,
+        };
         playSfx(ufoAudio);
       }
     }
@@ -872,7 +758,8 @@ export function createApp(osAPI) {
         if (Math.abs(b.x - x) < hitW / 2 && Math.abs(b.y - y) < hitH / 2) {
           i.alive = false;
           b.hit = true;
-          score += rowConfig[i.row].score;
+          hits++;
+          award(rowConfig[i.row].score);
           scorePopups.push({ x, y, text: `+${rowConfig[i.row].score}`, life: 1 });
           playEnemyHit();
           spawnEnemyBurst(x, y, rowConfig[i.row].color);
@@ -884,9 +771,11 @@ export function createApp(osAPI) {
         const ufoH = ufoSprite.h * ufoScale * 0.5;
         if (Math.abs(b.x - ufo.x) < ufoW / 2 && Math.abs(b.y - ufo.y) < ufoH / 2) {
           b.hit = true;
-          score += UFO_SCORE;
-          scorePopups.push({ x: ufo.x, y: ufo.y, text: `+${UFO_SCORE}`, life: 1.4 });
-          spawnExplosion(ufo.x, ufo.y, "#ff6f91");
+          hits++;
+          const value = ufo.gold ? 500 : 200;
+          award(value);
+          scorePopups.push({ x: ufo.x, y: ufo.y, text: `+${value}`, life: 1.4 });
+          spawnExplosion(ufo.x, ufo.y, ufo.gold ? "#ffd166" : "#ff6f91");
           ufo = null;
           ufoCooldown = 12 + Math.random() * 12;
         }
@@ -894,29 +783,27 @@ export function createApp(osAPI) {
     });
     bullets = bullets.filter((b) => !b.hit);
 
-    bullets.forEach((b) => {
-      shields.forEach((s) => {
-        if (s.hp <= 0) return;
-        if (b.x > s.x && b.x < s.x + 7 && b.y > s.y && b.y < s.y + 7) {
-          s.hp -= 1;
-          b.hit = true;
-          spawnImpact(b.x, b.y, "#71dcff");
-        }
-      });
-    });
-    bullets = bullets.filter((b) => !b.hit);
-
-    enemyBullets.forEach((b) => {
-      shields.forEach((s) => {
-        if (s.hp <= 0) return;
-        if (b.x > s.x && b.x < s.x + 7 && b.y > s.y && b.y < s.y + 7) {
-          s.hp -= 1;
-          b.hit = true;
-          spawnImpact(b.x, b.y, "#ff6f91");
-        }
-      });
-    });
-    enemyBullets = enemyBullets.filter((b) => !b.hit);
+    // A fast projectile may traverse more than a shield cell in one frame.
+    const stopped = (b) => {
+      let first;
+      for (const s of shields) {
+        if (
+          !s.hp ||
+          b.x < s.x ||
+          b.x >= s.x + 8 ||
+          Math.min(b.y, b.fromY) > s.y + 8 ||
+          Math.max(b.y, b.fromY) < s.y
+        )
+          continue;
+        if (!first || (s.y - first.y) * b.vy < 0) first = s;
+      }
+      if (!first) return false;
+      first.hp--;
+      spawnImpact(b.x, first.y + 4, b.vy < 0 ? "#71dcff" : "#ff6f91");
+      return true;
+    };
+    bullets = bullets.filter((b) => !stopped(b));
+    enemyBullets = enemyBullets.filter((b) => !stopped(b));
 
     enemyBullets.forEach((b) => {
       if (
@@ -932,17 +819,7 @@ export function createApp(osAPI) {
         spawnExplosion(player.x, player.y, "#71dcff");
         playSfx(explosionAudio);
         if (lives <= 0) {
-          alive = false;
-          state = "gameover";
-          overlayTitle.textContent = "Game Over";
-          overlaySubtitle.textContent = "Top Scores (7 days)";
-          scoreOverlay.style.display = "block";
-          stopMarch();
-          maybeSubmitScore();
-          if (score > highScore) {
-            highScore = score;
-            localStorage.setItem(HIGH_KEY, String(highScore));
-          }
+          finish();
         } else {
           player.x = view.baseWidth / 2;
         }
@@ -950,11 +827,22 @@ export function createApp(osAPI) {
     });
     enemyBullets = enemyBullets.filter((b) => !b.hit);
 
+    if (state !== "playing") return;
     if (invaders.every((i) => !i.alive)) {
+      award(WAVE_BONUS);
+      stopMarch();
+      bullets = [];
+      enemyBullets = [];
+      ufo = null;
+      invaderFireTimer = 0;
+      ufoCooldown = 12 + Math.random() * 12;
+      intermission = 2.4;
+      dirty = true;
       level += 1;
       speed += 6;
       direction = 1;
       createInvaders();
+      return;
     }
 
     const fireChance = diffSettings().fireRate * (1 + level * 0.06) * dt;
@@ -964,65 +852,82 @@ export function createApp(osAPI) {
       const shooters = invaders.filter((i) => i.alive);
       if (shooters.length) {
         const shooter = shooters[Math.floor(Math.random() * shooters.length)];
-        enemyBullets.push({ x: formationX + shooter.col * INVADER_SPACING_X, y: formationY + shooter.row * INVADER_SPACING_Y, vy: 200 + level * 6, trailTimer: 0 });
+        enemyBullets.push({
+          x: formationX + shooter.col * INVADER_SPACING_X,
+          y: formationY + shooter.row * INVADER_SPACING_Y,
+          vy: 200 + level * 6,
+          trailTimer: 0,
+        });
       }
     }
 
     resourceTracker.setAppTotal(
       appId,
       "entities",
-      (bullets.length + enemyBullets.length + invaders.length + shields.length + particles.length + scorePopups.length + (ufo ? 1 : 0)) * 52,
+      (bullets.length +
+        enemyBullets.length +
+        invaders.length +
+        shields.length +
+        particles.length +
+        scorePopups.length +
+        (ufo ? 1 : 0)) *
+        52,
       "Entity buffers",
     );
-  };
+  }
 
-  const addPatternVoxels = (target, pattern, centerX, centerY, color, size = 4, depth = 4) => {
-    const patternWidth = pattern[0].length * size;
-    const patternHeight = pattern.length * size;
-    pattern.forEach((row, rowIndex) => {
-      for (let col = 0; col < row.length; col += 1) {
-        if (row[col] !== "1") continue;
-        target.push({
-          x: centerX - patternWidth / 2 + col * size + size / 2,
-          y: centerY - patternHeight / 2 + rowIndex * size + size / 2,
-          z: depth / 2,
-          size: size * 0.92,
-          depth,
-          color,
-        });
-      }
-    });
-  };
-
-  const addVoxelText = (target, text, centerX, topY, color, size = 2, depth = 3) => {
-    const glyphs = [...text].map((character) => voxelGlyphs[character] || voxelGlyphs[" "]);
-    const widths = glyphs.map((glyph) => glyph[0].length);
-    const totalWidth = (widths.reduce((sum, width) => sum + width, 0) + Math.max(0, glyphs.length - 1)) * size;
-    let cursorX = centerX - totalWidth / 2;
-    glyphs.forEach((glyph, glyphIndex) => {
-      glyph.forEach((row, rowIndex) => {
-        for (let column = 0; column < row.length; column += 1) {
-          if (row[column] !== "1") continue;
-          target.push({
-            x: cursorX + column * size + size / 2,
-            y: topY + rowIndex * size + size / 2,
-            z: depth / 2,
-            size: size * 0.9,
-            depth,
-            color,
+  // Reuse the voxel descriptions for identical sprites across frames.
+  const patterns = new Map();
+  const pool = [];
+  function addPatternVoxels(target, pattern, cx, cy, color, size, depth) {
+    if (!patterns.has(pattern)) patterns.set(pattern, new Map());
+    const variants = patterns.get(pattern);
+    if (!variants.has(color)) {
+      const blocks = [];
+      pattern.forEach((row, y) => {
+        for (let x = 0; x < row.length; x++) {
+          if (row[x] !== "1") continue;
+          const shade = pattern[y - 1]?.[x] !== "1" ? 32 : pattern[y + 1]?.[x] !== "1" ? -42 : 0;
+          blocks.push({
+            dx: (x - (row.length - 1) / 2) * size,
+            dy: (y - (pattern.length - 1) / 2) * size,
+            color: shade ? shadeHex(color, shade) : color,
           });
         }
       });
-      cursorX += (widths[glyphIndex] + 1) * size;
-    });
-  };
-
+      variants.set(color, blocks);
+    }
+    for (const block of variants.get(color)) {
+      const v = (pool[target.length] ??= {});
+      v.x = cx + block.dx;
+      v.y = cy + block.dy;
+      v.z = depth / 2;
+      v.size = size * 0.9;
+      v.depth = depth;
+      v.color = block.color;
+      target.push(v);
+    }
+  }
+  // Soft light behind the hard pixel cores, generated once per palette.
+  function halo(color) {
+    const tile = document.createElement("canvas");
+    tile.width = tile.height = 48;
+    const g = tile.getContext("2d");
+    const gradient = g.createRadialGradient(24, 24, 1, 24, 24, 24);
+    gradient.addColorStop(0, color + "bd");
+    gradient.addColorStop(0.45, color + "47");
+    gradient.addColorStop(1, color + "00");
+    g.fillStyle = gradient;
+    g.fillRect(0, 0, 48, 48);
+    return tile;
+  }
+  const hot = halo("#ff2449"),
+    flare = halo("#ffb632");
   const draw = () => {
+    if (document.hidden || (!dirty && (state !== "playing" || resumeTime > 0 || intermission > 0))) return;
+    dirty = false;
     clear();
     updateHud();
-    overlayControls.textContent = settings.controls === "mouse"
-      ? "Move the mouse to steer · Click to fire · P to pause"
-      : "Move: A/D or ←/→ · Fire: Space · Pause: P";
     ctx.imageSmoothingEnabled = false;
     const backdrop = ctx.createLinearGradient(0, 0, 0, view.baseHeight);
     backdrop.addColorStop(0, "#07101a");
@@ -1031,11 +936,21 @@ export function createApp(osAPI) {
     ctx.fillStyle = backdrop;
     ctx.fillRect(0, 0, view.baseWidth, view.baseHeight);
 
-    const starTime = performance.now() / 1000;
+    const starTime = reduced.matches ? 0 : elapsed;
+    const haze = ctx.createRadialGradient(450, 330, 0, 450, 330, 245);
+    haze.addColorStop(0, "#12386352");
+    haze.addColorStop(1, "#07101a00");
+    ctx.fillStyle = haze;
+    ctx.fillRect(0, 0, 600, 520);
     stars.forEach((star) => {
       const alpha = 0.14 + star.depth * 0.18 + (Math.sin(starTime * star.speed + star.phase) + 1) * 0.1;
       const rgb = star.tint > 0.9 ? "255,220,151" : star.tint > 0.68 ? "113,220,255" : "198,224,242";
-      const starX = (star.x + starTime * star.depth * 0.7) % view.baseWidth;
+      const starX =
+        (star.x +
+          14 +
+          starTime * star.depth * 0.7 -
+          (reduced.matches ? 0 : (player.x - 300) * star.depth * 0.045)) %
+        view.baseWidth;
       const starY = (star.y + starTime * star.depth * 1.8) % view.baseHeight;
       ctx.fillStyle = `rgba(${rgb},${alpha})`;
       ctx.fillRect(Math.round(starX), Math.round(starY), star.size, star.size);
@@ -1043,17 +958,6 @@ export function createApp(osAPI) {
     });
 
     const voxelScene = [];
-    if (voxelLayer) {
-      [
-        { x: 150, label: "SCORE<1>", value: String(score).padStart(6, "0"), color: "#71dcff" },
-        { x: 285, label: "HI-SCORE", value: String(Math.max(score, highScore)).padStart(6, "0"), color: "#7068ff" },
-        { x: 410, label: "WAVE", value: String(level).padStart(2, "0"), color: "#ffd166" },
-        { x: 515, label: "SHIPS", value: String(Math.max(0, lives)), color: "#76ec9f" },
-      ].forEach((readout) => {
-        addVoxelText(voxelScene, readout.label, readout.x, 10, readout.color, 1.75, 3);
-        addVoxelText(voxelScene, readout.value, readout.x, 23, "#f7f7f2", 2.25, 4);
-      });
-    }
     let shakeX = 0;
     let shakeY = 0;
     if (screenShake > 0) {
@@ -1065,13 +969,24 @@ export function createApp(osAPI) {
     ctx.translate(shakeX, shakeY);
 
     if (ufo) {
-      if (voxelLayer) addPatternVoxels(voxelScene, spriteDefs.ufo, ufo.x + shakeX, ufo.y + shakeY, "#ff6f91", 4.2, 5.5);
-      else drawSprite(ctx, spriteCache.ufo, ufo.x, ufo.y, ufoScale);
+      if (voxelLayer)
+        addPatternVoxels(
+          voxelScene,
+          spriteDefs.ufo,
+          ufo.x + shakeX,
+          ufo.y + shakeY,
+          ufo.gold ? "#ffd166" : "#ff6f91",
+          4.2,
+          5.5,
+        );
+      else drawSprite(ctx, ufo.gold ? spriteCache.gold : spriteCache.ufo, ufo.x, ufo.y, ufoScale);
     }
 
     invaders.forEach((i) => {
       if (!i.alive) return;
-      const pattern = formationFrame ? spriteDefs[`${rowConfig[i.row].sprite}Alt`] : spriteDefs[rowConfig[i.row].sprite];
+      const pattern = formationFrame
+        ? spriteDefs[`${rowConfig[i.row].sprite}Alt`]
+        : spriteDefs[rowConfig[i.row].sprite];
       if (voxelLayer) {
         addPatternVoxels(
           voxelScene,
@@ -1083,20 +998,55 @@ export function createApp(osAPI) {
           5,
         );
       } else {
-        const sprite = formationFrame ? spriteCache.invaders[i.row].alternate : spriteCache.invaders[i.row].primary;
-        drawSprite(ctx, sprite, formationX + i.col * INVADER_SPACING_X, formationY + i.row * INVADER_SPACING_Y, invaderScale);
+        const sprite = formationFrame
+          ? spriteCache.invaders[i.row].alternate
+          : spriteCache.invaders[i.row].primary;
+        drawSprite(
+          ctx,
+          sprite,
+          formationX + i.col * INVADER_SPACING_X,
+          formationY + i.row * INVADER_SPACING_Y,
+          invaderScale,
+        );
       }
     });
 
     if (alive) {
-      const shipColor = respawnTimer > 0 && Math.floor(starTime * 10) % 2 ? "#356276" : "#71dcff";
+      const shipColor =
+        respawnTimer > 0 && (reduced.matches || Math.floor(starTime * 6) % 2) ? "#356276" : "#71dcff";
       if (voxelLayer) {
         addPatternVoxels(voxelScene, spriteDefs.ship, player.x + shakeX, player.y + shakeY, shipColor, 4, 6);
-        voxelScene.push({ x: player.x + shakeX, y: player.y - 5 + shakeY, z: 5, size: 5, depth: 7, color: "#16384a" });
+        for (const side of [-1, 1]) {
+          voxelScene.push({
+            x: player.x + side * 18 + shakeX,
+            y: player.y + 6 + shakeY,
+            z: 5,
+            size: 4,
+            depth: 6,
+            color: "#ffcb65",
+          });
+          voxelScene.push({
+            x: player.x + side * 8 + shakeX,
+            y: player.y + 4 + shakeY,
+            z: 5,
+            size: 4,
+            depth: 6,
+            color: "#3276df",
+          });
+        }
+        voxelScene.push({
+          x: player.x + shakeX,
+          y: player.y - 5 + shakeY,
+          z: 5,
+          size: 5,
+          depth: 7,
+          color: "#16384a",
+        });
       } else {
         drawSprite(ctx, spriteCache.ship, player.x, player.y, shipScale);
       }
-      const flameLength = Math.floor(starTime * 12) % 2 ? 5 : 3;
+      const flameLength = Math.floor(starTime * 16) % 2 ? 9 : 5;
+      ctx.drawImage(flare, player.x - 13, player.y + 8, 26, 20);
       ctx.fillStyle = "#fff0a8";
       ctx.fillRect(Math.round(player.x - 5), Math.round(player.y + 13), 3, flameLength);
       ctx.fillRect(Math.round(player.x + 3), Math.round(player.y + 13), 3, flameLength);
@@ -1107,25 +1057,41 @@ export function createApp(osAPI) {
 
     shields.forEach((s) => {
       if (s.hp <= 0) return;
-      const shieldColor = s.hp === 3 ? "#72c8e8" : s.hp === 2 ? "#5798b2" : "#3b687d";
-      if (voxelLayer) voxelScene.push({ x: s.x + 3.5 + shakeX, y: s.y + 3.5 + shakeY, z: 3.5, size: 7, depth: 7, color: shieldColor });
+      const shieldColor = s.hp === 3 ? "#72c8e8" : s.hp === 2 ? "#447dba" : "#d38b50";
+      if (voxelLayer)
+        voxelScene.push({
+          x: s.x + 3.5 + shakeX,
+          y: s.y + 3.5 + shakeY,
+          z: 3.5,
+          size: s.hp + 4,
+          depth: s.hp + 4,
+          color: shieldColor,
+        });
       else drawVoxelBlock(ctx, s.x, s.y, 7, shieldColor);
     });
 
     bullets.forEach((b) => {
+      ctx.drawImage(flare, b.x - 8, b.y - 13, 16, 26);
       ctx.fillStyle = "#fff0a8";
       ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - 6), 3, 9);
       ctx.fillStyle = "#ff9f43";
       ctx.fillRect(Math.round(b.x), Math.round(b.y + 3), 2, 3);
     });
     enemyBullets.forEach((b) => {
-      ctx.fillStyle = "#ffabc0";
+      ctx.drawImage(hot, b.x - 11, b.y - 14, 22, 28);
+      ctx.fillStyle = "#ff4562";
+      ctx.fillRect(b.x - 3, b.y - 4, 7, 9);
+      ctx.fillStyle = "#fff6ef";
       ctx.fillRect(Math.round(b.x - 1), Math.round(b.y - 4), 3, 7);
       ctx.fillStyle = "#c43f65";
       ctx.fillRect(Math.round(b.x), Math.round(b.y + 3), 2, 3);
     });
 
     particles.forEach((p) => {
+      if (!reduced.matches && p.maxLife > 0.4 && p.life > p.maxLife - 0.1) {
+        ctx.fillStyle = "#ffe9afaa";
+        ctx.fillRect(p.x - 2, p.y - 2, 5, 5);
+      }
       const size = p.size || 2;
       const lifeRatio = Math.min(1, Math.max(0, p.life / (p.maxLife || 0.7)));
       if (voxelLayer) {
@@ -1139,7 +1105,13 @@ export function createApp(osAPI) {
         });
       } else {
         ctx.globalAlpha = lifeRatio;
-        drawVoxelBlock(ctx, Math.round(p.x), Math.round(p.y), Math.max(2, Math.round(size * lifeRatio)), p.color || "#ffd166");
+        drawVoxelBlock(
+          ctx,
+          Math.round(p.x),
+          Math.round(p.y),
+          Math.max(2, Math.round(size * lifeRatio)),
+          p.color || "#ffd166",
+        );
       }
     });
     ctx.restore();
@@ -1152,107 +1124,220 @@ export function createApp(osAPI) {
       ctx.textAlign = "center";
       ctx.fillText(p.text, p.x, p.y);
     });
-
-    if (state === "intro") {
-      overlayTitle.textContent = "Space Defender";
-      overlaySubtitle.textContent = `${settings.difficulty[0].toUpperCase()}${settings.difficulty.slice(1)} formation · Top scores`;
-      overlayAction.textContent = "Defend Earth";
-      scoreOverlay.style.display = "grid";
-    }
-
-    if (state === "gameover") {
-      overlayTitle.textContent = "Game Over";
-      overlaySubtitle.textContent = `Final score · ${String(score).padStart(6, "0")}`;
-      overlayAction.textContent = "Defend again";
-      scoreOverlay.style.display = "grid";
-    }
-
-    if (state === "paused") {
-      overlayTitle.textContent = "Paused";
-      overlaySubtitle.textContent = `Wave ${level} · ${String(score).padStart(6, "0")} points`;
-      overlayAction.textContent = "Resume defense";
-      scoreOverlay.style.display = "grid";
-    }
   };
-
-  overlayAction.addEventListener("click", () => {
-    if (state === "paused") {
-      state = "playing";
-      scoreOverlay.style.display = "none";
-    } else {
-      startGame();
+  function steer(x) {
+    player.x = Math.max(22, Math.min(BASE_WIDTH - 22, x));
+  }
+  function release(id) {
+    const item = pointers.get(id);
+    if (!item) return;
+    pointers.delete(id);
+    item.target.classList.remove("held");
+    if (item.target.hasPointerCapture(id)) item.target.releasePointerCapture(id);
+  }
+  function clearInput() {
+    keys.clear();
+    for (const id of pointers.keys()) release(id);
+  }
+  function pause() {
+    clearInput();
+    if (state === "playing") {
+      state = "paused";
+      stopMarch();
+      for (const audio of [pewAudio, explosionAudio, enemyHitAudio, ufoAudio]) audio.pause();
+      audioCtx.suspend().catch(() => {});
+      showPanel();
     }
-  }, { signal });
-
-  toolbar.querySelector("[data-new-game]").addEventListener("click", startGame, { signal });
-  toolbar.querySelector("[data-settings]").addEventListener("click", openPreferences, { signal });
-  toolbar.querySelector("[data-fullscreen]").addEventListener("click", () => {
-    window.parent.postMessage({ type: "daemoncade:request-fullscreen" }, window.location.origin);
-  }, { signal });
-
-  document.addEventListener("keydown", (event) => {
-    if (osAPI?.getActiveAppId && osAPI.getActiveAppId() !== appId) return;
-    if (prefsModal.style.display === "flex" && event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      prefsModal.style.display = "none";
+  }
+  function resume() {
+    if (prefs.open || state !== "paused" || document.hidden) return;
+    audioCtx.resume().catch(() => {});
+    state = "playing";
+    resumeTime = 3;
+    showPanel();
+  }
+  function openPreferences() {
+    pause();
+    $("difficulty").value = settings.difficulty[0].toUpperCase() + settings.difficulty.slice(1);
+    $("difficulty").disabled = state === "paused";
+    $("difficulty-note").hidden = state !== "paused";
+    $("controls").value = settings.controls;
+    $("music").checked = settings.music;
+    $("sfx").checked = settings.sfx;
+    prefs.showModal();
+    prefs.scrollTop = 0;
+  }
+  listen(prefs, "change", (e) => {
+    const field = e.target;
+    if (field.id === "difficulty") {
+      if (state === "paused") return;
+      settings.difficulty = field.value.toLowerCase();
+      reset();
+      loadRecords();
+      showPanel();
+    } else if (field.id === "controls") {
+      settings.controls = field.value;
+      clearInput();
+      syncControls();
+    } else if (field.id === "sfx" || field.id === "music") {
+      settings[field.id] = field.checked;
+    }
+    store(SETTINGS_KEY, settings);
+  });
+  listen($("settings"), "click", openPreferences);
+  listen($("pause"), "click", pause);
+  listen($("start"), "click", () => {
+    if (state === "paused") resume();
+    else if (state !== "playing") startGame();
+  });
+  listen($("restart"), "click", () => {
+    if (state === "paused") startGame();
+  });
+  const framed = window.parent !== window;
+  fullscreen.hidden = !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  listen(fullscreen, "click", async () => {
+    if (framed) {
+      window.parent.postMessage({ type: "daemoncade:request-fullscreen" }, location.origin);
       return;
     }
-    if (state === "gameover" && event.key.toLowerCase() === "r") startGame();
-    if (settings.controls === "keyboard" && (event.key === "ArrowLeft" || event.key.toLowerCase() === "a")) {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      moveLeft = true;
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement)
+        await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else {
+        const root = document.documentElement;
+        await (root.requestFullscreen || root.webkitRequestFullscreen).call(root);
+      }
+    } catch {
+      fullscreen.hidden = true;
     }
-    if (settings.controls === "keyboard" && (event.key === "ArrowRight" || event.key.toLowerCase() === "d")) {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      moveRight = true;
-    }
-    if (settings.controls === "keyboard" && event.key === " " && fireCooldown <= 0 && alive && state === "playing") {
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      firePlayer();
-    }
-    if (event.key.toLowerCase() === "p" && (state === "playing" || state === "paused")) {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      state = state === "paused" ? "playing" : "paused";
-      scoreOverlay.style.display = state === "playing" ? "none" : "grid";
-      if (state !== "playing") stopMarch();
-    }
-    if (event.key === "Enter") startGame();
-    if (event.key.toLowerCase() === "r") startGame();
-  }, { signal });
+  });
+  const orient = matchMedia("(orientation: landscape)");
+  listen(orient, "change", () => {
+    pause();
+    syncControls();
+  });
+  listen(window, "resize", () => {
+    dirty = true;
+    clearInput();
+  });
+  listen(coarse, "change", () => {
+    pause();
+    syncControls();
+  });
+  listen(stage, "playcancel", pause);
+  listen($("deck"), "playcancel", pause);
+  listen(window, "pageshow", () => {
+    dirty = true;
+  });
+  listen(document, "visibilitychange", () => {
+    if (document.hidden) pause();
+    else dirty = true;
+  });
+  if (voxelLayer) {
+    listen(voxelLayer.canvas, "webglcontextlost", pause);
+    listen(voxelLayer.canvas, "webglcontextrestored", () => {
+      dirty = true;
+    });
+  }
+  const repaint = new ResizeObserver(() => {
+    dirty = true;
+  });
+  repaint.observe(canvas.parentElement);
 
-  document.addEventListener("keyup", (event) => {
-    if (osAPI?.getActiveAppId && osAPI.getActiveAppId() !== appId) return;
-    if (event.key === "ArrowLeft" || event.key.toLowerCase() === "a") {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      moveLeft = false;
+  function pointerTarget(event) {
+    const x = event.clientX;
+    const rect = canvas.getBoundingClientRect();
+    return ((x - rect.left) * BASE_WIDTH) / rect.width;
+  }
+  function press(event) {
+    if (state !== "playing" || prefs.open || event.button !== 0) return;
+    const target = event.currentTarget;
+    let action = target.dataset.hold;
+    if (target === stage) {
+      if (
+        event.pointerType === "mouse" &&
+        cabinet.dataset.controls !== "mouse" &&
+        settings.controls !== "auto"
+      )
+        return;
+      if (
+        event.pointerType !== "mouse" &&
+        cabinet.dataset.controls !== "drag" &&
+        settings.controls !== "auto"
+      )
+        return;
+      action = "drag";
     }
-    if (event.key === "ArrowRight" || event.key.toLowerCase() === "d") {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      moveRight = false;
+    if (target === pad) action = "drag";
+    if (held(action)) return;
+    event.preventDefault();
+    const anchored = target === stage;
+    const item = { target, action, x: event.clientX, start: player.x, anchored };
+    pointers.set(event.pointerId, item);
+    target.setPointerCapture(event.pointerId);
+    target.classList.add("held");
+    if (action === "drag" && anchored && !resumeTime) steer(pointerTarget(event));
+    if ((action === "fire" || action === "drag") && !resumeTime && !intermission) firePlayer();
+  }
+  function drag(event) {
+    if (state !== "playing" || resumeTime) return;
+    const item = pointers.get(event.pointerId);
+    if (item?.action === "drag") {
+      if (item.anchored) steer(pointerTarget(event));
+      else {
+        const width = pad.getBoundingClientRect().width;
+        steer(item.start + ((event.clientX - item.x) * BASE_WIDTH) / Math.max(80, width * 0.72));
+      }
+    } else if (
+      event.pointerType === "mouse" &&
+      cabinet.dataset.controls === "mouse" &&
+      event.currentTarget === stage
+    )
+      steer(pointerTarget(event));
+  }
+  for (const target of [stage, pad, ...document.querySelectorAll("[data-hold]")]) {
+    listen(target, "pointerdown", press);
+    listen(target, "pointermove", drag);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+      listen(target, type, (e) => release(e.pointerId));
+  }
+  listen(document, "keydown", (e) => {
+    if (prefs.open || e.ctrlKey || e.altKey || e.metaKey) return;
+    const focused = e.target.closest?.("button");
+    if (e.code === "KeyP" || e.code === "Escape") {
+      if (!e.repeat) {
+        if (state === "paused") resume();
+        else pause();
+      }
+      return;
     }
-  }, { signal });
+    if (focused && ["Enter", "Space"].includes(e.code) && !focused.hidden && focused.getClientRects().length)
+      return;
+    if (state !== "playing") {
+      if (e.code === "KeyR" && !e.repeat) {
+        startGame();
+        return;
+      }
+      if (!e.repeat && e.code === "Enter") {
+        e.preventDefault();
+        if (state === "paused") resume();
+        else startGame();
+      }
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space"].includes(e.code)) return;
+    e.preventDefault();
+    keys.add(e.code);
+    if (e.code === "Space" && !e.repeat && !intermission && !resumeTime) firePlayer();
+  });
+  listen(document, "keyup", (e) => keys.delete(e.code));
 
-  window.addEventListener("daemonos-profile-change", refreshLeaderboard, { signal });
-
-  const canvasToken = resourceTracker.claim(appId, "canvas", view.baseWidth * view.baseHeight * 4, "Game canvas");
+  const canvasToken = resourceTracker.claim(
+    appId,
+    "canvas",
+    view.baseWidth * view.baseHeight * 4,
+    "Game canvas",
+  );
 
   const loop = createAppLoop(appId, {
     step,
@@ -1265,6 +1350,7 @@ export function createApp(osAPI) {
     if (!content.isConnected) {
       observer.disconnect();
       controller.abort();
+      repaint.disconnect();
       resizeObserver.disconnect();
       loop.stop();
       stopMarch();
@@ -1299,7 +1385,9 @@ export function createApp(osAPI) {
   });
 
   reset();
-  refreshLeaderboard();
+  syncControls();
+  loadRecords();
+  showPanel();
 
   return {
     title: "Space Defender",
@@ -1308,6 +1396,7 @@ export function createApp(osAPI) {
     aspectRatio: view.baseWidth / view.baseHeight,
     content: wrapper,
     onSuspend: () => {
+      pause();
       loop.suspend();
       stopMarch();
       audioRegistry.setAudioActive(appId, false);

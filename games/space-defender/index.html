@@ -1,1 +1,93 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data:;connect-src 'none';media-src 'self';object-src 'none';frame-ancestors 'self'"><title>Space Defender</title><link rel="stylesheet" href="../daemonos-shared/standalone.css?v=1.0.0"><link rel="stylesheet" href="space-defender.css?v=1.0.0"></head><body><main id="game-root"></main><script src="../shared/scores.js?v=1.0.0"></script><script type="module" src="launch.js?v=1.0.0"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data:;connect-src 'none';media-src 'self';object-src 'none'"
+    />
+    <title>Space Defender</title>
+    <link rel="icon" href="icon.webp" />
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <link rel="stylesheet" href="space-defender.css?v=1.1.0" />
+    <script defer src="../shared/play-input.js?v=1"></script>
+    <script defer src="../shared/scores.js?v=1.0.0"></script>
+    <script type="module" src="launch.js?v=1.1.0"></script>
+  </head>
+  <body>
+    <main id="cabinet">
+      <header>
+        <div id="stats">
+          <div>Score<b data-stat="score">000000</b></div>
+          <div>Best<b data-stat="high">000000</b></div>
+          <div>Wave<b data-stat="level">01</b></div>
+          <div>Ships<b data-stat="lives">3</b></div>
+        </div>
+        <nav aria-label="Game controls">
+          <button id="pause" aria-label="Pause" title="Pause (P)" disabled>Ⅱ</button>
+          <button id="settings" aria-label="Settings" title="Settings">⚙</button>
+          <button id="fullscreen" aria-label="Fullscreen" title="Fullscreen">⛶</button>
+        </nav>
+      </header>
+      <div id="stage" data-play="world" aria-label="Space Defender playfield"></div>
+      <div id="banner" role="status" hidden></div>
+      <div id="award" role="status" hidden></div>
+      <section id="panel" aria-label="Flight controls">
+        <div id="logo"><img src="title.svg?v=1.1.0" alt="Space Defender" /></div>
+        <h1 id="headline" hidden></h1>
+        <strong id="subtitle"></strong>
+        <div id="records"></div>
+        <small id="legacy" hidden></small>
+        <div id="results" hidden></div>
+        <button id="start">Defend Earth</button>
+        <button id="restart" hidden>End run &amp; restart</button>
+        <small id="instructions"></small>
+      </section>
+      <div id="meter">
+        <span>Next ship</span
+        ><progress id="progress" max="5000" value="0" aria-label="Points toward next ship"></progress
+        ><span id="next">005000</span>
+      </div>
+      <footer id="deck" data-play="world">
+        <div id="pad"><span>◀</span> Slide to steer · Hold to fire <span>▶</span></div>
+        <div id="buttons">
+          <button data-hold="left" aria-label="Move left">◀</button
+          ><button data-hold="right" aria-label="Move right">▶</button><button data-hold="fire">Fire</button>
+        </div>
+      </footer>
+    </main>
+    <dialog id="prefs" aria-labelledby="settings-title">
+      <form method="dialog">
+        <div class="top">
+          <h2 id="settings-title">Settings</h2>
+          <button aria-label="Close settings">×</button>
+        </div>
+        <label
+          >Difficulty<select id="difficulty">
+            <option>Easy</option>
+            <option>Normal</option>
+            <option>Hard</option>
+          </select></label
+        >
+        <small id="difficulty-note">Difficulty is locked during a run.</small>
+        <label
+          >Controls<select id="controls">
+            <option value="auto">Automatic</option>
+            <option value="keyboard">Keyboard</option>
+            <option value="mouse">Mouse</option>
+            <option value="drag">Slide &amp; fire</option>
+            <option value="buttons">Touch buttons</option>
+          </select></label
+        >
+        <label>Sound effects<input type="checkbox" id="sfx" /></label>
+        <label>Music<input type="checkbox" id="music" /></label>
+        <small id="guide"></small>
+        <small
+          >Clear a wave for 250 points. Earn a ship every 5,000 points. Gold saucers are worth 500.</small
+        >
+        <button class="done">Done</button>
+      </form>
+    </dialog>
+  </body>
+</html>
