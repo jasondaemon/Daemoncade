@@ -14,7 +14,7 @@ import {
   artURL,
   releaseStage,
   multiplayerKind,
-} from "./arcade/model.mjs?v=launcher-6";
+} from "./arcade/model.mjs?v=release-filters-2";
 
 const $ = (selector) => document.querySelector(selector);
 const shelf = $("#games"),
@@ -295,18 +295,19 @@ function tile(game) {
   return button;
 }
 function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
+  $("#show-prod").checked = state.showProd;
   $("#show-alpha").checked = state.showAlpha;
   $("#show-beta").checked = state.showBeta;
   visible = collection(games, state, { view, genre, multiplayerOnly });
   const hiddenMatches = collection(
     games,
-    { ...state, showAlpha: true, showBeta: true },
+    { ...state, showProd: true, showAlpha: true, showBeta: true },
     { view, genre, multiplayerOnly },
   ).filter((g) => !visible.includes(g));
   $("#include-prerelease").hidden = !!visible.length || !hiddenMatches.length;
   const hiddenStages = [...new Set(hiddenMatches.map(releaseStage))];
   $("#include-prerelease").textContent =
-    `Show ${hiddenStages.join(" and ")} games`;
+    `Show ${hiddenStages.map(stage => stage === "stable" ? "Prod" : stage).join(" and ")} games`;
   shelf.replaceChildren(...visible.map(tile));
   shelf.hidden = !visible.length;
   $("#empty").hidden = !!visible.length;
@@ -338,10 +339,8 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
         ? "Multiplayer games"
         : "More games to discover.";
       $("#empty-copy").textContent =
-        multiplayerOnly && hiddenMatches.some((g) => g.slug === "meddle")
-          ? "Enable the Beta filter to play Meddle with friends."
-          : hiddenMatches.length
-            ? "Include early releases using the filters below."
+        hiddenMatches.length
+            ? "Choose release stages using the filters below."
             : "No multiplayer games match these filters.";
     }
   }
@@ -448,7 +447,7 @@ function renderSearch() {
       : [
           span(
             "no-results",
-            "No games found. Try another title or enable alpha/beta games in the footer.",
+            "No games found. Try another title or change the release filters in the footer.",
           ),
         ]),
   );
@@ -505,6 +504,7 @@ $("#show-all").addEventListener("click", () => {
   setView("all");
 });
 for (const [id, key] of [
+  ["show-prod", "showProd"],
   ["show-alpha", "showAlpha"],
   ["show-beta", "showBeta"],
 ]) {
@@ -519,11 +519,12 @@ for (const [id, key] of [
 $("#include-prerelease").addEventListener("click", () => {
   const matches = collection(
     games,
-    { ...state, showAlpha: true, showBeta: true },
+    { ...state, showProd: true, showAlpha: true, showBeta: true },
     { view, genre, multiplayerOnly },
   );
   state = {
     ...state,
+    showProd: state.showProd || matches.some((g) => releaseStage(g) === "stable"),
     showAlpha:
       state.showAlpha || matches.some((g) => releaseStage(g) === "alpha"),
     showBeta: state.showBeta || matches.some((g) => releaseStage(g) === "beta"),
