@@ -6,7 +6,7 @@
 .board button[data-mark="X"]::after { transform:rotate(-45deg); }
 .board button[data-mark="O"]::before { border:clamp(7px,1.5vw,14px) solid #55c7ff; border-radius:50%; box-shadow:0 0 18px rgba(85,199,255,.3),inset 0 0 14px rgba(85,199,255,.18); inset:20%; }
 .board button.placed::before,.board button.placed::after { animation:mark-draw .32s cubic-bezier(.2,.9,.3,1.18); }
-.board button:hover:not(:disabled) { background:linear-gradient(145deg,#204963,#0e2c41); transform:translateY(-2px); }
+@media (hover:hover) { .board button:hover:not(:disabled) { background:linear-gradient(145deg,#204963,#0e2c41); transform:translateY(-2px); } }
 .board button.win { background:linear-gradient(145deg,rgba(245,196,81,.34),rgba(85,199,255,.2)); box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 0 24px rgba(245,196,81,.22); }
 .board button.win::before,.board button.win::after { filter:brightness(1.2); }
 @keyframes mark-draw { from{opacity:0;scale:.25}to{opacity:1;scale:1} }

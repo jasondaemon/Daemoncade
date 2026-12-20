@@ -10,9 +10,9 @@
     />
     <title>Tic-Tac-Toe</title>
     <link rel="stylesheet" href="../shared/board-games.css?v=1.0.0" />
-    <link rel="stylesheet" href="game.css?v=1.0.0" />
+    <link rel="stylesheet" href="game.css?v=1.1.1" />
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
-    <link rel="stylesheet" href="../shared/duel.css" />
+    <link rel="stylesheet" href="../shared/duel.css?v=1.1.1" />
   </head>
   <body>
     <main class="shell">
@@ -23,8 +23,8 @@
         </div>
         <div class="controls">
           <select id="mode" aria-label="Game mode">
-            <option value="cpu">Play computer</option>
-            <option value="local">Two on this device</option></select
+            <option value="cpu">vs CPU</option>
+            <option value="local">2 players</option></select
           ><select id="difficulty" aria-label="Difficulty">
             <option value="easy">Easy</option>
             <option value="medium" selected>Medium</option>
@@ -52,6 +52,6 @@
       <button id="room-exit">Return to arcade</button>
     </dialog>
     <script src="../shared/scores.js?v=1.0.0"></script>
-    <script src="game.js?v=1.1.0"></script>
+    <script src="game.js?v=1.1.1"></script>
   </body>
 </html>
