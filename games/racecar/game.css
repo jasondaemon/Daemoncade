@@ -172,11 +172,19 @@ progress::-moz-progress-bar {
   height: 5px;
   margin-top: 7px;
 }
-#draft {
-  display: block;
+.race-earnings {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px;
   color: #ffd275;
-  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  font-size: 9px;
 }
+.race-earnings > span { margin-top: 6px; }
+#draft { color: #fff9eb; }
 #countdown {
   position: absolute;
   top: 42%;
@@ -191,15 +199,12 @@ progress::-moz-progress-bar {
 }
 #notice {
   position: absolute;
-  top: 30%;
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: #ffe099;
-  font-size: 16px;
-  font-weight: 850;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   pointer-events: none;
-  text-shadow: 0 2px 6px #000;
 }
 .touch {
   display: none;

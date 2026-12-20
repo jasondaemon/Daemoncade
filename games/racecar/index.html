@@ -13,11 +13,11 @@
     />
     <title>Racecar</title>
     <link rel="icon" href="icon.webp" type="image/webp" />
-    <link rel="stylesheet" href="game.css?v=42" />
+    <link rel="stylesheet" href="game.css?v=44" />
   <link rel="stylesheet" href="../shared/play-input.css?v=1">
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
     <link rel="stylesheet" href="grid.css?v=42">
-    <link rel="stylesheet" href="paddock.css?v=43">
+    <link rel="stylesheet" href="paddock.css?v=44">
     <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
@@ -60,7 +60,7 @@
         ><button id="fullscreen" aria-label="Fullscreen">⛶</button>
       </nav>
       <div id="race-gap"></div><div id="countdown" aria-live="polite"></div>
-      <div id="notice" role="status" hidden></div>
+      <div id="notice" role="status"></div>
       <div class="boost-hud">
         <span id="boost-title">BOOST · SPACE</span
         ><progress
@@ -69,7 +69,7 @@
           value="35"
           aria-label="Boost reserve"
         ></progress
-        ><span id="draft" hidden>SLIPSTREAM</span>
+        ><div class="race-earnings"><span id="track-cash" hidden></span><span id="draft" hidden>SLIPSTREAM</span></div>
       </div>
       <p class="gesture-hint">Hold & drag to drive · Lift to brake<br>Hold a second finger to drift · Tap it for nitro</p>
       <div class="touch" aria-label="Touch controls" hidden>
@@ -134,7 +134,7 @@
           <nav id="online" hidden><a href="?room=host">Start room</a><a href="?room=join">Join room</a></nav>
           <details id="settings">
             <summary>Settings & controls</summary>
-            <label><input id="assist" type="checkbox"> Stabilize steering on straights</label><p>Hold a drift through a bend and release on the road to bank nitro.</p><p id="build-version">Racecar 1.1.0-beta.2 · Build 43</p>
+            <label><input id="assist" type="checkbox"> Stabilize steering on straights</label><p>Hold a drift through a bend and release on the road to bank nitro.</p><p id="build-version">Racecar 1.1.0-beta.2 · Build 44</p>
             <p>
               Steer: A / D, ← / →, or drag.<br />Brake: S / ↓. Circuit throttle:
               W / ↑.<br />Hold Shift + steer to drift (always available). Nitro: Space. Pause: P / Esc.
@@ -170,6 +170,6 @@
       <ol id="drivers"></ol><p id="grid-note" role="status"></p>
       <button id="launch"></button><button id="quit-grid">Leave room</button>
     </dialog>
-    <script type="module" src="game.js?v=43"></script>
+    <script type="module" src="game.js?v=44"></script>
   </body>
 </html>

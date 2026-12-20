@@ -39,7 +39,6 @@ let run = new Run(),
   last = performance.now(),
   accumulator = 0,
   drag = null,
-  noticeTime = 0,
   outcome = null,
   loadFailed = false;
 const save = () => {
@@ -206,7 +205,7 @@ function start() {
   accumulator = 0;
   last = performance.now();
   $("overlay").hidden = true;
-  $("notice").hidden = true;
+  $("notice").textContent = "";
   $("host").focus({ preventScroll: true });
   sound.unlock();
   sound.raceMusic(profile(careers).circuit);
@@ -382,7 +381,12 @@ function updateHUD() {
     const best=run.lapTimes.length?time(Math.min(...run.lapTimes)):'';
     $('race-gap').textContent=best?'BEST LAP  '+best:'';
   }
-  if (run.time > noticeTime) $("notice").hidden = true;
+  const cash=$('track-cash');
+  cash.hidden=!run.careerId;
+  if(!cash.hidden){
+    const total='TRACK $'+run.cashCollected;
+    if(cash.textContent!==total)cash.textContent=total;
+  }
   document.body.classList.toggle("in-game", screen === "playing");
   $("pause").disabled = screen !== "playing";
 }
@@ -416,17 +420,14 @@ function frame(now) {
           "shield-hit": "SHIELD USED",
           shield: "SHIELD READY",
           card: "CARD +250",
-          cash: "CASH +$50",
+          cash: "Track cash $"+run.cashCollected,
           near: "CLEAN PASS",
           fuel: "FUEL +25",
           overtake: "OVERTAKE",
           lap: "LAP COMPLETE",
         }[event.type];
-        if (message) {
-          $("notice").textContent = message;
-          $("notice").hidden = false;
-          noticeTime = run.time + 1.1;
-        }
+        // Routine events stay audible and accessible without obscuring the track.
+        if (message) $("notice").textContent = message;
         if (!room&&event.type === "end") finish();
       }
     }
@@ -481,7 +482,7 @@ try {
           play(r){
             if(screen==='playing'&&run===r)return;
             run=r;screen='playing';previousMotion=null;accumulator=0;last=performance.now();
-            $('notice').hidden=true;clearInput();host.focus({preventScroll:true});
+            $('notice').textContent='';clearInput();host.focus({preventScroll:true});
             sound.raceMusic(CIRCUITS.findIndex(c=>c.id===r.route.theme));
           },
           stop(){screen='room';clearInput();sound.stop();sound.pauseMusic();updateHUD()}
