@@ -1,7 +1,7 @@
 export const STORAGE_KEY='daemoncade.launcher.v1';
 export const SPOTLIGHT=['meddle','racecar','sinkhole-city','circuit-rush','neon-breaker','pinball','the-names-we-own','casey'];
 export const ART={
-  meddle:{image:'arcade/assets/meddle-stage-v1.webp',position:'38% 50%',wide:true,style:'serif',description:'Sculpt the land. Lead a civilization. Challenge the gods who stand in your way.'},
+  meddle:{image:'arcade/assets/meddle-stage-v1.webp',position:'38% 50%',wide:true,style:'serif',description:'Grow a civilization on a world you shape, then lead it against rival gods.'},
   racecar:{position:'50% 62%',style:'speed'},
   'circuit-rush':{position:'50% 53%',style:'speed'},
   'sinkhole-city':{position:'50% 52%'},
