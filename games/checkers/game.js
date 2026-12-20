@@ -202,6 +202,11 @@
       if (i === selected) square.classList.add("selected");
       if (targets.some((move) => move.to === i)) square.classList.add("target");
     });
+    if (!over && !action && !($("mode").value === "cpu" && turn === "black") && selected === null) {
+      $("message").textContent = moves.some((m) => m.capture !== undefined)
+        ? "Jump required. Tap or drag a checker."
+        : "Tap or drag a checker.";
+    }
     $("turn").textContent = over ? "Game over" : turn[0].toUpperCase() + turn.slice(1);
     $("counts").textContent =
       `${board.filter((p) => side(p) === "red").length} red · ${board.filter((p) => side(p) === "black").length} black`;
@@ -226,6 +231,7 @@
     render();
   }
   function reset() {
+    release();
     clearTimeout(timer);
     outcome = null;
     board = Array(32).fill("");
@@ -252,6 +258,52 @@
       $("board").append(button);
       squares.push(button);
     }
+
+  // Capture a drag on the board so releasing it cannot also click a square.
+  // A stationary finger keeps the existing two-tap interaction.
+  let drag;
+  const grid = $("board");
+  grid.addEventListener("pointerdown", (event) => {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      over ||
+      (action && !room?.myTurn()) ||
+      ($("mode").value === "cpu" && turn === "black")
+    )
+      return;
+    const square = event.target.closest(".selectable");
+    if (!square) return;
+    drag = { id: event.pointerId, square, x: event.clientX, y: event.clientY };
+  });
+  grid.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== drag?.id) return;
+    const x = event.clientX - drag.x,
+      y = event.clientY - drag.y;
+    if (!drag.piece) {
+      if (Math.hypot(x, y) < 8) return;
+      grid.setPointerCapture(event.pointerId);
+      click(Number(drag.square.dataset.index));
+      drag.piece = drag.square.querySelector(".piece");
+      drag.square.classList.add("dragging");
+    }
+    drag.piece.style.translate = x + "px " + y + "px";
+  });
+  function release(event) {
+    if (event?.type === "lostpointercapture" && event.target !== grid) return;
+    if (!drag || (event && event.pointerId !== drag.id)) return;
+    const { square, piece } = drag;
+    drag = null;
+    if (!piece) return;
+    square.classList.remove("dragging");
+    piece.style.translate = "";
+    if (event?.type !== "pointerup") return;
+    const dest = document.elementFromPoint(event.clientX, event.clientY)?.closest(".target");
+    if (dest && grid.contains(dest)) click(Number(dest.dataset.index));
+  }
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    grid.addEventListener(type, release);
+  window.addEventListener("resize", () => release());
 
   if (action) {
     $("board").inert = true;
