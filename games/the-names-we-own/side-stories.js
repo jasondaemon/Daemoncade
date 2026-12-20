@@ -15,13 +15,16 @@ createRoom("ridge", {
 });
 createItem("signal_basket", {
   alias:"signal basket", synonyms:["basket","beacon","kettle"], loc:"ridge", scenery:true,
-  examine:"The lid is scratched with two short lines. One light means a cart is expected. Two lights mean there is a safe route around the washout.",
+  examine(){player.signalRead=true;msg("The lid has a pair of wicks. One light means wait. Two mean the detour is clear. The matchbox is empty. A thread of smoke climbs from the hut to the north.")},
 });
 storyCommand("RidgeSignal", /^(?:light (?:the )?(?:beacon|signal|basket)|signal the cart)$/, () => {
   if (player.loc !== "ridge") return failedmsg("The signal basket is west of the washout.");
   if (player.ridgeSignal) return failedmsg("Both lights are already burning.");
+  if(!player.signalRead||!player.ember)return failedmsg("Read the basket lid and bring a live coal from the watch hut.");
+  if(!player.safeRoute)return failedmsg("Before you promise a safe detour, check the span from the watch hut.");
   player.ridgeSignal = true;
-  msg("You light the two wicks. Far below, the cart lights its second lamp. Someone on the ridge has finally answered it.");
+  if(player.roadDecision)msg("Too late for the first cart. A second driver sees your signal and agrees to testify about the detour.");
+  else msg("You light the two wicks. Far below, the cart lights its second lamp. Someone on the ridge has finally answered it.");
   return world.SUCCESS;
 });
 
@@ -53,4 +56,4 @@ createItem("winter_drawer", {
 Object.assign(chapterTitles, {
   ridge:["2","The Road Beneath the Road"], vestry:["3","The Orchard of Witnesses"], records:["4","The Hall of Tallies"],
 });
-campaignChoices.push({id:"signal",room:"ridge",command:"light the beacon",label:"Light the signal",ready:() => !player.ridgeSignal});
+campaignChoices.push({id:"signal",room:"ridge",command:"light the beacon",label:"Light both wicks",ready:() => player.signalRead && player.ember && player.safeRoute && !player.ridgeSignal});

@@ -9,6 +9,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
 | <img src="../games/squigglekin/icon.png" width="48" height="48" alt=""> | [Squigglekin](../games/squigglekin/) | `1.0.0` | Yes | Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal. |
+| <img src="../games/the-names-we-own/icon.png" width="48" height="48" alt=""> | [The Names We Own](../games/the-names-we-own/) | `1.0.0` | Yes | A village vanishes from a road sign. Carry letters through eight illustrated chapters, uncover a forged charter and decide who gets home in six possible endings. |
 | <img src="../games/meddle/icon.webp" width="48" height="48" alt=""> | [Meddle](../games/meddle/) | `1.0.0` | Yes | Raise mountains, split valleys and lead a growing civilization against up to three rival gods. Fight for the Crown, conquer four worlds or build freely in Sandbox. |
 | <img src="../games/circuit-rush/icon.webp" width="48" height="48" alt=""> | [Circuit Rush](../games/circuit-rush/) | `1.2.0` | Yes | Read the entire circuit, master momentum and sliding grip, collect wrenches, and outdrive three rivals across compact arcade championships. |
 | <img src="../games/neon-breaker/icon-1.0.0.png" width="48" height="48" alt=""> | [Neon Breaker](../games/neon-breaker/) | `1.1.1` | Yes | Break luminous formations, chain combos, and bend each run with modern power-ups in a kinetic brick-breaking tribute. |
@@ -39,7 +40,6 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
-| <img src="../games/the-names-we-own/icon.png" width="48" height="48" alt=""> | [The Names We Own](../games/the-names-we-own/) | `1.0.0-rc.3` | — | A village vanishes from a road sign. Follow the missing names through an animated text adventure where your choices shape who gets home. |
 | <img src="../games/racecar/icon.webp" width="48" height="48" alt=""> | [Racecar](../games/racecar/) | `1.0.0-beta.2` | — | Build a racing career across five circuits and twenty tracks. Earn cash, collect 25 vehicles, tune performance, and qualify for tougher championships. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
