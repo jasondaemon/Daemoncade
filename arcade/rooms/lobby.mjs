@@ -183,7 +183,7 @@ export function openLobby(action,game){
       case "room.created":case "room.joined":case "session.resumed":
         self=m;disconnected=false;
         if(started)announce();
-        else note.textContent=host()?"Share privately with friends on the dev network. Approve only guests you expect.":"Ready up when you want to play.";
+        else note.textContent=host()?"Share privately with friends. Approve only guests you expect.":"Ready up when you want to play.";
         break;
       case "room.request":{
         const token={};requests.set(m.requestId,token);
