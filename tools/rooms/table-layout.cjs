@@ -81,9 +81,9 @@ const base = process.argv[2] || "http://127.0.0.1:4174/";
         await p.selectOption("#mode", "local");
         await p.locator("#phrase").pressSequentially("abc");
         assert.equal(await p.textContent("#misses"), "0 of 6");
-        await p.tap("#new");
+        await p.tap("#send");
         for (const ch of "abc") await p.keyboard.press(ch);
-        assert.equal(await p.textContent("#result"), "Solved");
+        assert.equal(await p.textContent("#result"), "Solved!");
       } else if (game === "mines") {
         await p.tap("#flag-mode");
         await p.tap("#board canvas");

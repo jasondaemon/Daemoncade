@@ -23,6 +23,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | <img src="../games/connect-four/icon.webp" width="48" height="48" alt=""> | [Connect Four](../games/connect-four/) | `1.1.1` | Yes | Connect four discs against the computer, share a screen or invite a friend online. |
 | <img src="../games/tic-tac-toe/icon.webp" width="48" height="48" alt=""> | [Tic-Tac-Toe](../games/tic-tac-toe/) | `1.1.1` | Yes | Play quick rounds as X or O against the computer, a friend nearby or an online rival. |
 | <img src="../games/dots-and-boxes/icon.webp" width="48" height="48" alt=""> | [Dots and Boxes](../games/dots-and-boxes/) | `1.0.0` | Yes | Join neighboring dots and claim boxes to keep your turn. Play the computer, share a screen or invite a friend. |
+| <img src="../games/hangman/icon.webp" width="48" height="48" alt=""> | [Hangman](../games/hangman/) | `1.0.0` | Yes | Crack a phrase before six misses. Play solo or take turns setting puzzles with a friend. |
 | <img src="../games/space-rocks/icon.webp" width="48" height="48" alt=""> | [Space Rocks!](../games/space-rocks/) | `1.0.0` | — | Pilot a vector ship through splitting asteroids, UFOs, hyperspace jumps, and escalating waves. |
 | <img src="../games/casey/icon.webp" width="48" height="48" alt=""> | [Casey](../games/casey/) | `1.0.0` | — | Keep Casey fueled and outmaneuver a pack of colorful off-road rivals across rugged 3D trails. |
 
@@ -43,7 +44,6 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | <img src="../games/canyon-crawler/icon.webp" width="48" height="48" alt=""> | [Canyon Crawler](../games/canyon-crawler/) | `0.1.0-alpha.1` | — | Defend your rover from segmented trail worms and the hazards filling the canyon wash. |
 | <img src="../games/orbit-run/icon.webp" width="48" height="48" alt=""> | [Orbit Run](../games/orbit-run/) | `0.1.0-alpha.1` | — | Circle the tunnel, fire inward, and survive enemies spiraling out from its center. |
 | <img src="../games/snake/icon.webp" width="48" height="48" alt=""> | [Snake](../games/snake/) | `0.1.0-alpha.1` | Yes | Eat, grow, accelerate, and avoid becoming your own biggest obstacle. |
-| <img src="../games/hangman/icon.webp" width="48" height="48" alt=""> | [Hangman](../games/hangman/) | `0.1.0-alpha.1` | Yes | Solve a random phrase or let someone nearby enter a secret one for you. |
 | <img src="../games/paddle-duel/icon.webp" width="48" height="48" alt=""> | [Paddle Duel](../games/paddle-duel/) | `0.1.0-alpha.1` | — | Practice against the wall, challenge the computer, or share the keyboard for a local paddle match. |
 | <img src="../games/missiles-away/icon.webp" width="48" height="48" alt=""> | [Missiles Away](../games/missiles-away/) | `0.1.0-alpha.1` | — | Defend cities and missile silos through escalating barrages, bombers, smart weapons, and MIRVs. |
 | <img src="../games/chilopodophobia/icon.webp" width="48" height="48" alt=""> | [Chilopodophobia](../games/chilopodophobia/) | `0.1.0-alpha.1` | — | Blast a splitting centipede through mushrooms while spiders, fleas, and scorpions invade the field. |

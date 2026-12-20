@@ -5,11 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data:;connect-src 'none';object-src 'none';frame-ancestors 'self'"
+      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data:;connect-src 'self' wss://arcade.jasondaemon.net/ws/ wss://dev.jasondaemon.net/ws/;object-src 'none';base-uri 'none';form-action 'none'"
     />
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
     <title>Hangman</title>
     <link rel="stylesheet" href="../shared/board-games.css?v=table-1" />
-    <link rel="stylesheet" href="game.css?v=table-1" />
+    <link rel="stylesheet" href="game.css?v=1.0.0" />
     <link rel="stylesheet" href="../shared/play-input.css?v=1" />
     <script defer src="../shared/play-input.js?v=1"></script>
   </head>
@@ -24,34 +25,103 @@
           <h1>Hangman</h1>
         </div>
         <div class="controls">
-          <select id="mode" aria-label="Word source">
-            <option value="cpu">Random word</option>
-            <option value="local">Enter a phrase</option></select
-          ><input
-            id="phrase"
-            aria-label="Secret phrase"
-            type="password"
-            maxlength="48"
-            placeholder="Secret phrase"
-            hidden
-          /><button id="new" class="primary">New game</button>
+          <select id="mode" aria-label="Game mode">
+            <option value="cpu">Solo</option>
+            <option value="local">Pass &amp; play</option>
+          </select>
+          <button id="new" class="primary">New game</button>
         </div>
       </header>
       <section class="game-layout">
         <div class="panel play">
-          <div id="figure" class="figure" aria-label="Hangman drawing"></div>
-          <div id="word" class="word"></div>
-          <div id="letters" data-play="board" class="letters"></div>
+          <div class="slate">
+            <div id="category"></div>
+            <svg
+              class="figure"
+              viewBox="0 0 240 190"
+              aria-hidden="true"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <g stroke="#dcb679" stroke-width="6">
+                <path d="M29 177h174M55 175V14h101M56 59l44-44M55 147l-21 28M76 175l-21-28" />
+                <path d="M151 16v27" stroke-width="3" />
+              </g>
+              <g id="figure" stroke="#f9efd8" stroke-width="5">
+                <circle cx="151" cy="61" r="18" />
+                <path d="M151 80v47" />
+                <path d="M150 91l-29 21" />
+                <path d="M152 91l29 21" />
+                <path d="M151 127l-23 33" />
+                <path d="M151 127l23 33" />
+              </g>
+            </svg>
+            <div id="word" class="word" role="img"></div>
+          </div>
+          <div id="letters" data-play="board" class="letters" role="group" aria-label="Guess a letter"></div>
         </div>
         <aside class="panel status">
-          <div class="status-card"><span>Misses</span><strong id="misses">0 of 6</strong></div>
-          <div class="status-card"><span>Result</span><strong id="result">In play</strong></div>
-          <div role="status" id="message" class="message">Choose a letter.</div>
+          <div class="heading">
+            <strong id="result">In play</strong><button id="rules" popovertarget="help">Rules</button>
+          </div>
+          <div class="meter">
+            <span>Misses</span><strong id="misses">0 of 6</strong>
+            <div id="marks" aria-hidden="true"></div>
+          </div>
+          <div id="identity"></div>
+          <div role="status" id="message" class="message"></div>
+          <button id="again" hidden class="primary">Play again</button>
           <div id="stats" class="stats"></div>
         </aside>
       </section>
     </main>
+    <section id="help" popover aria-labelledby="help-title">
+      <h2 id="help-title">How to play</h2>
+      <p>
+        Tap a letter or use your keyboard. Every matching letter appears at once. Reveal the phrase before
+        your sixth miss.
+      </p>
+      <p>
+        The category is your clue. Spaces, hyphens and apostrophes are free. Green keys are hits and
+        crossed-out keys are misses.
+      </p>
+      <p>
+        In a private room the host sets the first puzzle. Solve it to win, or the setter wins. Swap roles on
+        rematch.
+      </p>
+      <button class="primary" popovertarget="help" popovertargetaction="hide">Back to game</button>
+    </section>
+    <dialog id="setup" aria-labelledby="set-title">
+      <form id="secret-form">
+        <h2 id="set-title">Set a puzzle</h2>
+        <p id="directions">Keep the screen private until the phrase is hidden.</p>
+        <label
+          >Secret phrase<input
+            id="phrase"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            autocorrect="off"
+            maxlength="48"
+            aria-describedby="validation"
+        /></label>
+        <label>Category<select id="theme"></select></label>
+        <p id="validation" role="status"></p>
+        <button id="suggest" type="button">Suggest a phrase</button>
+        <button class="primary" id="send">Hide phrase &amp; play</button>
+        <button id="cancel" type="button">Cancel</button>
+      </form>
+    </dialog>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>Hangman · PRIVATE ROOM</small>
+      <h2 id="room-title">Private match</h2>
+      <p id="room-rules">Two players. The host sets the first phrase. Swap roles on rematch.</p>
+      <div id="room-body"></div>
+      <p id="room-note" role="status"></p>
+      <button id="room-exit">Return to arcade</button>
+    </dialog>
     <script src="../shared/scores.js"></script>
-    <script src="game.js?v=table-1"></script>
+    <script type="module" src="game.js?v=1.0.0"></script>
   </body>
 </html>

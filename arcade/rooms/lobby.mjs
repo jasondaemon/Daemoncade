@@ -1,7 +1,7 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
 import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
 import {channel,enabled} from "./channel.mjs?v=resume-1";
-import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=resume-1";
+import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=hangman-1";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -31,7 +31,7 @@ export function openLobby(action,game){
   function remember(leaving=false){
     if(!credentials||ended)return;
     try{
-      const checkpoint=started&&host()?game.checkpoint?.():saved?.checkpoint||null;
+      const checkpoint=started&&(host()||game.guestCheckpoint)?game.checkpoint?.():saved?.checkpoint||null;
       // Do not offer a host resume without its authoritative game state.
       if(started&&host()&&checkpoint==null){removeSession(storage,game.slug,credentials.room);return;}
       const stored=saveSession(storage,{...credentials,game:game.slug,gameVersion:game.version,

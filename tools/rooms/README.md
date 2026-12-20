@@ -191,3 +191,22 @@ Run `node tools/rooms/table-layout.cjs http://127.0.0.1:4174/` against a static
 checkout with Playwright and Chrome. It checks the shared tabletop layout
 on desktop and simulated touch devices, including the Hangman and iMines
 variants. The four match games also check rules, turns and restart.
+
+## Hangman
+
+Two seats, relay ID `hangman`, protocol `1.1.0`. The host sets the first
+puzzle. The setter alternates on each same-room rematch. The setter checks
+letters and sends the mask, ordered guesses and category. The solver checks
+that a reply matches the requested letter and all prior reveals. A setter
+can still choose an unfair word. This is a private game among friends.
+
+Only the setter needs the unrevealed answer. Either seat may now preserve
+a tab-scoped checkpoint on navigation when the game opts in. Never include
+a private phrase in profile stats, room invitations or logs. After six
+misses or a solve the answer is visible to both players.
+
+Run `node --test games/hangman/rules.test.mjs` for the deck and validation.
+Run `node tools/rooms/hangman.cjs` with Chrome and Playwright on the LAN
+for host approval, both roles, reloads, outcomes and rematch. For production,
+enable the same two-seat game and protocol on the public relay before
+promoting the catalog. Production activation is a separate operation.
