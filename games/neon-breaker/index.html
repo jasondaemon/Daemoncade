@@ -4,40 +4,56 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'">
+  <meta name="theme-color" content="#030914">
+  <link rel="stylesheet" href="../shared/play-input.css?v=1">
   <title>Neon Breaker</title>
-  <link rel="stylesheet" href="game.css?v=1.1.1">
-  <link rel="stylesheet" href="portrait.css?v=1.1.1">
+  <link rel="stylesheet" href="game.css?v=1.2.0">
+  <link rel="stylesheet" href="portrait.css?v=1.2.0">
 </head>
 <body>
   <main class="shell">
     <section class="stage-wrap">
-      <div id="game-host" role="application" aria-label="Neon Breaker game field"></div>
+      <div id="game-host" data-play="world" role="application" aria-label="Neon Breaker game field"></div>
+      <div id="steer" aria-hidden="true" hidden>‹　 Slide to steer　 ›</div>
+      <div class="controls">
+        <button id="pause" type="button" aria-label="Pause" title="Pause" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>
+        </button>
+        <button id="options" type="button" aria-label="Settings" title="Settings" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg>
+        </button>
+      </div>
       <div id="overlay" class="overlay">
         <div class="overlay-card">
           <p id="eyebrow">A luminous brick-breaking tribute</p>
           <h2 id="overlay-title">Neon Breaker</h2>
           <p id="overlay-copy">Move the paddle, launch the pulse, and keep the combo alive.</p>
-          <button id="start" type="button">Start run</button>
+          <button id="start" type="button" disabled>Start run</button>
           <button id="campaign" class="secondary-action" type="button" hidden>Start latest sector</button>
-          <small>Mouse / touch · A D or ← → · Space to launch · P pause · O options</small>
+          <small class="desktop-help">Mouse or ← → to move · Space to launch · P pause · O options</small>
+          <small class="touch-help">Slide to steer · Tap to launch or fire</small>
         </div>
       </div>
       <div id="toast" class="toast" aria-live="polite"></div>
       <section id="settings-panel" class="settings-panel" aria-label="Game settings" hidden>
         <div class="settings-card">
           <p>Game settings</p><h2>Player setup</h2>
+          <label class="check"><input id="sound" type="checkbox"> Sound on</label>
           <label>Ball pace<select id="pace"><option value="comfortable">Comfortable</option><option value="arcade">Arcade</option><option value="quick">Quick</option></select></label>
           <label>Effects volume<input id="volume" type="range" min="0" max="100" step="5"></label>
           <label>Music volume<input id="music-volume" type="range" min="0" max="100" step="5"></label>
           <label class="check"><input id="reduced-motion" type="checkbox"> Reduced motion</label>
           <label class="check"><input id="haptics" type="checkbox"> Mobile haptics</label>
+          <div id="install-tip" hidden><a href="app.html?install=1">Play without browser bars · Home Screen guide</a><button type="button" aria-label="Dismiss Home Screen tip">×</button></div>
           <div class="settings-actions"><button id="fullscreen" type="button">Fullscreen</button><button id="close-settings" type="button">Done</button></div>
         </div>
       </section>
     </section>
   </main>
+  <dialog id="rotate" aria-label="Portrait required">Turn your device upright to play Neon Breaker.</dialog>
+  <script src="../shared/play-input.js?v=1"></script>
   <script src="../shared/scores.js?v=1.1.1"></script>
   <script src="../vendor/phaser/phaser-arcade-physics.min.js?v=3.90.0"></script>
-  <script src="game.js?v=1.1.1"></script>
+  <script src="game.js?v=1.2.0"></script>
 </body>
 </html>

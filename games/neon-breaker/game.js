@@ -50,8 +50,8 @@
       this.nextLifeScore = 100000;
       this.best = Number(localStorage.getItem(bestKey) || 0);
       this.highestSector = Math.max(1, Number(localStorage.getItem(progressKey) || 1));
-      try { this.settings = { pace: "arcade", volume: .7, musicVolume: .45, reducedMotion: false, haptics: true, ...JSON.parse(localStorage.getItem(settingsKey) || "{}") }; }
-      catch { this.settings = { pace: "arcade", volume: .7, musicVolume: .45, reducedMotion: false, haptics: true }; }
+      try { this.settings = { pace: "arcade", volume: .7, musicVolume: .45, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, haptics: true, ...JSON.parse(localStorage.getItem(settingsKey) || "{}") }; }
+      catch { this.settings = { pace: "arcade", volume: .7, musicVolume: .45, reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches, haptics: true }; }
       try { this.sectorRanks = JSON.parse(localStorage.getItem(rankKey) || "{}"); }
       catch { this.sectorRanks = {}; }
       this.speedFactor = { comfortable: .84, arcade: 1, quick: 1.14 }[this.settings.pace] || 1;
@@ -63,7 +63,7 @@
       this.superUntil = 0;
       this.lastShot = 0;
       this.lastTrail = 0;
-      this.soundOn = true;
+      this.soundOn = this.settings.soundOn !== false;
       const requestedTestLevel = Number(new URLSearchParams(location.search).get("testLevel"));
       this.testLevel = Number.isInteger(requestedTestLevel) && requestedTestLevel > 0 ? Phaser.Math.Clamp(requestedTestLevel, 1, 99) : 0;
       this.testMode = this.testLevel > 0;
@@ -102,17 +102,14 @@
 
       this.cursors = this.input.keyboard.createCursorKeys();
       this.keys = this.input.keyboard.addKeys("A,D,P,O,ESC");
-      this.input.keyboard.on("keydown", () => this.primeAudio());
-      this.input.keyboard.on("keydown-SPACE", async () => { await this.primeAudio(); this.launchOrFire(); });
-      this.input.keyboard.on("keydown-P", () => this.togglePause());
-      this.input.keyboard.on("keydown-ESC", () => this.togglePause());
-      this.input.keyboard.on("keydown-O", () => this.runState === "settings" ? this.closeSettings() : this.openSettings());
-      this.input.on("pointermove", (pointer) => { this.targetX = pointer.worldX; });
-      this.input.on("pointerdown", async (pointer) => {
-        if (pointer.worldY < 112) return;
-        await this.primeAudio();
-        this.targetX = pointer.worldX; this.launchOrFire();
+      this.input.keyboard.on("keydown-SPACE", (event) => {
+        if (this.runState !== "playing" || event.repeat || event.target.closest?.("button")) return;
+        this.primeAudio();
+        this.launchOrFire();
       });
+      this.input.keyboard.on("keydown-P", (event) => { if (!event.repeat) this.togglePause(); });
+      this.input.keyboard.on("keydown-ESC", (event) => { if (!event.repeat) this.togglePause(); });
+      this.input.keyboard.on("keydown-O", (event) => { if (!event.repeat) this.openSettings(); });
 
       this.makeLevel();
       this.resetPaddle(true);
@@ -124,6 +121,9 @@
         if ((location.hostname === "127.0.0.1" || location.hostname === "localhost") && previewSector > 0) this.startRun(previewSector);
         else this.configureCampaignStart();
       }
+      $("options").disabled = $("start").disabled = false;
+      fitGame();
+      orient();
       this.events.on(Phaser.Scenes.Events.WAKE, () => { if (this.runState === "playing") this.physics.resume(); });
     }
 
@@ -202,7 +202,8 @@
       const left = 8, right = W - 8, top = 8, bottom = H - 8;
       const count = this.sys.game.device.input.touch ? 20 : 28;
       const step = (right - left) / count;
-      const peak = Math.max(24, ...bins.slice(0, 48));
+      let peak = 24;
+      for (let i = 0; i < 48; i++) peak = Math.max(peak, bins[i]);
       for (let i = 0; i < count; i++) {
         const sourceIndex = Math.floor(i / count * Math.min(48, bins.length));
         const value = Phaser.Math.Clamp(bins[sourceIndex] / peak, 0, 1);
@@ -275,6 +276,7 @@
     }
 
     syncSettingsForm() {
+      $("sound").checked = this.soundOn;
       $("pace").value = this.settings.pace;
       $("volume").value = String(Math.round(this.settings.volume * 100));
       $("music-volume").value = String(Math.round(this.settings.musicVolume * 100));
@@ -283,25 +285,34 @@
     }
 
     openSettings() {
-      if (this.runState === "settings") return;
-      this.saveRun();
+      if (this.runState === "settings" || sideways.matches) return;
+      if (this.runState === "playing") this.togglePause();
+      this.input.keyboard.resetKeys();
       this.settingsReturnState = this.runState;
-      if (this.runState === "playing") this.physics.pause();
-      this.runState = "settings"; this.syncSettingsForm(); $("settings-panel").hidden = false;
+      this.runState = "settings";
+      this.input.keyboard.enabled = false;
+      this.syncSettingsForm();
+      $("overlay").inert = $("options").disabled = true;
+      $("settings-panel").hidden = false;
+      $("close-settings").focus({ preventScroll: true });
     }
 
     closeSettings() {
       const previousFactor = this.speedFactor;
-      this.settings = { pace: $("pace").value, volume: Number($("volume").value) / 100, musicVolume: Number($("music-volume").value) / 100, reducedMotion: $("reduced-motion").checked, haptics: $("haptics").checked };
+      this.soundOn = $("sound").checked;
+      this.settings = { soundOn: this.soundOn, pace: $("pace").value, volume: Number($("volume").value) / 100, musicVolume: Number($("music-volume").value) / 100, reducedMotion: $("reduced-motion").checked, haptics: $("haptics").checked };
       this.speedFactor = { comfortable: .84, arcade: 1, quick: 1.14 }[this.settings.pace] || 1;
       const ratio = this.speedFactor / previousFactor;
       this.balls?.children.iterate((ball) => { if (ball && !ball.getData("stuck")) ball.body.velocity.scale(ratio); });
       localStorage.setItem(settingsKey, JSON.stringify(this.settings)); $("settings-panel").hidden = true;
-      if (this.currentMusic) this.currentMusic.volume = this.soundOn ? this.musicOutputVolume() : 0;
-      if (this.soundOn && this.settings.musicVolume > 0) this.startMusicForLevel();
-      if (this.settings.reducedMotion) this.musicVisual?.clear();
       this.runState = this.settingsReturnState;
-      if (this.runState === "playing") this.physics.resume();
+      this.input.keyboard.enabled = true;
+      $("overlay").inert = $("options").disabled = false;
+      if (this.currentMusic) this.currentMusic.volume = this.soundOn ? this.musicOutputVolume() : 0;
+      if (!this.soundOn || !this.settings.musicVolume) this.stopMusic();
+      else if (this.runState !== "paused") this.primeAudio();
+      if (this.settings.reducedMotion) this.musicVisual?.clear();
+      $("start").focus({ preventScroll: true });
     }
 
     impactShake(duration, intensity) { if (!this.settings.reducedMotion) this.cameras.main.shake(duration, intensity); }
@@ -363,37 +374,24 @@
     }
 
     createHud() {
-      const labelStyle = { fontFamily: "system-ui", fontSize: "8px", fontStyle: "900", color: "#68e8ff", letterSpacing: 1.5 };
+      const labelStyle = { fontFamily: "system-ui", fontSize: "10px", fontStyle: "900", color: "#68e8ff", letterSpacing: 1 };
       const valueStyle = { fontFamily: "system-ui", fontSize: "17px", fontStyle: "900", color: "#f4f8ff", letterSpacing: 1.5 };
-      this.add.text(25, 20, "DAEMONCADE PRESENTS", labelStyle);
-      this.add.text(25, 36, "NEON\nBREAKER", { fontFamily: "system-ui", fontSize: "23px", fontStyle: "900", color: "#f4f8ff", lineSpacing: -5 });
-      [[180, "SCORE"], [290, "LEVEL"], [375, "LIVES"]].forEach(([x, label]) => this.add.text(x, 31, label, labelStyle));
-      this.hudScore = this.add.text(180, 49, "000000", valueStyle);
-      this.hudLevel = this.add.text(290, 49, "01", valueStyle);
-      this.hudLives = this.add.text(375, 49, "● ● ●", valueStyle);
-      this.hudSector = this.add.text(290, 73, sectorNames[0].toUpperCase(), { ...labelStyle, color: "#91a5bd", fontSize: "7px" });
-      this.hudPowers = this.add.text(180, 91, "", { ...labelStyle, color: "#ffca55", fontSize: "7px" });
+      this.add.text(25, 20, "DAEMONCADE PRESENTS", { ...labelStyle, fontSize: "8px", letterSpacing: .8 });
+      this.add.text(25, 36, "NEON\nBREAKER", { fontFamily: "system-ui", fontSize: "21px", fontStyle: "900", color: "#f4f8ff", lineSpacing: -5 });
+      [[150, "SCORE"], [249, "LEVEL"], [306, "LIVES"]].forEach(([x, label]) => this.add.text(x, 31, label, labelStyle));
+      this.hudScore = this.add.text(150, 49, "000000", valueStyle);
+      this.hudLevel = this.add.text(249, 49, "01", valueStyle);
+      this.hudLives = this.add.text(306, 49, "● ● ●", valueStyle);
+      this.hudSector = this.add.text(249, 73, sectorNames[0].toUpperCase(), { ...labelStyle, color: "#bed9ea", fontSize: "9px" });
+      this.hudPowers = this.add.text(150, 91, "", { ...labelStyle, color: "#ffca55", fontSize: "10px" });
       this.hudTest = this.add.text(W - 20, 90, "TEST MODE", { ...labelStyle, color: "#ffca55", fontSize: "7px", backgroundColor: "#3a2108", padding: { x: 5, y: 3 } }).setOrigin(1, 0).setVisible(this.testMode);
 
-      this.soundButton = this.add.text(443, 30, "Sound on", { fontFamily: "system-ui", fontSize: "9px", fontStyle: "800", color: "#f4f8ff", backgroundColor: "#14243a", padding: { x: 7, y: 7 } }).setOrigin(.5, 0).setInteractive({ useHandCursor: true });
-      this.pauseButton = this.add.text(490, 30, "Ⅱ", { fontFamily: "system-ui", fontSize: "11px", fontStyle: "900", color: "#f4f8ff", backgroundColor: "#14243a", padding: { x: 8, y: 6 } }).setOrigin(.5, 0).setInteractive({ useHandCursor: true });
-      this.settingsButton = this.add.text(522, 30, "⚙", { fontFamily: "system-ui", fontSize: "11px", color: "#f4f8ff", backgroundColor: "#14243a", padding: { x: 7, y: 6 } }).setOrigin(.5, 0).setInteractive({ useHandCursor: true });
-      this.soundButton.on("pointerdown", async () => {
-        this.soundOn = !this.soundOn;
-        if (this.soundOn) await this.primeAudio();
-        else if (this.currentMusic) this.currentMusic.pause();
-        this.soundButton.setText(this.soundOn ? "Sound on" : "Sound off");
-      });
-      this.pauseButton.on("pointerdown", () => this.togglePause());
-      this.settingsButton.on("pointerdown", () => this.openSettings());
-
       this.hudCombo = this.add.text(20, 934, "COMBO ×1", { ...labelStyle, color: "#ff4fd8" });
-      this.hudBest = this.add.text(W - 20, 934, "BEST 000000", { ...labelStyle, color: "#91a5bd" }).setOrigin(1, 0);
-      this.add.text(145, 934, "CATCH", { ...labelStyle, color: "#91a5bd" });
-      const legend = [["W", 188], ["M", 242], ["S", 296], ["L", 350], ["B", 404]];
+      this.hudBest = this.add.text(W - 12, 934, "BEST 000000", { ...labelStyle, fontSize: "9px", color: "#91a5bd" }).setOrigin(1, 0);
+      const legend = [["W", 117], ["M", 181], ["S", 245], ["L", 309], ["B", 373]];
       legend.forEach(([type, x]) => {
         this.add.image(x, 939, `power-${type}`).setDisplaySize(type === "W" ? 22 : 17, type === "W" ? 10 : 17);
-        this.add.text(x + 12, 934, { W: "WIDE", M: "MULTI", S: "SLOW", L: "LASER", B: "SUPER" }[type], { fontFamily: "system-ui", fontSize: "7px", color: "#91a5bd" });
+        this.add.text(x + 12, 934, { W: "WIDE", M: "MULTI", S: "SLOW", L: "LASER", B: "SUPER" }[type], { fontFamily: "system-ui", fontSize: "10px", fontStyle: "bold", color: "#bed9ea" });
       });
     }
 
@@ -444,6 +442,7 @@
         brick?.getData("art")?.destroy();
         brick?.getData("damageArt")?.destroy();
       });
+      this.movingBricks = [];
       this.bricks.clear(true, true);
       this.enemies?.children.iterate((enemy) => enemy?.getData("label")?.destroy());
       this.enemies?.clear(true, true);
@@ -497,6 +496,7 @@
         brick.setData("label", label);
       }
       if (hidden) { art.setAlpha(.1); shine.setAlpha(.03); shadow.setAlpha(.08); brick.getData("label")?.setAlpha(.1); }
+      if (type === "moving") this.movingBricks.push(brick);
       this.bricks.add(brick);
       brick.body.updateFromGameObject();
       return brick;
@@ -967,25 +967,33 @@
     }
 
     togglePause() {
+      if (sideways.matches && this.runState !== "playing") return;
       if (this.runState === "playing") {
+        this.input.keyboard.resetKeys();
         this.powerPauseStarted = this.time.now;
         if (this.slowTimer) this.slowTimer.paused = true;
-        this.runState = "paused"; this.physics.pause(); this.currentMusic?.pause();
+        this.runState = "paused"; this.physics.pause(); this.stopMusic();
         this.setOverlay("Run suspended", "Paused", "The pulse is holding in place.", "Resume");
         this.saveRun();
       } else if (this.runState === "paused") {
-        const pausedFor = Math.max(0, this.time.now - (this.powerPauseStarted || this.time.now));
-        for (const key of ["wideUntil", "slowUntil", "laserUntil", "superUntil"]) if (this[key] > 0) this[key] += pausedFor;
+        const pausedFor = Math.max(0, this.time.now - (this.powerPauseStarted ?? this.time.now));
+        for (const key of ["wideUntil", "slowUntil", "laserUntil", "superUntil", "nextDroneAt"]) if (this[key] > 0) this[key] += pausedFor;
         if (this.slowTimer) this.slowTimer.paused = false;
-        this.runState = "playing"; this.physics.resume(); this.hideOverlay(); this.startMusicForLevel();
+        this.runState = "playing"; this.physics.resume(); this.hideOverlay(); this.primeAudio();
         if (this.balls.getChildren().some((ball) => ball.active && ball.getData("stuck"))) this.queueServe(1200);
       }
     }
 
     setOverlay(eyebrow, title, copy, button) {
+      releaseSteering();
+      $("pause").hidden = $("steer").hidden = true;
       $("eyebrow").textContent = eyebrow; $("overlay-title").textContent = title; $("overlay-copy").textContent = copy; $("start").textContent = button; $("overlay").hidden = false;
     }
-    hideOverlay() { $("overlay").hidden = true; }
+    hideOverlay() {
+      $("overlay").hidden = true;
+      $("pause").hidden = false;
+      positionTools();
+    }
     showToast(text) { const node = $("toast"); node.textContent = text; node.classList.remove("show"); void node.offsetWidth; node.classList.add("show"); }
 
     updateHud() {
@@ -995,13 +1003,15 @@
         if (this.lives < 5) { this.lives++; this.showToast("Reserve pulse awarded"); this.haptic([20, 30, 20]); }
       }
       this.hudScore.setText(String(this.score).padStart(6, "0"));
+      this.hudScore.setScale(Math.min(1, 94 / this.hudScore.width));
       this.hudLevel.setText(String(this.level).padStart(2, "0"));
-      this.hudLives.setText(this.lives > 0 ? "● ".repeat(this.lives).trim() : "—");
+      this.hudLives.setText("● ×" + this.lives);
       this.hudSector.setText(sectorNames[(this.level - 1) % sectorNames.length].toUpperCase());
       this.hudTest?.setText(`TEST MODE · LEVEL ${String(this.testLevel).padStart(2, "0")}`);
       this.sectorWash?.setFillStyle(palette[(this.level - 1) % palette.length], .035);
       this.hudCombo.setText(`COMBO ×${this.combo}`);
       this.hudBest.setText(`BEST ${String(Math.max(this.best, this.score)).padStart(6, "0")}`);
+      this.hudBest.setScale(Math.min(1, 99 / this.hudBest.width));
     }
 
     updatePowerHud() {
@@ -1010,6 +1020,7 @@
         ["WIDE", this.wideUntil], ["SLOW", this.slowUntil], ["LASER", this.laserUntil], ["SUPER", this.superUntil],
       ].filter(([, until]) => until > now).map(([name, until]) => `${name} ${Math.ceil((until - now) / 1000)}s`);
       this.hudPowers.setText(active.join("  ·  "));
+      this.hudPowers.setScale(Math.min(1, (this.testMode ? 214 : 365) / Math.max(1, this.hudPowers.width)));
     }
 
     scheduleSave() {
@@ -1022,7 +1033,7 @@
     saveRun() {
       if (this.testMode) return;
       if (this.runState !== "playing" && this.runState !== "paused" && this.runState !== "level") return;
-      const now = this.time.now;
+      const now = this.runState === "paused" ? this.powerPauseStarted : this.time.now;
       const snapshot = {
         schema: 3,
         savedAt: Date.now(),
@@ -1074,6 +1085,7 @@
       this.bricks.children.iterate((brick) => {
         brick?.getData("label")?.destroy(); brick?.getData("shadow")?.destroy(); brick?.getData("shine")?.destroy(); brick?.getData("art")?.destroy(); brick?.getData("damageArt")?.destroy();
       });
+      this.movingBricks = [];
       this.bricks.clear(true, true); this.balls.clear(true, true); this.drops.clear(true, true); this.shots.clear(true, true);
       this.enemies.children.iterate((enemy) => enemy?.getData("label")?.destroy()); this.enemies.clear(true, true);
       this.score = Number(snapshot.score) || 0;
@@ -1115,6 +1127,8 @@
         });
       }
       this.runState = snapshot.state === "level" ? "level" : "paused";
+      this.powerPauseStarted = now;
+      if (this.slowTimer) this.slowTimer.paused = true;
       this.physics.pause(); this.updateHud(); this.updatePowerHud();
       if (this.runState === "level") this.setOverlay(`Sector cleared${this.lastSectorRank ? ` · Rank ${this.lastSectorRank}` : ""}`, sectorNames[(this.level - 1) % sectorNames.length], "Your cleared sector is ready to continue.", "Next level");
       else this.setOverlay("Run recovered", "Continue run", `Level ${this.level} · ${this.lives} ${this.lives === 1 ? "life" : "lives"} remaining`, "Resume");
@@ -1159,7 +1173,15 @@
       audioElement.dataset.analyserConnected = "true";
     }
 
+    stopMusic() {
+      this.musicFade?.stop();
+      this.previousMusicFade?.stop();
+      this.previousMusic?.pause();
+      this.currentMusic?.pause();
+    }
+
     startMusicForLevel() {
+      if (document.hidden || sideways.matches || this.runState === "settings") return null;
       if (!this.soundOn || this.settings.musicVolume <= 0 || this.runState === "paused") return null;
       const key = this.musicKey || this.musicForLevel(this.level);
       if (this.currentMusicKey === key && this.currentMusic) {
@@ -1169,11 +1191,16 @@
       const next = new Audio(musicFiles[key]);
       next.loop = true; next.preload = "auto"; next.volume = 0;
       this.connectMusicAnalyser(next);
-      const previous = this.currentMusic;
+      this.previousMusic?.pause();
+      const previous = this.previousMusic = this.currentMusic;
       const previousKey = this.currentMusicKey;
       this.currentMusic = next; this.currentMusicKey = key;
       const play = next.play();
       play.then(() => {
+        if (next !== this.currentMusic || document.hidden || sideways.matches || !this.soundOn || this.runState === "paused") {
+          next.pause();
+          return;
+        }
         this.musicFade?.stop(); this.previousMusicFade?.stop();
         const incoming = { volume: 0 };
         this.musicFade = this.tweens.add({ targets: incoming, volume: this.musicOutputVolume(), duration: previous ? 1100 : 650, onUpdate: () => { if (next === this.currentMusic) next.volume = Phaser.Math.Clamp(incoming.volume, 0, 1); } });
@@ -1205,7 +1232,10 @@
         this.lastCompletionAudit = this.time.now; this.checkLevelComplete();
         if (this.runState !== "playing") return;
       }
-      this.updatePowerHud();
+      if (this.time.now >= (this.nextPowerRefresh || 0)) {
+        this.updatePowerHud();
+        this.nextPowerRefresh = this.time.now + 100;
+      }
       this.updateMusicVisual();
       const dt = Math.min(delta, 34) / 1000;
       if (this.level >= 4 && this.level % 10 !== 0 && this.time.now >= this.nextDroneAt) {
@@ -1238,8 +1268,7 @@
       let serving = false;
       this.balls.children.iterate((ball) => {
         if (!ball) return;
-        const ballArt = ball.getData("art");
-        ballArt?.setPosition(ball.x, ball.y).setDisplaySize(this.time.now < this.superUntil ? 36 : 18, this.time.now < this.superUntil ? 36 : 18);
+
         if (ball.getData("stuck")) {
           serving = true;
           ball.setPosition(this.paddle.x, this.paddle.y - 22);
@@ -1262,7 +1291,10 @@
           }
         }
         if (ball?.active) {
-          ball.getData("art")?.setPosition(ball.x, ball.y);
+          const art = ball.getData("art");
+          const size = this.time.now < this.superUntil ? 36 : 18;
+          if (art.displayWidth !== size) art.setDisplaySize(size, size);
+          art.setPosition(ball.x, ball.y);
           ball.setData("previousX", ball.x);
           ball.setData("previousY", ball.y);
         }
@@ -1273,14 +1305,14 @@
         if (drop.y > H + 30) drop.destroy();
       });
       this.shots.children.iterate((shot) => { if (shot?.y < -20) shot.destroy(); });
-      this.bricks.children.iterate((brick) => {
-        if (!brick?.active || brick.getData("type") !== "moving") return;
+      for (const brick of this.movingBricks) {
+        if (!brick.active) continue;
         const nextX = brick.getData("baseX") + Math.sin(this.time.now * .0016 + brick.getData("movePhase")) * 22;
         brick.x = nextX;
         if (typeof brick.body.refreshBody === "function") brick.body.refreshBody();
         else brick.body.updateFromGameObject();
         brick.getData("label")?.setX(nextX); brick.getData("shadow")?.setX(nextX); brick.getData("shine")?.setX(nextX); brick.getData("art")?.setX(nextX); brick.getData("damageArt")?.setX(nextX);
-      });
+      }
       this.enemies.children.iterate((enemy) => {
         if (!enemy?.active) return;
         enemy.getData("label")?.setPosition(enemy.x, enemy.y);
@@ -1290,45 +1322,157 @@
     }
   }
 
+  const field = $("game-host");
+  const touch = matchMedia("(pointer: coarse)");
+  const sideways = matchMedia("(pointer: coarse) and (orientation: landscape)");
+  let owner = null;
+  let bounds;
+
+  function releaseSteering() {
+    const id = owner;
+    owner = null;
+    field.classList.remove("steering");
+    if (id !== null && field.hasPointerCapture(id)) field.releasePointerCapture(id);
+  }
+
+  function steer(event) {
+    scene.targetX = (event.clientX - bounds.left) * W / bounds.width;
+  }
+
+  // The canvas and the free space beneath it share one paddle and one pointer.
+  field.addEventListener("pointerdown", event => {
+    if (owner !== null || scene?.runState !== "playing" || event.button !== 0 || !bounds) return;
+    if (event.clientY < bounds.top + bounds.height * 112 / H) return;
+    owner = event.pointerId;
+    field.setPointerCapture(owner);
+    field.classList.add("steering");
+    steer(event);
+    scene.launchOrFire();
+    if (!scene.audioReady) scene.primeAudio();
+  });
+  field.addEventListener("pointermove", event => {
+    if (scene?.runState !== "playing" || !bounds) return;
+    if (owner === event.pointerId || (owner === null && event.pointerType === "mouse")) steer(event);
+  });
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    field.addEventListener(type, event => { if (owner === event.pointerId) releaseSteering(); });
+  }
+
+  function positionTools() {
+    if (!scene) return;
+    const box = field.getBoundingClientRect();
+    bounds = scene.game.canvas.getBoundingClientRect();
+    const style = field.parentElement.style;
+    style.setProperty("--tool-top", Math.round(bounds.top - box.top + 7) + "px");
+    style.setProperty("--tool-right", Math.round(bounds.width < 300 ? 4 : box.right - bounds.right + 6) + "px");
+
+    $("steer").hidden = !touch.matches || scene.runState !== "playing" || box.bottom - bounds.bottom < 53;
+  }
+
+  function fitGame() {
+    if (!scene) return;
+    releaseSteering();
+    scene.scale.refresh();
+    positionTools();
+  }
+
+  function suspend() {
+    releaseSteering();
+    if (!scene) return;
+    scene.input.keyboard.resetKeys();
+    if (scene.runState === "playing") scene.togglePause();
+    else scene.stopMusic();
+  }
+
+  function orient() {
+    if (sideways.matches) {
+      suspend();
+      if (!$("rotate").open) $("rotate").showModal();
+    } else if ($("rotate").open) $("rotate").close();
+  }
+
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: "game-host",
+    input: { mouse: false, touch: false },
     width: W,
     height: H,
     backgroundColor: "#040916",
     physics: { default: "arcade", arcade: { gravity: { y: 0 }, debug: false, fps: 60 } },
-    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_HORIZONTALLY },
+    scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.NO_CENTER },
     render: { antialias: true, roundPixels: true, powerPreference: "high-performance" },
     fps: { target: 60, forceSetTimeOut: false, smoothStep: true },
     scene: NeonBreaker,
   });
 
-  $("start").onclick = async () => {
-    if (!scene) return;
-    await scene.primeAudio();
-    if (scene.runState === "title" || scene.runState === "over") scene.startRun();
-    else if (scene.runState === "level") scene.nextLevel();
-    else if (scene.runState === "paused") scene.togglePause();
-  };
-  $("campaign").onclick = async () => { if (scene) { await scene.primeAudio(); scene.startRun(scene.highestSector); } };
-  $("close-settings").onclick = () => scene?.closeSettings();
-  $("fullscreen").onclick = async () => {
-    if (window.parent !== window) {
-      window.parent.postMessage({ type: "daemoncade:request-fullscreen" }, location.origin);
-      return;
+  $("start").onclick = () => {
+    if (!scene || sideways.matches) return;
+    if (scene.runState === "paused") scene.togglePause();
+    else {
+      if (scene.runState === "level") scene.nextLevel();
+      else if (scene.runState === "title" || scene.runState === "over") scene.startRun();
+      scene.primeAudio();
     }
-    try {
-      const active = document.fullscreenElement || document.webkitFullscreenElement;
-      if (active) {
-        const exit = document.exitFullscreen || document.webkitExitFullscreen;
-        if (exit) await exit.call(document);
-      } else {
-        const request = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
-        if (request) await request.call(document.documentElement, { navigationUI: "hide" });
-        else throw new Error("Fullscreen unavailable");
-      }
-    } catch (_error) { scene?.showToast("Fullscreen unavailable"); }
   };
-  document.addEventListener("visibilitychange", () => { if (document.hidden && scene?.runState === "playing") scene.togglePause(); });
-  window.addEventListener("pagehide", () => scene?.saveRun());
+  $("campaign").onclick = () => {
+    if (!scene || sideways.matches) return;
+    scene.startRun(scene.highestSector);
+    scene.primeAudio();
+  };
+  $("pause").onclick = () => scene?.togglePause();
+  $("options").onclick = () => scene?.openSettings();
+  $("settings-panel").onkeydown = event => {
+    if (event.key === "Escape" || event.key.toLowerCase() === "o") {
+      event.stopPropagation();
+      scene.closeSettings();
+    }
+  };
+  $("close-settings").onclick = () => scene?.closeSettings();
+  const root = document.documentElement;
+  const request = root.requestFullscreen || root.webkitRequestFullscreen;
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  // Embedded games use the shared outer host's fullscreen and safe areas.
+  const direct = window.parent === window;
+  $("fullscreen").hidden = !direct || standalone || !request || !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+  $("fullscreen").onclick = async () => {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement)
+        await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else await request.call(root);
+    } catch {
+      $("fullscreen").textContent = "Unavailable";
+      $("fullscreen").disabled = true;
+    }
+  };
+  for (const type of ["fullscreenchange", "webkitfullscreenchange"]) {
+    document.addEventListener(type, () => {
+      $("fullscreen").textContent = document.fullscreenElement || document.webkitFullscreenElement ? "Exit fullscreen" : "Fullscreen";
+    });
+  }
+  if (direct && !standalone && $("fullscreen").hidden && /iPhone/.test(navigator.userAgent)) {
+    try { $("install-tip").hidden = !!localStorage.getItem("daemoncade.hideInstallTip"); } catch {}
+    $("install-tip").querySelector("button").onclick = () => {
+      $("install-tip").hidden = true;
+      try { localStorage.setItem("daemoncade.hideInstallTip", "1"); } catch {}
+    };
+  }
+  if (direct) {
+    document.body.classList.add("direct");
+    const viewport = window.visualViewport;
+    const fitBrowser = () => {
+      if (viewport?.scale === 1 && viewport.height > 0)
+        document.body.style.setProperty("--visible-height", viewport.height + "px");
+    };
+    viewport?.addEventListener("resize", fitBrowser);
+    fitBrowser();
+  }
+  new ResizeObserver(fitGame).observe(field);
+  $("rotate").oncancel = event => event.preventDefault();
+  sideways.addEventListener("change", orient);
+  orient();
+  field.addEventListener("playcancel", suspend);
+  window.addEventListener("message", event => {
+    if (!direct && event.source === window.parent && event.origin === location.origin &&
+        event.data?.type === "daemoncade:suspend") suspend();
+  });
 })();

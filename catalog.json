@@ -101,7 +101,7 @@
     {
       "title": "Neon Breaker",
       "slug": "neon-breaker",
-      "version": "1.1.1",
+      "version": "1.2.0",
       "release_stage": "stable",
       "order": 26,
       "category": "Arcade",
@@ -113,6 +113,7 @@
       "mark": "◈",
       "icon": "icon-1.0.0.png",
       "metric": "score",
+      "orientation": "portrait",
       "mobile_ready": true,
       "home_screen": true
     },
