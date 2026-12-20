@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#fff8e8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' blob:; connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Squigglekin · Daemoncade</title>
     <link rel="icon" href="icon.png" />
@@ -50,6 +50,9 @@
             </select></label
           >
         </div>
+        <label id="spelling" hidden
+          ><input type="checkbox" id="forgiving" checked />Allow one typo in answers of 5+ letters</label
+        >
         <p id="plan"></p>
         <button class="primary" id="begin">Let's draw</button>
       </section>
@@ -89,16 +92,29 @@
           <div id="ref">
             <button id="pass">Pass</button><button class="primary" id="give">They got it!</button>
           </div>
+          <button id="save-sketch" hidden>Save drawing</button>
           <button id="next" class="primary">Next turn</button>
-          <div id="summary" hidden>
-            <h2 id="final"></h2>
-            <button id="again" class="primary">Play again</button>
-          </div>
         </section>
+      </section>
+      <section id="summary" hidden aria-live="polite">
+        <h2 id="final" tabindex="-1"></h2>
+        <button id="again" class="primary">Play again</button>
       </section>
       <p id="notice" role="status"></p>
       <button id="reset" hidden>Back to teams</button>
     </main>
+    <dialog id="gallery" aria-labelledby="art-title">
+      <div class="actions"><b id="art-count"></b><button id="close-art">Close</button></div>
+      <h2 id="art-title"></h2>
+      <p id="credit"></p>
+      <img id="preview" alt="Finished sketch" />
+      <div class="actions" id="browse">
+        <button id="previous">‹ Previous</button><button id="forward">Next ›</button>
+      </div>
+      <button class="primary" id="share-art">Save or share image</button>
+      <a id="download" download>Download PNG</a>
+      <p id="save-help" role="status"></p>
+    </dialog>
     <dialog id="guide">
       <h2>How to play</h2>
       <p>
@@ -111,7 +127,8 @@
       </p>
       <p>
         <b>Guess!</b> Teammates type guesses or call them out. The artist can award a spoken answer with “They
-        got it!” On one device, hide your choices until the drawing starts.
+        got it!” With typo allowance enabled, answers of five or more letters can be off by one letter or swap
+        two neighboring letters. On one device, hide your choices until the drawing starts.
       </p>
       <p>
         <b>Last Splash.</b> When time runs out or the artist passes, the picture freezes. The other team has

@@ -60,8 +60,28 @@ export function cleanGuess(text) {
   if (typeof text !== "string" || text.length > 48 || !/^[-a-zA-Z ']+$/.test(text)) return "";
   return text.trim().replace(/ +/g, " ");
 }
-export function correct(id, text) {
-  const key = (s) => s.toLowerCase().replace(/[- ']/g, "");
-  const word = key(cleanGuess(text));
-  return !!word && [deck[id].word, ...deck[id].aliases].some((s) => key(s) === word);
+const key = (s) => s.toLowerCase().replace(/[- ']/g, "");
+const answers = deck.map(({ word, aliases }) => [word, ...aliases].map(key));
+const known = new Set(answers.flat());
+
+// One insertion, deletion, substitution or adjacent transposition.
+function oneTypo(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) {
+    const [short, long] = a.length < b.length ? [a, b] : [b, a];
+    return short.slice(i) === long.slice(i + 1);
+  }
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+  );
+}
+export function correct(id, text, forgiving = false) {
+  const guess = key(cleanGuess(text));
+  if (!guess) return false;
+  if (answers[id].includes(guess)) return true;
+  // A valid answer elsewhere in the deck is a different guess.
+  return forgiving && !known.has(guess) && answers[id].some((a) => a.length >= 5 && oneTypo(a, guess));
 }

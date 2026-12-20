@@ -122,3 +122,10 @@ Run `node tools/rooms/squigglekin.cjs 4` for a multiplayer phone smoke test.
 Use 12 for a full household. Each run uses one private development room,
 one browser context per player, and one host reconnect. Allow the per-IP
 join budget to refill between runs.
+
+Squigglekin's host can disable one-typo matching at team setup. It applies
+to typed guesses for answers and aliases of at least five letters. Exact
+matches to other deck entries cannot win via typo matching. Each browser
+keeps its completed sketches in memory for the current match. Save drawing
+opens a PNG preview on reveal. The results gallery also lets players export
+earlier turns. Starting over clears the gallery.

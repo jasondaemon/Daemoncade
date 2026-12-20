@@ -1,3 +1,4 @@
+import { celebrate, rememberSketch, resetShow } from "./celebration.mjs";
 import { isRoomOrigin } from "../../arcade/rooms/environment.mjs?v=multiplayer-1";
 import { label } from "../../arcade/rooms/party.mjs";
 import { nickname, readName } from "../../arcade/profile.mjs";
@@ -74,6 +75,7 @@ function newPaper() {
   note("");
 }
 function setup(localSlots) {
+  resetShow();
   slots = localSlots;
   ref = new Referee(slots, local());
   s = ref.s;
@@ -93,6 +95,9 @@ function setupScreen() {
         ? "Tap a player’s arrow to change sides. Everyone will get a turn."
         : "The host can shuffle or move players.",
   );
+  show("spelling", !local());
+  $("forgiving").checked = !!s.forgiving;
+  $("forgiving").disabled = !host();
   show("add", local());
   $("add").disabled = slots.length === 12;
   show("shuffle", host() && !coop);
@@ -179,6 +184,10 @@ $("shuffle").onclick = () => {
   render();
   sync();
 };
+$("forgiving").onchange = () => {
+  s.forgiving = $("forgiving").checked;
+  sync();
+};
 for (const k of ["cycles", "seconds"])
   $(k).onchange = () => {
     s[k] = Number($(k).value);
@@ -232,7 +241,15 @@ function render() {
     live = draw || steal;
   show("home", false);
   show("setup", before);
-  show("play", !before);
+  show("play", !before && !done);
+  show("summary", done && local());
+  show("save-sketch", false);
+  $("live").classList.toggle("scored", s.phase === "reveal" && s.won >= 0);
+  if (done) {
+    show("live", false);
+    if (local()) text("final", outcome());
+    return;
+  }
   show("reset", local() && !before && !done);
   if (before) {
     setupScreen();
@@ -297,8 +314,7 @@ function render() {
   text("give", steal ? "Award steal" : "They got it!");
   show("next", s.phase === "reveal" && host());
   text("next", s.index + 1 === total(s) ? "See results" : "Next turn");
-  show("summary", done && local());
-  if (done && local()) text("final", outcome());
+  rememberSketch(s, paper, name(artist(s)));
   $("guesses").replaceChildren(...s.guesses.map(([i, t]) => node("span", name(i) + " · " + t)));
   updateTools();
 }
@@ -315,12 +331,13 @@ function outcome() {
 function finish() {
   if (finished || s.phase !== "done") return;
   finished = true;
-  if (!online) return;
+  if (!online) return celebrate(s, false, name);
   const win = winner(s),
     summary = s.groups[1].length
       ? teams[0] + " " + s.score[0] + " · " + teams[1] + " " + s.score[1]
       : "Together · " + s.score[0] + " / " + goal(s);
   online.result(outcome(), summary, win === -1 ? "draw" : s.groups[win].includes(me()) ? "win" : "loss");
+  celebrate(s, true, name);
 }
 function secret() {
   if (!ref || !["pick", "draw"].includes(s.phase)) return;
@@ -523,6 +540,7 @@ function pause(reason) {
 }
 function receive(next) {
   if (!validState(next, slots)) return;
+  if (next.phase === "setup") resetShow();
   if (s?.index !== next.index || next.phase === "setup") newPaper();
   if (s?.phase !== next.phase) {
     $("guess").blur();
@@ -595,6 +613,7 @@ if (action) {
       const p = decodePaper(data, online.net.round, s.index);
       if (p) {
         paper = p;
+        rememberSketch(s, paper, name(artist(s)));
         redraw = true;
       }
     },
@@ -626,6 +645,7 @@ if (action) {
       if (ref && !paused) sync();
     },
     stop() {
+      resetShow();
       s = null;
       ref = null;
       finished = true;

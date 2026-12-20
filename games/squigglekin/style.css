@@ -593,3 +593,212 @@ dialog p {
     font-size: 13px;
   }
 }
+
+#spelling {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 700;
+  margin-top: 13px;
+}
+#forgiving {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--violet);
+}
+#save-sketch,
+#view-art,
+#room-dialog #view-art {
+  width: 100%;
+  background: #ffdc68;
+  font: 800 16px system-ui;
+  min-height: 46px;
+}
+#live.scored #sub {
+  background: var(--violet);
+  border-radius: 16px;
+  padding: 7px 14px;
+  display: inline-block;
+  color: white;
+  font-weight: 850;
+}
+#live.scored #task {
+  font-size: clamp(26px, 7vw, 42px);
+}
+#summary,
+#room-dialog.finale {
+  --top: #ffe491;
+  position: relative;
+  text-align: center;
+  background: linear-gradient(var(--top), var(--paper) 315px);
+  border: 3px solid var(--ink);
+  border-radius: 24px;
+  padding: 18px;
+  box-shadow: 0 6px var(--ink);
+  overflow-x: hidden;
+}
+#summary {
+  max-width: 470px;
+  margin: 4vh auto;
+  overflow: hidden;
+}
+.finale[data-winner="1"] {
+  --top: #b9d5ff !important;
+}
+.finale[data-winner="0"] {
+  --top: #ffbe98 !important;
+}
+#room-dialog.finale > small,
+#room-dialog.finale #room-rules {
+  display: none;
+}
+.finale h2::before {
+  content: "";
+  display: block;
+  background: url("trophy.svg") no-repeat center/contain;
+  height: clamp(90px, 18svh, 155px);
+  margin-bottom: 8px;
+}
+.finale.miss h2::before {
+  background-image: url("mascots.svg");
+}
+#final,
+#room-dialog.finale #room-title {
+  font:
+    950 clamp(30px, 8.5vw, 46px) / 1.04 ui-rounded,
+    system-ui,
+    sans-serif;
+  letter-spacing: -0.055em;
+  margin: 0 auto 16px;
+  transform: rotate(-3deg);
+  text-shadow: 0 3px white;
+  outline: none;
+  overflow-wrap: normal;
+}
+.awards {
+  margin-bottom: 12px;
+}
+.scores {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 10px 0;
+}
+.scores > div {
+  flex: 1;
+  background: #fff;
+  padding: 9px 4px;
+  border-radius: 15px;
+  border: 2px solid var(--ink);
+  font-weight: 850;
+  font-size: 14px;
+}
+.scores .best {
+  background: #ffdb57;
+  box-shadow: 0 3px var(--ink);
+}
+.scores strong {
+  display: block;
+  font-size: 36px;
+  line-height: 1.12;
+  font-weight: 950;
+}
+.champions {
+  font-weight: 800;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  margin: 16px 0;
+}
+.confetti:nth-child(5n) {
+  background: #426ffa;
+}
+.confetti:nth-child(5n + 1) {
+  background: #8d4eea;
+}
+.confetti:nth-child(5n + 2) {
+  background: #f6bb11;
+}
+.confetti:nth-child(5n + 3) {
+  background: #1aaa78;
+}
+.confetti {
+  z-index: 3;
+  background: #ff7945;
+  pointer-events: none;
+  position: absolute;
+  left: 50%;
+  top: 110px;
+  width: 8px;
+  height: 15px;
+  border-radius: 3px;
+  opacity: 0;
+}
+#gallery {
+  text-align: center;
+  max-height: 94dvh;
+}
+#gallery .actions {
+  justify-content: space-between;
+}
+#gallery #close-art {
+  flex: none;
+  padding: 4px 12px;
+}
+#gallery #art-count {
+  text-align: left;
+  color: var(--violet);
+}
+#art-title {
+  margin-top: 8px;
+}
+#credit,
+#save-help {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  margin: 6px 0 12px;
+}
+#preview {
+  display: block;
+  width: 100%;
+  max-height: 42svh;
+  object-fit: contain;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  user-select: auto;
+  -webkit-touch-callout: default;
+}
+#gallery #browse,
+#share-art,
+#download {
+  margin-top: 12px;
+}
+#share-art,
+#download {
+  width: 100%;
+  display: block;
+}
+#save-help {
+  margin: 16px 0 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .finale h2::before {
+    animation: pop 0.55s ease-out;
+  }
+  #live.scored #sub {
+    animation: pop 0.36s ease-out;
+  }
+  @keyframes pop {
+    0% {
+      transform: scale(0.4) rotate(-15deg);
+    }
+    60% {
+      transform: scale(1.1) rotate(4deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}

@@ -134,3 +134,41 @@ test("paper is bounded and round-specific, resets and rejects malformed strokes"
   p.apply([-3]);
   assert.equal(p.count, 0);
 });
+
+test("optional one-letter tolerance handles slips and protects short and competing answers", () => {
+  const match = (word, guess) =>
+    correct(
+      deck.findIndex((p) => p.word === word),
+      guess,
+      true,
+    );
+  for (const guess of ["elefantt", "elphnt", "<elephant>"]) assert.equal(match("elephant", guess), false);
+  for (const guess of ["elephnt", "elephantt", "elephxnt", "elephnat", "elpehant", "elephan", "lephant"])
+    assert.ok(match("elephant", guess), guess);
+  assert.ok(match("ice cream", "Ice-Craem"));
+  assert.ok(match("dog", "puupy"));
+  assert.equal(match("cat", "bat"), false);
+  assert.equal(match("cat", "cta"), false);
+  assert.equal(match("house", "mouse"), false);
+  assert.equal(
+    correct(
+      deck.findIndex((p) => p.word === "elephant"),
+      "elephnt",
+      false,
+    ),
+    false,
+  );
+});
+test("the referee uses the host's chosen tolerance for scoring", () => {
+  for (const forgiving of [true, false]) {
+    const r = new Referee([0, 1]);
+    r.s.forgiving = forgiving;
+    r.start();
+    r.choices[0] = deck.findIndex((p) => p.word === "elephant");
+    const player = artist(r.s);
+    r.act(player, [0, "pick", 0]);
+    r.act(1 - player, [0, "guess", "elephnat"]);
+    assert.equal(r.s.phase, forgiving ? "reveal" : "draw");
+    assert.equal(r.s.score[0], forgiving ? 2 : 0);
+  }
+});
