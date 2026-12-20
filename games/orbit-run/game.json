@@ -1,8 +1,8 @@
 {
   "title": "Orbit Run",
   "slug": "orbit-run",
-  "version": "1.0.0-beta.2",
-  "release_stage": "beta",
+  "version": "1.0.0",
+  "release_stage": "stable",
   "order": 16,
   "category": "Arcade",
   "source": "OIAB",

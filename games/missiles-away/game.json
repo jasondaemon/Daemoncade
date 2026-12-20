@@ -1,8 +1,8 @@
 {
   "title": "Missiles Away",
   "slug": "missiles-away",
-  "version": "1.0.0-beta.1",
-  "release_stage": "beta",
+  "version": "1.0.0",
+  "release_stage": "stable",
   "order": 4,
   "category": "Arcade",
   "source": "DaemonOS",
