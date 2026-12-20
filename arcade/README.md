@@ -43,7 +43,7 @@ keyboard launch/back/recent, sound/background behavior and empty/error states.
 Reduced motion disables artwork/hover transitions. Physical controller behavior
 needs a real controller test; do not report desktop emulation as hardware testing.
 
-Root assets and the module import have matching `launcher-2` cache versions.
+Root assets and the module import have matching `launcher-3` cache versions.
 Bump all changed frontend/module asset versions for a production update. The
 frontend can be promoted independently of game changes; do not merge a complete
 shared dev history into main just to release the launcher.
