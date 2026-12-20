@@ -1,17 +1,18 @@
 {
   "title": "Hangman",
   "slug": "hangman",
-  "version": "0.1.0-alpha.1",
-  "release_stage": "alpha",
+  "version": "1.0.0",
+  "release_stage": "stable",
   "order": 9,
   "category": "Word",
   "source": "OIAB",
-  "players": "Solo or local setter",
+  "players": "Solo, pass and play or online for two",
   "controls": "Keyboard, mouse, or touch",
-  "summary": "Solve a random phrase or let someone nearby enter a secret one for you.",
+  "summary": "Crack a phrase before six misses. Play solo or take turns setting puzzles with a friend.",
   "accent": "violet",
   "mark": "A",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {"online":true,"protocol":"1.1.0"}
 }

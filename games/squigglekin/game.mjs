@@ -494,21 +494,27 @@ function point(e) {
   if (buffer.length > 96) flush();
 }
 canvas.onpointerdown = (e) => {
-  if (!drawing() || pointer !== null || e.button !== 0) return;
+  if (!drawing() || !e.isPrimary || pointer !== null || e.button !== 0) return;
   canvas.setPointerCapture(e.pointerId);
   pointer = e.pointerId;
   buffer = [width * 8 + color];
   point(e);
 };
 canvas.onpointermove = point;
+function interruptStroke() {
+  if (pointer === null) return;
+  pointer = null;
+  flush();
+}
+canvas.addEventListener("playcancel", interruptStroke);
+window.addEventListener("resize", interruptStroke);
 canvas.onpointerup =
   canvas.onpointercancel =
   canvas.onlostpointercapture =
     (e) => {
       if (pointer !== e.pointerId) return;
       if (e.type === "pointerup") point(e);
-      pointer = null;
-      flush();
+      interruptStroke();
     };
 let lastSend = 0,
   lastFrame = 0;

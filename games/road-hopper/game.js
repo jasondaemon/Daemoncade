@@ -1,453 +1,145 @@
-import { createGameSurface, startLoop } from "../daemonos-shared/gameUtils.js";
-import { createScoreOverlay, getBoardIdForGame, submitFinalScore } from "../daemonos-shared/scoreSystem.js";
-import { audioRegistry } from "../daemonos-shared/audioRegistry.js";
-
-export function createApp(osAPI) {
-  const appId = "roadhopper";
-  const BASE_W = 520;
-  const BASE_H = 320;
-
-  const { content, ctx, clear, resizeObserver } = createGameSurface({
-    baseWidth: BASE_W,
-    baseHeight: BASE_H,
-    className: "game-canvas",
-    fit: "contain",
-  });
-  content.style.position = "relative";
-  const scoreOverlay = createScoreOverlay({
-    parent: content,
-    getBoard: () => getBoardIdForGame("roadhopper", "classic", "normal"),
-    windowDays: 7,
-    limit: 5,
-  });
-
-  const controller = new AbortController();
-  const { signal } = controller;
-
-  const modalOverlay = document.createElement("div");
-  modalOverlay.style.position = "absolute";
-  modalOverlay.style.inset = "0";
-  modalOverlay.style.display = "none";
-  modalOverlay.style.alignItems = "center";
-  modalOverlay.style.justifyContent = "center";
-  modalOverlay.style.background = "rgba(9, 14, 20, 0.55)";
-  modalOverlay.style.color = "#e6edf6";
-  modalOverlay.style.fontFamily = "'Avenir Next', sans-serif";
-  modalOverlay.style.zIndex = "2";
-  modalOverlay.style.textAlign = "center";
-  modalOverlay.style.pointerEvents = "auto";
-
-  const modalCard = document.createElement("div");
-  modalCard.style.background = "rgba(18, 26, 36, 0.95)";
-  modalCard.style.border = "1px solid rgba(255,255,255,0.15)";
-  modalCard.style.borderRadius = "12px";
-  modalCard.style.padding = "18px 22px";
-  modalCard.style.minWidth = "200px";
-  modalCard.style.boxShadow = "0 18px 40px rgba(0,0,0,0.45)";
-
-  const modalTitle = document.createElement("div");
-  modalTitle.style.fontSize = "18px";
-  modalTitle.style.fontWeight = "600";
-  modalTitle.style.marginBottom = "6px";
-
-  const modalBody = document.createElement("div");
-  modalBody.style.fontSize = "14px";
-  modalBody.style.opacity = "0.8";
-  modalBody.style.marginBottom = "12px";
-
-  const modalButton = document.createElement("button");
-  modalButton.type = "button";
-  modalButton.textContent = "Start Over";
-  modalButton.style.display = "none";
-  modalButton.style.border = "none";
-  modalButton.style.borderRadius = "8px";
-  modalButton.style.padding = "8px 14px";
-  modalButton.style.background = "linear-gradient(180deg,#5ab0ff,#2c78d4)";
-  modalButton.style.color = "#f5faff";
-  modalButton.style.cursor = "pointer";
-
-  modalCard.appendChild(modalTitle);
-  modalCard.appendChild(modalBody);
-  modalCard.appendChild(modalButton);
-  modalOverlay.appendChild(modalCard);
-  content.appendChild(modalOverlay);
-
-  const baseLanes = [
-    { y: 80, speed: 1.2, width: 70, count: 3 },
-    { y: 140, speed: -1.5, width: 60, count: 4 },
-    { y: 200, speed: 1.1, width: 80, count: 3 },
-  ];
-  const baseSpeeds = baseLanes.map((lane) => lane.speed);
-
-  let level = 1;
-  let score = 0;
-  let runStart = performance.now();
-  let scoreSubmitted = false;
-  let levelComplete = false;
-  let advancing = false;
-  let lives = 3;
-  let paused = false;
-  let modalTimeout = null;
-  let modalOnClose = null;
-  let soundEnabled = true;
-  const colors = ["#f2c358", "#ff7aa2", "#7bd5ff", "#9be58a", "#ffd27a"];
-  let audioActiveTimeout = null;
-  const ribbitAudio = new Audio("./sfx/ribbit.mp3");
-  const hitAudio = new Audio("./sfx/gothit.mp3");
-  const winAudio = new Audio("./sfx/win.mp3");
-  const gameOverAudio = new Audio("./sfx/gameover.mp3");
-  [ribbitAudio, hitAudio, winAudio, gameOverAudio].forEach((audio) => {
-    audio.preload = "auto";
-    audioRegistry.registerMediaElement(appId, audio);
-  });
-
-  const markAudioActive = (durationMs) => {
-    audioRegistry.setAudioActive(appId, true);
-    if (audioActiveTimeout) clearTimeout(audioActiveTimeout);
-    audioActiveTimeout = setTimeout(() => audioRegistry.setAudioActive(appId, false), durationMs);
-  };
-
-  const playRibbit = () => {
-    if (!soundEnabled) return;
-    ribbitAudio.currentTime = 0;
-    ribbitAudio.play().catch(() => {});
-    markAudioActive(300);
-  };
-
-  const playHit = () => {
-    if (!soundEnabled) return;
-    hitAudio.currentTime = 0;
-    hitAudio.play().catch(() => {});
-    markAudioActive(500);
-  };
-
-  const playWin = () => {
-    if (!soundEnabled) return;
-    winAudio.currentTime = 0;
-    winAudio.play().catch(() => {});
-    markAudioActive(700);
-  };
-
-  const playGameOver = () => {
-    if (!soundEnabled) return;
-    gameOverAudio.currentTime = 0;
-    gameOverAudio.play().catch(() => {});
-    markAudioActive(900);
-  };
-
-  const buildCars = () => {
-    return baseLanes.flatMap((lane, laneIndex) => {
-      return Array.from({ length: lane.count }).map((_, index) => {
-        const length = lane.width + (index % 2 === 0 ? 20 : -10);
-        return {
-          x: index * 180,
-          y: lane.y,
-          width: length,
-          height: 22,
-          speed: lane.speed,
-          color: colors[(laneIndex + index) % colors.length],
-        };
-      });
-    });
-  };
-
-  let cars = buildCars();
-
-  const player = { x: 240, y: 280, size: 16 };
-  let alive = true;
-  let victory = false;
-
-  function reset() {
-    player.x = 240;
-    player.y = 280;
-    alive = true;
-    victory = false;
-    levelComplete = false;
-    advancing = false;
-    paused = false;
-  }
-
-  function resetGame() {
-    level = 1;
-    score = 0;
-    lives = 3;
-    runStart = performance.now();
-    scoreSubmitted = false;
-    baseLanes.forEach((lane, idx) => {
-      lane.speed = baseSpeeds[idx];
-    });
-    cars = buildCars();
-    reset();
-  }
-
-  function nextLevel() {
-    level += 1;
-    baseLanes.forEach((lane, idx) => {
-      const direction = Math.sign(baseSpeeds[idx]) || 1;
-      const speed = Math.min(4.2, Math.abs(baseSpeeds[idx]) * (1 + (level - 1) * 0.12));
-      lane.speed = speed * direction;
-    });
-    cars = buildCars();
-    reset();
-  }
-
-  const playSound = (type) => {
-    if (type === "ribbit") playRibbit();
-    if (type === "hit") playHit();
-    if (type === "win") playWin();
-    if (type === "gameover") playGameOver();
-  };
-
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (!alive || victory || paused) return;
-      const step = 20;
-      if (event.key === "ArrowUp") {
-        player.y -= step;
-        playRibbit();
-      }
-      if (event.key === "ArrowDown") {
-        player.y += step;
-        playRibbit();
-      }
-      if (event.key === "ArrowLeft") {
-        player.x -= step;
-        playRibbit();
-      }
-      if (event.key === "ArrowRight") {
-        player.x += step;
-        playRibbit();
-      }
-      player.x = Math.max(10, Math.min(BASE_W - 10, player.x));
-      player.y = Math.max(20, Math.min(BASE_H - 10, player.y));
-      score += 1;
-    },
-    { signal }
-  );
-
-  function updateCars() {
-    cars.forEach((car) => {
-      car.x += car.speed;
-      if (car.speed > 0 && car.x > BASE_W + car.width) car.x = -car.width;
-      if (car.speed < 0 && car.x < -car.width) car.x = BASE_W + car.width;
-    });
-  }
-
-  function checkCollision() {
-    cars.forEach((car) => {
-      if (
-        player.x + player.size > car.x &&
-        player.x - player.size < car.x + car.width &&
-        player.y + player.size > car.y &&
-        player.y - player.size < car.y + car.height
-      ) {
-        alive = false;
-      }
-    });
-  }
-
-  function hideModal() {
-    modalOverlay.style.display = "none";
-    paused = false;
-  }
-
-  function showModal({
-    title,
-    body = "",
-    duration = 1000,
-    buttonLabel = "",
-    onButton = null,
-    onClose = null,
-  }) {
-    if (modalTimeout) clearTimeout(modalTimeout);
-    modalOnClose = onClose;
-    modalTitle.textContent = title;
-    modalBody.textContent = body;
-    modalButton.style.display = buttonLabel ? "inline-flex" : "none";
-    modalButton.textContent = buttonLabel || "Start Over";
-    modalButton.onclick = onButton;
-    modalOverlay.style.display = "flex";
-    paused = true;
-    if (duration > 0) {
-      modalTimeout = setTimeout(() => {
-        const onClose = modalOnClose;
-        hideModal();
-        modalOnClose = null;
-        if (onClose) onClose();
-      }, duration);
-    }
-  }
-
-  function draw() {
-    clear();
-    ctx.imageSmoothingEnabled = false;
-
-    ctx.fillStyle = "#0f1720";
-    ctx.fillRect(0, 0, BASE_W, BASE_H);
-
-    ctx.fillStyle = "#1a2532";
-    ctx.fillRect(0, 60, BASE_W, 180);
-
-    cars.forEach((car) => {
-      ctx.fillStyle = car.color;
-      ctx.fillRect(car.x, car.y, car.width, car.height);
-      ctx.fillStyle = "rgba(255,255,255,0.25)";
-      ctx.fillRect(car.x + 6, car.y + 4, car.width * 0.35, 6);
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      ctx.fillRect(car.x + car.width - 12, car.y + 6, 8, 8);
-    });
-
-    const frogBase = victory ? "#9be58a" : alive ? "#6ef0c4" : "#f05f57";
-    ctx.fillStyle = frogBase;
-    ctx.beginPath();
-    ctx.arc(player.x, player.y, player.size, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = frogBase;
-    ctx.beginPath();
-    ctx.arc(player.x - 9, player.y - 10, 5, 0, Math.PI * 2);
-    ctx.arc(player.x + 9, player.y - 10, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#1b2a40";
-    ctx.beginPath();
-    ctx.arc(player.x - 9, player.y - 10, 2, 0, Math.PI * 2);
-    ctx.arc(player.x + 9, player.y - 10, 2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#1b2a40";
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(player.x, player.y + 2, 7, 0, Math.PI);
-    ctx.stroke();
-
-    ctx.fillStyle = "rgba(255,255,255,0.7)";
-    ctx.font = "14px 'Avenir Next', sans-serif";
-    ctx.fillText(`Level ${level}`, 14, 24);
-    ctx.fillText(`Score ${score}`, 14, 44);
-
-    ctx.fillStyle = "rgba(255,255,255,0.7)";
-    ctx.fillText(`Lives ${lives}`, 14, 64);
-  }
-
-  const step = () => {
-    if (alive && !victory && !paused) {
-      updateCars();
-      checkCollision();
-      if (player.y < 40 && !levelComplete) {
-        victory = true;
-        levelComplete = true;
-        score += 100;
-        playSound("win");
-        showModal({
-          title: "Next Level",
-          duration: 1000,
-          onClose: () => {
-            victory = false;
-            nextLevel();
-          },
-        });
-      }
-    }
-    if (!alive && !advancing) {
-      advancing = true;
-      lives -= 1;
-      if (lives > 0) {
-        playSound("hit");
-        showModal({
-          title: "Oops",
-          duration: 1000,
-          onClose: () => {
-            reset();
-          },
-        });
+import { rect, sprite, seed, clamp, backdrop, burst, yellow, white } from "../shared/retro/art.mjs";
+const W = 360,
+  H = 390,
+  T = 30;
+const frog =
+  "..00...00../.0100.0010./.000000000./00.00000.00/...02220.../.000000000./.00.....00./00.......00";
+const turf = "..0..../0.00.0./.01000./...0...";
+const landscape = (river) =>
+  backdrop((c) => {
+    const r = seed(30);
+    for (let row = 0; row < 13; row++) {
+      const y = row * T,
+        safe = [0, 4, 8, 12].includes(row);
+      if (safe) {
+        rect(c, 0, y, W, T, "#45894d");
+        rect(c, 0, y, W, 4, "#9fc858");
+        rect(c, 0, y + 26, W, 4, "#254c43");
+        for (let i = 0; i < 30; i++)
+          sprite(c, turf, r() * W, y + 7 + r() * 16, ["#28644d", i % 4 ? "#8cc456" : "#fff083"], 1);
+      } else if (river && row < 4) {
+        rect(c, 0, y, W, T, row % 2 ? "#167492" : "#116086");
+        for (let i = 0; i < 20; i++) rect(c, r() * W, y + r() * 29, 9, 1, "#42a9bc");
       } else {
-        playSound("gameover");
-        if (!scoreSubmitted) {
-          scoreSubmitted = true;
-          submitFinalScore({
-            board: getBoardIdForGame("roadhopper", "classic", "normal"),
-            score,
-            runMs: Math.floor(performance.now() - runStart),
-          }).catch(() => {});
-          scoreOverlay.refresh();
-          scoreOverlay.show("Road Hopper", "Top Scores (7 days)");
-        }
-        showModal({
-          title: "Game Over",
-          body: `Score ${score}`,
-          duration: 0,
-          buttonLabel: "Start Over",
-          onButton: () => {
-            hideModal();
-            resetGame();
-          },
-        });
+        rect(c, 0, y, W, T, "#33334b");
+        if (row % 4 !== 1) for (let x = 0; x < W; x += 30) rect(c, x, y, 15, 2, "#eacc8788");
       }
     }
-  };
-
-  modalOverlay.addEventListener("click", (event) => {
-    if (event.target === modalOverlay && modalButton.style.display === "none") {
-      hideModal();
-    }
+    for (let i = 0; i < 24; i++) rect(c, i * 15, 1, 15, 5, i % 2 ? white : "#242239");
   });
-
-  const observer = new MutationObserver(() => {
-    if (!content.isConnected) {
-      observer.disconnect();
-      controller.abort();
-      resizeObserver.disconnect();
-      if (modalTimeout) clearTimeout(modalTimeout);
-      if (audioActiveTimeout) clearTimeout(audioActiveTimeout);
-      audioRegistry.clear(appId);
-      [ribbitAudio, hitAudio, winAudio, gameOverAudio].forEach((audio) => {
-        audio.pause();
-        audio.currentTime = 0;
-      });
-    }
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  osAPI?.registerAppMenu?.("roadhopper", {
-    appName: "Road Hopper",
-    menus: [
-      {
-        title: "Road Hopper",
-        items: [
-          { label: "About Road Hopper" },
-          {
-            label: "Sound",
-            type: "checkbox",
-            checked: soundEnabled,
-            onToggle: (value) => {
-              soundEnabled = value;
-            },
-          },
-        ],
-      },
-      { title: "Edit", items: [{ label: "Undo", disabled: true }] },
-      { title: "View", items: [{ label: "Zoom In", disabled: true }] },
-      { title: "Window", items: [{ label: "Minimize", disabled: true }] },
-      { title: "Help", items: [{ label: "Road Hopper Help", disabled: true }] },
-    ],
-  });
-
-  let stopLoop = startLoop({
-    step,
-    render: draw,
-    isActive: () => content.isConnected,
-  });
-
-  return {
-    title: "Road Hopper",
-    width: 560,
-    height: 360,
-    aspectRatio: BASE_W / BASE_H,
-    content,
-    onSuspend: () => {
-      stopLoop?.();
-    },
-    onResume: () => {
-      stopLoop = startLoop({ step, render: draw, isActive: () => content.isConnected });
-    },
-  };
+const scene = landscape(true),
+  road = landscape(false);
+const carColors = ["#fa6757", "#f6c24c", "#6ac4f1", "#cb91ea", "#fc9762"];
+function reset(s) {
+  s.row = 12;
+  s.x = 165;
+  s.furthest = 12;
+  s.cool = 10;
 }
+function lose(s, p) {
+  burst(s, s.x, s.row * T + 15, 3);
+  p.queue.length = 0;
+  if (--s.lives === 0) s.done = true;
+  else reset(s);
+}
+export default {
+  slug: "road-hopper",
+  title: "Road Hopper",
+  accent: "#ffcd62",
+  W,
+  H,
+  kind: "grid",
+  modes: { classic: "River crossing", road: "Road only" },
+  hint: "Hop past traffic. Ride logs to the checkered bank.",
+  help: "Swipe, use the direction keys or tap the field to hop toward a spot. Grass is safe. Ride a floating log to cross each blue lane. The next crossing gets faster.",
+  make(o) {
+    const s = { lanes: [], stage: 1 };
+    reset(s);
+    for (let row = 1; row < 12; row++)
+      if (row % 4) {
+        const river = row < 4 && o.mode !== "road";
+        const len = river ? 92 : row % 3 === 0 ? 61 : 43;
+        const gap = river ? 154 : 151 + (row % 3) * 18;
+        for (let j = 0; j < 3; j++)
+          s.lanes.push({
+            x: j * gap - 60 + ((row * 13) % 100),
+            row,
+            river,
+            len,
+            v: (row % 2 ? 1 : -1) * (river ? 0.54 : 0.82 + (row % 5) * 0.21),
+            wrap: gap * 3,
+            col: (row + j) % 5,
+          });
+      }
+    return s;
+  },
+  tick(s, [p]) {
+    if (s.cool > 0) s.cool--;
+    if (!s.cool && p.queue.length) {
+      const [dx, dy] = p.queue.shift();
+      s.x = clamp(s.x + T * dx, 12, W - 12);
+      s.row = clamp(s.row + dy, 0, 12);
+      s.cool = 7;
+      if (s.row < s.furthest) {
+        s.furthest = s.row;
+        s.score[0] += 10;
+      }
+      if (s.row === 0) {
+        s.stage++;
+        s.score[0] += 100;
+        burst(s, s.x, 15, 2);
+        p.queue = [];
+        reset(s);
+      }
+    }
+    const rate = Math.min(2.7, 0.83 + s.opts.level * 0.17 + (s.stage - 1) * 0.09);
+    let afloat = false;
+    for (const a of s.lanes) {
+      const v = a.v * rate;
+      a.x += v;
+      if (a.x > W + a.len / 2) a.x -= a.wrap;
+      if (a.x < W + a.len / 2 - a.wrap) a.x += a.wrap;
+      if (a.row !== s.row) continue;
+      if (a.river && Math.abs(a.x - s.x) < a.len / 2 + 3) {
+        afloat = true;
+        s.x += v;
+      }
+      if (!a.river && Math.abs(a.x - s.x) < a.len / 2 + 7) {
+        lose(s, p);
+        return;
+      }
+    }
+    if (s.row < 4 && s.opts.mode !== "road" && (!afloat || s.x < 5 || s.x > 355)) lose(s, p);
+  },
+  draw(c, s) {
+    (s.opts.mode === "road" ? road : scene)(c);
+    for (const a of s.lanes) {
+      const x = a.x - a.len / 2,
+        y = a.row * T + 5,
+        w = a.len;
+      rect(c, x, y + 4, w, 19, "#13263c99");
+      if (a.river) {
+        rect(c, x, y + 2, w, 17, "#884931");
+        rect(c, x + 2, y + 2, w - 4, 13, "#bd7346");
+        rect(c, x + 4, y + 3, w - 8, 3, "#eca760");
+        for (let j = 5; j < w; j += 17) rect(c, x + j, y + 9, 10, 2, "#71402f");
+      } else {
+        c.save();
+        c.translate(a.x, y);
+        c.scale(Math.sign(a.v), 1);
+        for (const i of [-1, 1]) rect(c, i * (w / 2 - 9) - 4, -2, 8, 24, "#17152b");
+        rect(c, -w / 2, 1, w, 18, carColors[a.col]);
+        rect(c, -w / 2 + 2, 2, w - 4, 3, "#fff7");
+        rect(c, -14, 3, 25, 14, "#13233c");
+        rect(c, -10, 3, 14, 14, carColors[a.col]);
+        for (const z of [2, 13]) {
+          rect(c, w / 2 - 2, z, 3, 5, white);
+          rect(c, -w / 2, z, 3, 5, "#ed4051");
+        }
+        c.restore();
+      }
+    }
+    sprite(c, frog, s.x, s.row * T + 15 - (s.cool > 4 ? 3 : 0), ["#c5ff5c", "#152340", "#6fbd48"]);
+  },
+  hud: (s) => "Run " + s.stage + " · ♥ " + s.lives,
+};

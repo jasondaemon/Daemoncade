@@ -1,1 +1,199 @@
-(()=>{"use strict";const $=id=>document.getElementById(id),key="jasondaemon.dots-boxes.stats.v1";let n,h,v,boxes,turn,over;function stats(){try{return JSON.parse(localStorage.getItem(key))||{wins:0,losses:0,draws:0}}catch{return{wins:0,losses:0,draws:0}}}function save(k){const s=stats();s[k]=(s[k]||0)+1;localStorage.setItem(key,JSON.stringify(s));GameScores.record({game:"dots-and-boxes",mode:$("mode").value,difficulty:`${n}x${n}`,value:s.wins,meta:{result:k}})}function complete(r,c){return h[r*n+c]&&h[(r+1)*n+c]&&v[r*(n+1)+c]&&v[r*(n+1)+c+1]}function score(){return[boxes.filter(x=>x==="a").length,boxes.filter(x=>x==="b").length]}function moves(){const out=[];h.forEach((x,i)=>!x&&out.push(["h",i]));v.forEach((x,i)=>!x&&out.push(["v",i]));return out}function gain(type,i,mark,copy=false){const hh=copy?[...h]:h,vv=copy?[...v]:v,bb=copy?[...boxes]:boxes;(type==="h"?hh:vv)[i]=mark;let got=0;for(let r=0;r<n;r++)for(let c=0;c<n;c++){const bi=r*n+c;if(!bb[bi]&&hh[r*n+c]&&hh[(r+1)*n+c]&&vv[r*(n+1)+c]&&vv[r*(n+1)+c+1]){bb[bi]=mark;got++}}return copy?got:{got}}function play(type,i){if(over||(type==="h"?h:v)[i])return;const got=gain(type,i,turn).got;if(!got)turn=turn==="a"?"b":"a";if(!moves().length)return finish();render();if($("mode").value==="cpu"&&turn==="b")setTimeout(cpu,260)}function cpu(){const opts=moves();let best=opts.filter(([t,i])=>gain(t,i,"b",true)>0);const pick=(best.length?best:opts)[Math.floor(Math.random()*(best.length?best.length:opts.length))];play(...pick)}function finish(){over=true;const[a,b]=score(),result=a===b?"draws":a>b?"wins":"losses";save($("mode").value==="cpu"?result:(a===b?"draws":"wins"));$("message").textContent=a===b?"The board ends in a draw.":`Player ${a>b?"A":"B"} wins ${Math.max(a,b)} to ${Math.min(a,b)}.`;render()}function render(){const grid=n*2+1;$("board").style.gridTemplateColumns=`repeat(${grid},1fr)`;$("board").style.gridTemplateRows=`repeat(${grid},1fr)`;const nodes=[];for(let gr=0;gr<grid;gr++)for(let gc=0;gc<grid;gc++){let el;if(gr%2===0&&gc%2===0){el=document.createElement("div");el.className="dot"}else if(gr%2===0){const i=gr/2*n+Math.floor(gc/2);el=document.createElement("button");el.className=`edge h ${h[i]||""}`;el.ariaLabel="Draw horizontal line";el.onclick=()=>play("h",i)}else if(gc%2===0){const i=Math.floor(gr/2)*(n+1)+gc/2;el=document.createElement("button");el.className=`edge v ${v[i]||""}`;el.ariaLabel="Draw vertical line";el.onclick=()=>play("v",i)}else{const i=Math.floor(gr/2)*n+Math.floor(gc/2);el=document.createElement("div");el.className=`box ${boxes[i]||""}`;el.textContent=boxes[i]?.toUpperCase()||""}nodes.push(el)}$("board").replaceChildren(...nodes);const[a,b]=score();$("turn").textContent=over?"—":turn.toUpperCase();$("score").textContent=`${a} A · ${b} B`;if(!over)$("message").textContent=`Player ${turn.toUpperCase()} draws a line.`;const s=stats();$("stats").innerHTML=`Local record<br><strong>${s.wins||0} wins · ${s.losses||0} losses · ${s.draws||0} draws</strong>`}function reset(){n=Number($("size").value);h=Array((n+1)*n).fill("");v=Array(n*(n+1)).fill("");boxes=Array(n*n).fill("");turn="a";over=false;render()}$("new").onclick=reset;$("mode").onchange=reset;$("size").onchange=reset;reset()})();
+import { Board, sizes } from "./rules.mjs";
+
+const $ = (id) => document.getElementById(id);
+const grid = $("board");
+const action =
+  ["https://arcade.jasondaemon.net", "https://dev.jasondaemon.net"].includes(location.origin) &&
+  /^\?room=(host|join)$/.exec(location.search)?.[1];
+const key = "jasondaemon.dots-boxes.stats.v1";
+const labels = ["A", "B"];
+let game, room, timer, stroke;
+const edges = [],
+  boxes = [];
+const cpu = () => !action && $("mode").value === "cpu" && game.turn === 1;
+const playable = () => game && game.winner === null && (action ? room?.myTurn() : !cpu());
+function stats() {
+  const data = { wins: 0, losses: 0, draws: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    for (const field of Object.keys(data))
+      if (Number.isSafeInteger(saved?.[field])) data[field] = saved[field];
+  } catch {}
+  return data;
+}
+function save() {
+  const s = stats(),
+    mode = $("mode").value;
+  const result = game.winner === -1 ? "draws" : mode === "cpu" && game.winner === 1 ? "losses" : "wins";
+  s[result]++;
+  try {
+    localStorage.setItem(key, JSON.stringify(s));
+    GameScores.record({
+      game: "dots-and-boxes",
+      mode,
+      difficulty: game.n + "x" + game.n,
+      value: s.wins,
+      meta: { result },
+    });
+  } catch {}
+}
+
+function build() {
+  const { n } = game;
+  const width = 2 * n + 1;
+  grid.style.setProperty("--tracks", width);
+  const nodes = [];
+  edges.length = boxes.length = 0;
+  for (let y = 0; y < width; y++)
+    for (let x = 0; x < width; x++) {
+      const row = Math.floor(y / 2),
+        col = Math.floor(x / 2);
+      const line = x % 2 !== y % 2;
+      const node = document.createElement(line ? "button" : "div");
+      if (line) {
+        const horizontal = x % 2 === 1;
+        const id = horizontal ? row * n + col : game.half + row * (n + 1) + col;
+        node.className = "edge " + (horizontal ? "h" : "v");
+        node.dataset.edge = id;
+        node.setAttribute(
+          "aria-label",
+          (horizontal ? "Horizontal" : "Vertical") + " line, row " + (row + 1) + ", column " + (col + 1),
+        );
+        node.onclick = () => choose(id);
+        edges[id] = node;
+      } else if (x % 2) {
+        node.className = "box";
+        boxes.push(node);
+      } else {
+        node.className = "dot";
+        node.dataset.dot = row * (n + 1) + col;
+      }
+      nodes.push(node);
+    }
+  grid.replaceChildren(...nodes);
+}
+function hint() {
+  return game.gain
+    ? (game.gain === 2 ? "Two boxes!" : "Box claimed!") + " Draw again."
+    : "Tap a line or drag between dots.";
+}
+function render() {
+  const { turn, score, winner, last } = game;
+  grid.dataset.turn = labels[turn];
+  edges.forEach((node, i) => {
+    node.disabled = game.edges[i] !== null || winner !== null || cpu();
+    node.classList.toggle("latest", last === i);
+    if (game.edges[i] !== null) node.dataset.owner = labels[game.edges[i]];
+  });
+  boxes.forEach((node, i) => {
+    if (game.boxes[i] === null || node.dataset.owner) return;
+    node.textContent = node.dataset.owner = labels[game.boxes[i]];
+  });
+  $("turn").textContent = winner === null ? labels[turn] : "Done";
+  $("turn").closest(".status").dataset.active = winner !== null ? "done" : turn === 0 ? "first" : "second";
+  $("turn").dataset.owner = winner === null ? labels[turn] : "";
+  $("a").textContent = "A " + score[0];
+  $("b").textContent = "B " + score[1];
+  if (action) return;
+  $("message").textContent =
+    winner !== null
+      ? winner === -1
+        ? "Draw!"
+        : (winner === 1 && $("mode").value === "cpu" ? "Computer" : "Player " + labels[winner]) + " wins!"
+      : cpu()
+        ? "Computer is drawing…"
+        : hint();
+  const s = stats();
+  $("stats").textContent =
+    "Local record · " + s.wins + " wins · " + s.losses + " losses · " + s.draws + " draws";
+}
+function play(id) {
+  if (!game.play(id)) return false;
+  if (!action && game.winner !== null) save();
+  render();
+  if (cpu() && game.winner === null) timer = setTimeout(() => play(game.computer()), 420);
+  return true;
+}
+function choose(id) {
+  if (!playable() || game.edges[id] !== null) return;
+  if (action) room.send(id);
+  else play(id);
+}
+function reset(n) {
+  clearTimeout(timer);
+  cancelStroke();
+  game = new Board(n);
+  build();
+  render();
+}
+
+// Start a stroke only on a dot. A diagonal, occupied or skipped edge cancels it.
+function cancelStroke() {
+  if (!stroke) return;
+  stroke.dot.classList.remove("start");
+  edges[stroke.edge]?.classList.remove("preview");
+  stroke = null;
+}
+function target(event) {
+  const rect = grid.getBoundingClientRect();
+  const tracks = 2 * game.n + 1;
+  const x = (((event.clientX - rect.left) / rect.width) * tracks - 0.5) / 2;
+  const y = (((event.clientY - rect.top) / rect.height) * tracks - 0.5) / 2;
+  const c = Math.round(x),
+    r = Math.round(y);
+  if (c < 0 || c > game.n || r < 0 || r > game.n || Math.hypot(x - c, y - r) > 0.45) return -1;
+  const id = game.between(Number(stroke.dot.dataset.dot), r * (game.n + 1) + c);
+  return game.edges[id] === null ? id : -1;
+}
+grid.onpointerdown = (e) => {
+  if (!e.isPrimary || e.button !== 0 || !playable() || !e.target.matches(".dot")) return;
+  grid.setPointerCapture(e.pointerId);
+  stroke = { dot: e.target, id: e.pointerId, edge: -1 };
+  stroke.dot.classList.add("start");
+};
+grid.onpointermove = (e) => {
+  if (stroke?.id !== e.pointerId) return;
+  edges[stroke.edge]?.classList.remove("preview");
+  stroke.edge = target(e);
+  edges[stroke.edge]?.classList.add("preview");
+};
+grid.onpointerup = (e) => {
+  if (stroke?.id !== e.pointerId) return;
+  const id = target(e);
+  cancelStroke();
+  choose(id);
+};
+grid.onlostpointercapture = grid.onpointercancel = (e) => {
+  if (e.target === grid && stroke?.id === e.pointerId) cancelStroke();
+};
+window.addEventListener("resize", cancelStroke);
+grid.addEventListener("playcancel", cancelStroke);
+
+const size = $("size");
+if (action) {
+  const { duel } = await import("../../arcade/rooms/duel.mjs");
+  const settings = document.createElement("label");
+  settings.id = "size-choice";
+  settings.append("Board size", size);
+  settings.hidden = action !== "host";
+  $("room-body").before(settings);
+  room = duel(action, {
+    slug: "dots-and-boxes",
+    labels,
+    sizes,
+    chooseSize: () => Number(size.value),
+    reset(me, n) {
+      settings.hidden = true;
+      reset(n);
+    },
+    turn: () => game.turn,
+    winner: () => game.winner,
+    hint,
+    play,
+    reason: () => "A " + game.score[0] + " · B " + game.score[1],
+  });
+} else {
+  const restart = () => reset(Number(size.value));
+  $("new").onclick = $("mode").onchange = size.onchange = restart;
+  restart();
+}
