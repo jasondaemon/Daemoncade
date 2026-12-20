@@ -15,6 +15,11 @@ alongside the shared catalog and `/games/` directories.
 
 ## Git workflow
 
+Owner-approved workflow: minor UI and copy changes may go directly to production
+through a scoped pull request after appropriate checks, without a separate LAN
+staging pass or another deployment confirmation. Keep larger gameplay and
+infrastructure work on the development qualification path below.
+
 Develop on a `codex/` feature branch and integrate into `codex/dev` for LAN testing
 at https://dev.jasondaemon.net/Daemoncade/. That publisher checks every minute.
 After owner approval, promote only the intended reviewed changes to `main`.
