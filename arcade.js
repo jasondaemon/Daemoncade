@@ -10,7 +10,9 @@ import {
   gameURL,
   iconURL,
   artURL,
-} from "./arcade/model.mjs?v=launcher-3";
+  releaseStage,
+  multiplayerKind,
+} from "./arcade/model.mjs?v=launcher-4";
 
 const $ = (selector) => document.querySelector(selector);
 const shelf = $("#games"),
@@ -25,6 +27,7 @@ let games = [],
   visible = [],
   view = "all",
   genre = "All",
+  multiplayerOnly = false,
   audio = null,
   padFrame = 0;
 let storageAvailable = true,
@@ -72,7 +75,7 @@ function span(className, text) {
   return node;
 }
 function current() {
-  return games.find((g) => g.slug === state?.selected);
+  return visible.find((g) => g.slug === state?.selected);
 }
 function sound(kind = "select") {
   if (!state?.sound || document.hidden) return;
@@ -151,7 +154,7 @@ function updateFavorites() {
   );
 }
 function select(slug, { focus = false, quiet = false, scroll = true } = {}) {
-  const game = games.find((g) => g.slug === slug);
+  const game = visible.find((g) => g.slug === slug);
   if (!game) return;
   const changed = state.selected !== slug || stage.dataset.game !== slug;
   state = { ...state, selected: slug };
@@ -182,7 +185,15 @@ function select(slug, { focus = false, quiet = false, scroll = true } = {}) {
     $("#stage-description").textContent = art.description || game.summary;
     $("#stage-category").textContent =
       `${game.category.toUpperCase()} / ${game.players === "Solo" ? "SINGLE PLAYER" : game.players.toUpperCase()}`;
-    const traits = [game.players];
+    const mode = multiplayerKind(game);
+    const traits = [
+      mode === "preview"
+        ? "Multiplayer · test"
+        : mode === "online"
+          ? "Online multiplayer"
+          : game.players,
+    ];
+    $("#stage-mode-note").hidden = mode !== "preview";
     if (game.mobile_ready) traits.push("Touch ready");
     else if (/keyboard/i.test(game.controls)) traits.push("Keyboard");
     $("#game-traits").replaceChildren(...traits.map((t) => span("", t)));
@@ -243,6 +254,11 @@ function tile(game) {
   image.onerror = () =>
     image.replaceWith(span("tile-placeholder", game.title[0]));
   cover.append(image, span("tile-badge", "SELECTED"));
+  const mode = multiplayerKind(game);
+  if (mode)
+    cover.append(
+      span("tile-mode", mode === "preview" ? "MP · TEST" : "MULTIPLAYER"),
+    );
   if (state.favorites.includes(game.slug)) {
     const heart = span("tile-heart", "");
     heart.append(icon("heart"));
@@ -258,7 +274,22 @@ function tile(game) {
   return button;
 }
 function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
-  visible = collection(games, state, { view, genre });
+  $("#show-alpha").checked = state.showAlpha;
+  $("#show-beta").checked = state.showBeta;
+  $("#multiplayer-filter").setAttribute(
+    "aria-pressed",
+    String(multiplayerOnly),
+  );
+  visible = collection(games, state, { view, genre, multiplayerOnly });
+  const hiddenMatches = collection(
+    games,
+    { ...state, showAlpha: true, showBeta: true },
+    { view, genre, multiplayerOnly },
+  ).filter((g) => !visible.includes(g));
+  $("#include-prerelease").hidden = !!visible.length || !hiddenMatches.length;
+  const hiddenStages = [...new Set(hiddenMatches.map(releaseStage))];
+  $("#include-prerelease").textContent =
+    `Show ${hiddenStages.join(" and ")} games`;
   shelf.replaceChildren(...visible.map(tile));
   shelf.hidden = !visible.length;
   $("#empty").hidden = !!visible.length;
@@ -284,10 +315,26 @@ function renderShelf({ focus = false, quiet = true, scroll = false } = {}) {
         : view === "favorites"
           ? "Tap the heart on a game to add it here."
           : "Games you launch from the arcade will appear here.";
+    if (multiplayerOnly || hiddenMatches.length) {
+      $("#empty-title").textContent = multiplayerOnly
+        ? "Multiplayer games"
+        : "More games to discover.";
+      $("#empty-copy").textContent =
+        multiplayerOnly && hiddenMatches.some((g) => g.slug === "meddle")
+          ? "Enable beta games to see Meddle’s multiplayer test listing. Online play is not connected yet."
+          : hiddenMatches.length
+            ? "Include early releases using the filters below."
+            : "No multiplayer games match these filters.";
+    }
   }
   const selected = visible.some((g) => g.slug === state.selected)
     ? state.selected
-    : visible[0]?.slug || state.selected;
+    : visible[0]?.slug;
+  stage.hidden = !selected;
+  if (!selected) {
+    stage.dataset.game = "";
+    play.hidden = favorite.hidden = true;
+  }
   if (selected) select(selected, { focus, quiet, scroll });
 }
 function renderGenres() {
@@ -346,7 +393,10 @@ function launch() {
   play.click();
 }
 function renderSearch() {
-  const results = collection(games, state, { query: $("#search").value });
+  const results = collection(games, state, {
+    query: $("#search").value,
+    multiplayerOnly,
+  });
   const nodes = results.map((game) => {
     const b = document.createElement("button");
     b.className = "search-result";
@@ -376,7 +426,10 @@ function renderSearch() {
     ...(nodes.length
       ? nodes
       : [
-          span("no-results", "No games found. Try a different title or genre."),
+          span(
+            "no-results",
+            "No games found. Try another title or enable alpha/beta games in the footer.",
+          ),
         ]),
   );
 }
@@ -427,11 +480,49 @@ document.querySelectorAll("[data-view]").forEach((b) =>
 $("#previous").addEventListener("click", () => move(-1));
 $("#next").addEventListener("click", () => move(1));
 favorite.addEventListener("click", favoriteCurrent);
-$("#show-all").addEventListener("click", () => setView("all"));
+$("#show-all").addEventListener("click", () => {
+  multiplayerOnly = false;
+  setView("all");
+});
+$("#multiplayer-filter").addEventListener("click", () => {
+  multiplayerOnly = !multiplayerOnly;
+  renderShelf();
+  sound();
+});
+for (const [id, key] of [
+  ["show-alpha", "showAlpha"],
+  ["show-beta", "showBeta"],
+]) {
+  $(`#${id}`).addEventListener("change", (event) => {
+    if (!state) return;
+    state = { ...state, [key]: event.target.checked };
+    save();
+    renderShelf();
+    if (searchDialog.open) renderSearch();
+  });
+}
+$("#include-prerelease").addEventListener("click", () => {
+  const matches = collection(
+    games,
+    { ...state, showAlpha: true, showBeta: true },
+    { view, genre, multiplayerOnly },
+  );
+  state = {
+    ...state,
+    showAlpha:
+      state.showAlpha || matches.some((g) => releaseStage(g) === "alpha"),
+    showBeta: state.showBeta || matches.some((g) => releaseStage(g) === "beta"),
+  };
+  save();
+  renderShelf();
+});
 $("#retry").addEventListener("click", load);
-play.addEventListener("click", () => {
+play.addEventListener("click", (event) => {
   const game = current();
-  if (!game) return;
+  if (!game) {
+    event.preventDefault();
+    return;
+  }
   state = recordLaunch(state, game.slug);
   save();
   sound("launch");
@@ -497,6 +588,7 @@ window.addEventListener("storage", (event) => {
   state = initialState(readState(), games);
   syncSound();
   renderShelf();
+  if (searchDialog.open) renderSearch();
 });
 
 // Poll only when a controller is present and the launcher is visible.
@@ -531,7 +623,10 @@ function pollPad(t) {
   if (pressed(1) && !lastButtons[1]) {
     if (searchDialog.open) searchDialog.close();
     else if (helpDialog.open) helpDialog.close();
-    else if (view !== "all" || genre !== "All") setView("all");
+    else if (view !== "all" || genre !== "All" || multiplayerOnly) {
+      multiplayerOnly = false;
+      setView("all");
+    }
   }
   lastDirection = direction;
   lastButtons = pad.buttons.map((b) => b.pressed);

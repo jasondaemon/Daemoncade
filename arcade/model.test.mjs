@@ -9,6 +9,8 @@ import {
   neighbor,
   gameURL,
   iconURL,
+  multiplayerKind,
+  releaseStage,
 } from "./model.mjs";
 const games = catalogGames({
   games: [
@@ -34,6 +36,86 @@ const games = catalogGames({
       summary: "Stack and clear lines.",
     },
   ],
+});
+const staged = [
+  { ...games[0], release_stage: "stable" },
+  { ...games[1], release_stage: "beta" },
+  { ...games[2], release_stage: "alpha" },
+];
+test("early releases default off, opt in independently, and retain hidden favorites", () => {
+  const state = initialState(
+    { version: 1, favorites: ["meddle"], showAlpha: "true" },
+    staged,
+  );
+  assert.equal(state.showAlpha, false);
+  assert.equal(state.showBeta, false);
+  assert.deepEqual(state.favorites, ["meddle"]);
+  assert.deepEqual(
+    collection(staged, state).map((g) => g.slug),
+    ["racecar"],
+  );
+  assert.deepEqual(
+    collection(staged, { ...state, showBeta: true }).map((g) => g.slug),
+    ["meddle", "racecar"],
+  );
+  assert.deepEqual(
+    collection(staged, { ...state, showAlpha: true }).map((g) => g.slug),
+    ["racecar", "blockfall"],
+  );
+  assert.equal(
+    initialState({ version: 1, showBeta: true }, staged).showBeta,
+    true,
+  );
+  assert.equal(releaseStage({ release_stage: "rc" }), "beta");
+  assert.equal(releaseStage({ release_stage: "preview" }), "alpha");
+});
+test("search, favorites and history respect release visibility", () => {
+  const state = initialState(
+    { version: 1, favorites: ["meddle"], recent: [{ slug: "meddle", at: 10 }] },
+    staged,
+  );
+  for (const options of [
+    { query: "Meddle" },
+    { view: "favorites" },
+    { view: "recent" },
+  ]) {
+    assert.equal(collection(staged, state, options).length, 0);
+    assert.equal(
+      collection(staged, { ...state, showBeta: true }, options)[0].slug,
+      "meddle",
+    );
+  }
+});
+test("multiplayer includes the Meddle test fixture and explicit online games, not local two-player games", () => {
+  const catalog = [
+    ...staged,
+    {
+      ...games[0],
+      slug: "online",
+      multiplayer: { online: true },
+      release_stage: "stable",
+    },
+    {
+      ...games[0],
+      slug: "local",
+      players: "2 players",
+      release_stage: "stable",
+    },
+  ];
+  const state = initialState(null, catalog);
+  assert.deepEqual(
+    collection(catalog, state, { multiplayerOnly: true }).map((g) => g.slug),
+    ["online"],
+  );
+  assert.deepEqual(
+    collection(
+      catalog,
+      { ...state, showBeta: true },
+      { multiplayerOnly: true },
+    ).map((g) => g.slug),
+    ["meddle", "online"],
+  );
+  assert.equal(multiplayerKind(staged[1]), "preview");
 });
 test("unsafe paths, duplicate slugs and invalid catalogs never become launch targets", () => {
   assert.throws(() => catalogGames({ games: null }));

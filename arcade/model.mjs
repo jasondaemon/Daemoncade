@@ -23,6 +23,21 @@ export const ART = {
   "sinkhole-city": { position: "50% 52%" },
   pinball: { position: "50% 46%" },
 };
+export function releaseStage(game) {
+  const stage = String(game.release_stage || "").toLowerCase();
+  if (stage === "stable") return "stable";
+  if (stage.startsWith("beta") || stage.startsWith("rc")) return "beta";
+  if (stage) return "alpha";
+  return /alpha/i.test(game.version)
+    ? "alpha"
+    : /beta|rc/i.test(game.version)
+      ? "beta"
+      : "stable";
+}
+export function multiplayerKind(game) {
+  if (game.multiplayer?.online === true) return "online";
+  return game.slug === "meddle" ? "preview" : null;
+}
 export function catalogGames(raw) {
   if (!raw || !Array.isArray(raw.games)) throw new Error("Invalid catalog");
   const seen = new Set();
@@ -71,6 +86,8 @@ export function initialState(raw, catalog) {
     favorites,
     recent,
     sound: source.sound === true,
+    showAlpha: source.showAlpha === true,
+    showBeta: source.showBeta === true,
     selected: known.has(source.selected)
       ? source.selected
       : known.has("meddle")
@@ -81,11 +98,16 @@ export function initialState(raw, catalog) {
 export function collection(
   games,
   state,
-  { view = "all", genre = "All", query = "" } = {},
+  { view = "all", genre = "All", query = "", multiplayerOnly = false } = {},
 ) {
   const q = query.trim().toLocaleLowerCase();
   let result = games.filter(
     (g) =>
+      (releaseStage(g) === "stable" ||
+        (releaseStage(g) === "alpha"
+          ? state.showAlpha === true
+          : state.showBeta === true)) &&
+      (!multiplayerOnly || multiplayerKind(g) !== null) &&
       (genre === "All" || g.category === genre) &&
       (!q ||
         `${g.title} ${g.category} ${g.summary}`
