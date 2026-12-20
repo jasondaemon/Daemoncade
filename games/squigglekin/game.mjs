@@ -2,7 +2,7 @@ import { celebrate, rememberSketch, resetShow } from "./celebration.mjs";
 import { isRoomOrigin } from "../../arcade/rooms/environment.mjs?v=multiplayer-1";
 import { label } from "../../arcade/rooms/party.mjs";
 import { nickname, readName } from "../../arcade/profile.mjs";
-import { deal, deck, cleanGuess } from "./deck.mjs";
+import { deal, deck, cleanGuess } from "./deck.mjs?v=resume-1";
 import {
   Referee,
   split,
@@ -592,7 +592,7 @@ if (action) {
     version: "1.0.0",
     maxPlayers: 12,
     startLabel: "Set up teams",
-    checkpoint(){return {s,choices:ref?.choices,answer:ref?.answer,paper:paper.lines}},
+    checkpoint(){return {s,choices:ref?.choices,answer:ref?.answer,deck:ref?.deal?.checkpoint?.(),paper:paper.lines}},
     start(self, players, net, leave, result, checkpoint) {
       slots = players.map((p) => p.slot);
       online = { slot: self.slot, net, result };
@@ -611,7 +611,7 @@ if (action) {
           ref=new Referee(slots);
           if(!validState(checkpoint.s,slots))throw new Error("Invalid drawing checkpoint");
           ref.s=checkpoint.s;s=ref.s;ref.choices=checkpoint.choices;ref.answer=checkpoint.answer;
-          ref.deal=deal(Math.random,s.pack);
+          ref.deal=deal(Math.random,s.pack,checkpoint.deck);
           paper=new Paper();
           for(const line of checkpoint.paper||[])for(let i=1;i<line.length;i+=120){
             if(!paper.apply([i===1?line[0]:-1,...line.slice(i,i+120)]))throw new Error("Invalid drawing checkpoint");

@@ -33,10 +33,11 @@ export function openLobby(action,game){
     try{
       const checkpoint=started&&host()?game.checkpoint?.():saved?.checkpoint||null;
       // Do not offer a host resume without its authoritative game state.
-      if(started&&host()&&checkpoint==null)return;
-      saveSession(storage,{...credentials,game:game.slug,gameVersion:game.version,
+      if(started&&host()&&checkpoint==null){removeSession(storage,game.slug,credentials.room);return;}
+      const stored=saveSession(storage,{...credentials,game:game.slug,gameVersion:game.version,
         expiresAt:leaving?Math.min(credentials.expiresAt,Date.now()+58000):credentials.expiresAt,
         round:party.round,names:[...party.names],finished:party.finished,checkpoint});
+      if(!stored)removeSession(storage,game.slug,credentials.room);
     }catch{}
   }
   const hide=()=>{removeEventListener("pagehide",hide);remember(true);net.suspend()};
@@ -230,6 +231,7 @@ export function openLobby(action,game){
         party.players=m.players.slice().sort((a,b)=>a.slot-b.slot);
         if(restorePending){
           restorePending=false;
+          if(host()&&saved?.checkpoint==null){net.leave();return}
           begin();
           if(host()){broadcast();game.sync()}else announce();
         }

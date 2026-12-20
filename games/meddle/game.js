@@ -219,6 +219,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
           if(checkpoint){
             if(!restoreGame(checkpoint.world))throw new Error("Invalid world checkpoint");
             courts=checkpoint.courts;paused=!!checkpoint.paused;match.end=checkpoint.end;over=match.end!==-2;
+            $("#pause").textContent=paused?"Resume":"Pause";updateWorldState();updateUI();
           }
           match.loaded=true;
           match.timer=setInterval(publishWorld,160);publishWorld();
@@ -2188,7 +2189,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       $("#studio-continue").textContent=actionName==="host"?"Start Room":"Join Room";
       $("#studio-note").textContent="Meddle · Private Dominion · 2–4 players";
     }
-    if(actionName==="join"&&location.hash.startsWith("#invite=")){
+    if(actionName==="join"&&location.hash.startsWith("#invite=")||actionName&&location.hash==="#resume"){
       // A direct invitation requests approval immediately. Unlock audio on
       // the first lobby interaction, since there was no splash-screen tap.
       $("#room-dialog").addEventListener("click",()=>{unlockCombatSfx();playMusic()},{once:true});

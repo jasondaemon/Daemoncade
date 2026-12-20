@@ -51,8 +51,8 @@ export function shuffle(values, random = Math.random) {
   }
   return a;
 }
-export function deal(random = Math.random, pack = "classic") {
-  const bags = [2, 3].map((value) =>
+export function deal(random = Math.random, pack = "classic", saved) {
+  let bags = [2, 3].map((value) =>
     shuffle(
       deck
         .map((p, i) => (p.points === value && (pack === "mix" || pack === p.pack) ? i : -1))
@@ -60,7 +60,13 @@ export function deal(random = Math.random, pack = "classic") {
       random,
     ),
   );
-  return () => bags.map((b) => b.pop());
+  if(saved!==undefined){
+    if(!Array.isArray(saved)||saved.length!==2||!saved.every((bag,i)=>Array.isArray(bag)&&bag.length<=deck.length&&new Set(bag).size===bag.length&&bag.every(id=>Number.isInteger(id)&&deck[id]?.points===i+2&&(pack==="mix"||deck[id].pack===pack))))throw new Error("Invalid prompt checkpoint");
+    bags=saved.map(bag=>bag.slice());
+  }
+  const draw=()=>bags.map(b=>b.pop());
+  draw.checkpoint=()=>bags.map(b=>b.slice());
+  return draw;
 }
 export function cleanGuess(text) {
   if (typeof text !== "string" || text.length > 48) return "";
