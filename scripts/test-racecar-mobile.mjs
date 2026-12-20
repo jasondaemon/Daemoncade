@@ -32,6 +32,10 @@ try {
       await fits("#start");
       await fits("#workshop");
       if(tab==="garage")await fits("#test-drive");
+      if(tab==="upgrades"){
+        assert.ok(await p.locator("#curve-caption").isVisible());
+        assert.ok(await p.locator("#car-actions").isHidden());
+      }
       await fits("#show-upgrades");
       await fits("#title-screen");
       const overflow = await p.locator("#options").evaluate((el) => el.scrollWidth - el.clientWidth);
