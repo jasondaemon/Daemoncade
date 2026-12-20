@@ -1,17 +1,21 @@
 {
   "title": "Tic-Tac-Toe",
   "slug": "tic-tac-toe",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "release_stage": "stable",
   "order": 12,
   "category": "Board",
   "source": "OIAB",
-  "players": "Solo or local two-player",
+  "players": "Solo, local or online for two",
   "controls": "Mouse or touch",
-  "summary": "Settle a quick round against three levels of computer play or a local opponent.",
+  "summary": "Play quick rounds as X or O against the computer, a friend nearby or an online rival.",
   "accent": "cyan",
   "mark": "×",
   "icon": "icon.webp",
   "metric": "score",
-  "mobile_ready": true
+  "mobile_ready": true,
+  "multiplayer": {
+    "online": true,
+    "protocol": "1.1.0"
+  }
 }
