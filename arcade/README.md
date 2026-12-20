@@ -15,7 +15,8 @@ controls remain the separate Colyseus integration task.
 - Alpha and beta games are hidden by default. Independent footer checkboxes
   persist explicit opt-ins and apply to the stage, shelf, search, favorites and
   recent games. Hidden favorites/history remain saved.
-- Multiplayer is a separate filter beside genres. Real online games declare
+- Multiplayer sits alongside Discover, Favorites and Recent in the main navigation.
+  It selects an exclusive collection view; switching views clears it. Real online games declare
   `multiplayer: { "online": true }` in the catalog; local two-player games do not
   count. Meddle is temporarily included as a clearly labeled multiplayer test
   listing, with an explicit notice that online play is not connected. Enable
