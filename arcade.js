@@ -693,11 +693,21 @@ window.addEventListener("pageshow", () => {
 const profile = $("#profile");
 const profileName = $("#profile-name");
 const feedback = $("#profile-feedback");
+let activeSignature="";
 function activeGames(){
   let rows=[];try{rows=readSessions(sessionStorage)}catch{}
   const badge=$("#active-count"),list=$("#active-games");
   badge.hidden=!rows.length;badge.textContent=rows.length?"Resume · "+rows.length:"";
-  list.hidden=!rows.length;list.replaceChildren();
+  list.hidden=!rows.length;
+  const signature=JSON.stringify([games.length,rows.map(r=>[r.game,r.room])]);
+  if(signature===activeSignature){
+    for(const [i,row] of rows.entries()){
+      const remaining=Math.max(0,Math.ceil((row.expiresAt-Date.now())/1000));
+      list.querySelectorAll(".active-time")[i].textContent=remaining<=60?remaining+"s to rejoin":"In progress";
+    }
+    return;
+  }
+  activeSignature=signature;list.replaceChildren();
   if(!rows.length)return;
   list.append(span("active-heading","Active games"));
   for(const row of rows){
