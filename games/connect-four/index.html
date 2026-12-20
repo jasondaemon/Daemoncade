@@ -12,6 +12,8 @@
     <link rel="stylesheet" href="game.css?v=1.1.1" />
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
     <link rel="stylesheet" href="../shared/duel.css?v=1.1.1" />
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
     <main class="shell">
@@ -33,7 +35,7 @@
       </header>
       <strong id="identity"></strong>
       <section class="game-layout">
-        <div class="panel"><div id="board" class="board"></div></div>
+        <div class="panel"><div id="board" data-play="board" class="board"></div></div>
         <aside class="panel status">
           <div class="status-card"><span>Turn</span><strong id="turn">Red</strong></div>
           <div class="status-card"><span>Result</span><strong id="result">In play</strong></div>

@@ -14,6 +14,8 @@
     <link rel="stylesheet" href="game.css?v=1.1.0-beta.1" />
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
     <link rel="stylesheet" href="../shared/duel.css?v=1.1.1" />
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
     <main class="shell">
@@ -35,7 +37,7 @@
       </header>
       <strong id="identity"></strong>
       <section class="game-layout">
-        <div class="panel"><div id="board" class="board" aria-label="Dots and Boxes board"></div></div>
+        <div class="panel"><div id="board" data-play="board" class="board" aria-label="Dots and Boxes board"></div></div>
         <aside class="panel status">
           <div class="status-card"><span>Turn</span><strong id="turn">A</strong></div>
           <div class="status-card">
@@ -55,6 +57,6 @@
       <button id="room-exit">Return to arcade</button>
     </dialog>
     <script src="../shared/scores.js?v=1.0.0"></script>
-    <script type="module" src="game.js?v=1.1.0-beta.1"></script>
+    <script type="module" src="game.js?v=1.1.0-beta.1-touch"></script>
   </body>
 </html>

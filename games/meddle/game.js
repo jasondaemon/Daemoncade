@@ -1599,7 +1599,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
     dragView=touchPrimedCorner=hoverCorner=null;
     pointerView.inside=false;keys.clear();
   }
-  window.addEventListener("blur",resetGesture);
+  canvas.addEventListener("playcancel",resetGesture);
   canvas.addEventListener("lostpointercapture",e=>{if(dragView?.id===e.pointerId)resetGesture()});
   canvas.addEventListener("pointerdown",e=>{
     if(e.button!==0||!e.isPrimary||dragView){resetGesture();return;}
@@ -1614,7 +1614,7 @@ import { pickAccessibleTerrainCorner, pickVisibleTerrainHit, resolveCommittedTer
       }
     }
     if(!power&&pointerType==="touch"&&(tool==="raise"||tool==="lower")){const decision=touchTerrainCommit(touchPrimedCorner,committedCorner);touchPrimedCorner=decision.next;if(!decision.commit){if(committedCorner)say(`Joint ${committedCorner.x},${committedCorner.y} selected. Tap it again to ${tool}.`);else say("Aim closer to a terrain joint.");return;}}handleWorld(e,committedCorner);});
-  canvas.addEventListener("pointercancel",()=>{dragView=null;touchPrimedCorner=null;});canvas.addEventListener("pointerleave",()=>{if(!touchPrimedCorner){pointerView.inside=false;hoverCorner=null;}});
+  canvas.addEventListener("pointercancel",resetGesture);canvas.addEventListener("pointerleave",()=>{if(!touchPrimedCorner){pointerView.inside=false;hoverCorner=null;}});
   canvas.addEventListener("wheel",e=>{e.preventDefault();zoomCamera(e.deltaY<0?.1:-.1);},{passive:false});
   overview.addEventListener("click",e=>centerFromOverview(e.clientX,e.clientY));overview.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(k==="home"){const home=people.find(p=>p.faction==="player"&&p.leader)||factionStarts.player;camera.x=home.x;camera.y=home.y;e.preventDefault();e.stopPropagation();updateCameraReadout();return;}const delta={arrowleft:[-2,0],arrowright:[2,0],arrowup:[0,-2],arrowdown:[0,2]}[k];if(delta){panWorld(delta[0],delta[1]);e.preventDefault();e.stopPropagation();}});
   $$('[data-priority]').forEach(input=>input.addEventListener("input",()=>{if(!frontierEconomy)return;input.nextElementSibling.textContent=input.value;const priorities=frontierEconomy.stock.player.priorities;priorities[input.dataset.priority]=Number(input.value);for(const person of people)if(person.faction==="player"&&!person.leader){person.job=workerJob(person.id,priorities);person.retarget=0;}updateUI();}));
