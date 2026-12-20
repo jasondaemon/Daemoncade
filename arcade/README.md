@@ -12,6 +12,15 @@ controls remain the separate Colyseus integration task.
 
 ## Navigation and saved preferences
 
+- Alpha and beta games are hidden by default. Independent footer checkboxes
+  persist explicit opt-ins and apply to the stage, shelf, search, favorites and
+  recent games. Hidden favorites/history remain saved.
+- Multiplayer is a separate filter beside genres. Real online games declare
+  `multiplayer: { "online": true }` in the catalog; local two-player games do not
+  count. Meddle is temporarily included as a clearly labeled multiplayer test
+  listing, with an explicit notice that online play is not connected. Enable
+  beta games to see it. This fixture does not alter or enable the game itself.
+
 - Select a shelf tile to update the stage. Arrows wrap through the filtered list.
 - Keyboard: Left/Right browse, Enter on the shelf plays, F toggles favorite,
   slash opens search. Native buttons/links retain their normal Tab/Enter behavior.
