@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
     <link rel="stylesheet" href="grid.css?v=42">
     <link rel="stylesheet" href="paddock.css?v=44">
-    <link rel="stylesheet" href="season.css?v=50">
+    <link rel="stylesheet" href="season.css?v=52">
     <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
@@ -182,19 +182,30 @@
     </dialog>
     <dialog id="grid" aria-labelledby="grid-title">
       <small>RACECAR / PRIVATE RACE</small><h2 id="grid-title"></h2>
+      <div id="showroom">
+        <canvas id="grid-preview" width="320" height="164" aria-hidden="true"></canvas>
+        <label for="grid-car">Your car</label>
+        <div class="car-picker">
+          <button id="previous-car" aria-label="Previous car">‹</button>
+          <select id="grid-car"></select>
+          <button id="next-car" aria-label="Next car">›</button>
+        </div>
+        <span>All cars share the same performance.</span>
+      </div>
       <div id="setup">
-        <label>Track<select id="track"></select></label>
-        <label>Class<select id="spec"><option value="0">Sprint</option><option value="1">Apex</option><option value="2">Formula</option></select></label>
+        <p id="race-summary" hidden></p>
+        <label class="full-track">Track<select id="track"></select></label>
+        <label>Shared pace<select id="spec"><option value="0">Sprint</option><option value="1">Apex</option><option value="2">Formula</option></select></label>
         <label>Contact<select id="contact"><option value="0">Ghost</option><option value="1">Physical</option></select></label>
         <label>Grid<select id="fill"><option value="0">Friends only</option><option value="4">Fill to 4</option><option value="8">Fill to 8</option></select></label>
         <label>Upgrades<select id="tune"><option value="0">Stock + N₂O</option><option value="1">Stage 1</option><option value="3">Stage 3</option></select></label>
         <label>Format<select id="series"><option value="1">Single</option><option value="3">Cup · 3 races</option></select></label>
         <label>Laps<select id="laps"><option>1</option><option>2</option><option>3</option></select></label>
-        <label>Track vote<select id="ballot"></select></label><button id="vote">Vote</button>
+        <div class="track-ballot"><label>Track vote<select id="ballot"></select></label><button id="vote">Vote</button></div>
       </div>
       <ol id="drivers"></ol><p id="grid-note" role="status"></p>
-      <button id="launch"></button><button id="quit-grid">Leave room</button>
+      <div class="grid-footer"><button id="launch"></button><button id="quit-grid">Leave room</button></div>
     </dialog>
-    <script type="module" src="game.js?v=51"></script>
+    <script type="module" src="game.js?v=52"></script>
   </body>
 </html>

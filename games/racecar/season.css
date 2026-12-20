@@ -177,3 +177,116 @@
     max-height: 135px;
   }
 }
+#setup .full-track,
+#race-summary {
+  grid-column: 1/-1;
+}
+#race-summary {
+  margin: 0;
+  font: 14px/1.6 system-ui;
+  color: #eee5d7;
+}
+@media (max-width: 370px) {
+  #grid #setup select {
+    padding-inline: 4px;
+  }
+}
+#showroom:not([hidden]) {
+  display: grid;
+  grid-template-columns: 32% minmax(0, 1fr);
+  align-items: center;
+  gap: 3px 10px;
+  background: #101d2a;
+  padding: 8px;
+  margin: 12px 0;
+}
+#grid-preview {
+  grid-row: 1/4;
+  width: 100%;
+  height: auto;
+}
+#showroom label {
+  color: #ffcf54;
+  font: italic 900 14px system-ui;
+  text-transform: uppercase;
+}
+#showroom span {
+  font: 12px/1.3 system-ui;
+  color: #c1d7e8;
+}
+.car-picker {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 3px;
+}
+#grid .car-picker button,
+#grid-car {
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 0;
+  background: #22394e;
+  color: white;
+  font: bold 16px system-ui;
+  min-height: 44px;
+}
+#grid .car-picker button {
+  font-size: 24px;
+}
+#grid .car-picker :disabled {
+  opacity: 0.65;
+}
+@media (max-width: 450px) {
+  #grid {
+    padding: 12px;
+  }
+  #setup .full-track,
+  #race-summary {
+    grid-column: 1/-1;
+  }
+  #race-summary {
+    margin: 0;
+    font: 14px/1.6 system-ui;
+    color: #eee5d7;
+  }
+  @media (max-width: 370px) {
+    #grid #setup select {
+      padding-inline: 4px;
+    }
+  }
+  #showroom:not([hidden]) {
+    grid-template-columns: 36% 1fr;
+    gap: 3px 8px;
+  }
+  #grid-preview {
+    grid-row: 1/3;
+  }
+  .car-picker {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+}
+#grid .track-ballot {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+#grid .track-ballot button {
+  margin: 0;
+}
+#grid .grid-footer {
+  position: sticky;
+  bottom: -1px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--ink);
+  padding-block: 5px;
+}
+#grid {
+  scroll-padding-bottom: 68px;
+}
+
+#setup .track-ballot label { grid-column: 1; }

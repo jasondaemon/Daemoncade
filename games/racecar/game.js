@@ -2,7 +2,7 @@ import {contract,completeContract,recordKey,sampleTrial,loadGhost,saveTrial} fro
 import {gearbox} from './dynamics.js?v=51';
 import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=51";
 import { resultPresentation } from './results.js?v=39';
-import { RoadScene } from "./view.js?v=51";
+import { RoadScene } from "./view.js?v=52";
 import { FrameDiagnostics } from './performance.js?v=39';
 import { captureMotion, interpolateMotion } from './render-motion.js?v=39';
 import { Sound } from "./sound.js?v=50";
@@ -551,9 +551,11 @@ try {
       if(loadFailed)return;
       if(!online){splash();return}
       $('overlay').hidden=true;
-      import('./rooms.js?v=51').then(({connect})=>{
+      import('./rooms.js?v=52').then(({connect})=>{
         room=connect(action,{time,resetCamera:()=>view.cameraReady=false,unlock:()=>sound.unlock(),
+          preview(id,paint){view.previewCar($('grid-preview'),id,paint,false,.24)},
           play(r){
+            view.clearPreviews();
             if(screen==='playing'&&run===r)return;
             run=r;screen='playing';previousMotion=null;accumulator=0;last=performance.now();
             $('notice').textContent='';clearInput();host.focus({preventScroll:true});

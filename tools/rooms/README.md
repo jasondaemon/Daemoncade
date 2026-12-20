@@ -296,7 +296,11 @@ port 4174 or set SINKHOLE_BASE_URL to the arcade root without a trailing slash.
 
 Protocol 1.2.0 supports 2–8 people on the dev family relay. The host can fill
 empty seats with CPUs up to four or eight total cars. Everyone gets the same
-class and upgrade package. Ghost contact is the default. Physical contact
+pace and upgrade package. Drivers choose any of the 25 vehicle bodies before
+readying up, independent of career ownership. Duplicate picks are allowed.
+The room keeps each driver's color and body through reconnects, heats and
+rematches. Body choices never grant career abilities or affect collisions.
+Ghost contact is the default. Physical contact
 uses the host simulation. Drivers can vote on any of the 20 tracks. A tied
 host vote wins, otherwise the first tied track wins. Changing the host track
 clears votes. Settings changes require renewed readiness.
