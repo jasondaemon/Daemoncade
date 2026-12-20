@@ -1,6 +1,7 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
 import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
-import {channel,enabled} from "./channel.mjs";
+import {channel,enabled} from "./channel.mjs?v=resume-1";
+import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=resume-1";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -9,6 +10,12 @@ function button(text,action){
 }
 
 export function openLobby(action,game){
+  let storage;try{storage=sessionStorage}catch{}
+  const navigation=performance.getEntriesByType("navigation")[0]?.type;
+  const resuming=location.hash==="#resume"||["reload","back_forward"].includes(navigation)&&readSessions(storage).some(r=>r.game===game.slug&&r.role===(action==="host"?"host":"guest"));
+  const saved=resuming?readSessions(storage).find(r=>r.game===game.slug&&r.gameVersion===game.version):null;
+  if(resuming)history.replaceState(null,"",location.pathname+location.search);
+  let credentials,restorePending=false,restoring=false;
   const invited=enabled&&action==="join"&&consumeInvite(location,history);
   const dialog=$("#room-dialog"),title=$("#room-title"),body=$("#room-body"),note=$("#room-note");
   const exit=()=>location.replace("../../");
@@ -18,7 +25,23 @@ export function openLobby(action,game){
   const display=slot=>label(party.names,slot);
   const requests=new Map();
   const net=channel({game:game.slug,gameVersion:game.version,maxPlayers:game.maxPlayers,control,
+    remember(m){credentials=m;remember()},
+    forget(){if(credentials)removeSession(storage,game.slug,credentials.room);else if(saved)removeSession(storage,game.slug,saved.room)},
     frame:b=>{if(started&&!ended&&!party.finished&&!host())game.frame(b)},status,closed});
+  function remember(leaving=false){
+    if(!credentials||ended)return;
+    try{
+      const checkpoint=started&&host()?game.checkpoint?.():saved?.checkpoint||null;
+      // Do not offer a host resume without its authoritative game state.
+      if(started&&host()&&checkpoint==null)return;
+      saveSession(storage,{...credentials,game:game.slug,gameVersion:game.version,
+        expiresAt:leaving?Math.min(credentials.expiresAt,Date.now()+58000):credentials.expiresAt,
+        round:party.round,names:[...party.names],finished:party.finished,checkpoint});
+    }catch{}
+  }
+  const hide=()=>{removeEventListener("pagehide",hide);remember(true);net.suspend()};
+  const show=e=>{if(e.persisted)location.replace(location.pathname+location.search+"#resume")};
+  addEventListener("pagehide",hide);addEventListener("pageshow",show);
   const leave=()=>{net.leave();exit()};
   const field=node("label","Display name · optional"),input=document.createElement("input");
   const hint=node("span","");hint.hidden=true;
@@ -46,7 +69,7 @@ export function openLobby(action,game){
   }
   function closed(reason){
     if(ended)return;
-    ended=true;game.stop();clearTimeout(pendingUpdate);
+    ended=true;removeEventListener("pagehide",hide);removeEventListener("pageshow",show);game.stop();clearTimeout(pendingUpdate);
     field.remove();$("#room-rules").hidden=true;party.names.clear();input.value="";
     title.textContent=started?"Room closed":"Room unavailable";
     note.textContent=({rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the room code and your connection, then try again.";
@@ -164,7 +187,7 @@ export function openLobby(action,game){
     const round=party.round;
     if(host())broadcast();
     const transport={
-      round,display,publish:net.publish,leave:net.leave,
+      round,resuming:restoring,display,publish:net.publish,leave:net.leave,
       state:value=>net.state(["play",round,value]),
       privateState(slot,value){
         const player=party.players.find(p=>p.slot===slot&&p.connected);
@@ -172,22 +195,28 @@ export function openLobby(action,game){
       },
       input:cmd=>net.input(["move",round,cmd])
     };
-    game.start(self,party.players,transport,leave,(result,summary,outcome)=>{
+    try{game.start(self,party.players,transport,leave,(result,summary,outcome)=>{
       if(ended||party.finished||party.round!==round)return;
-      recordRound(game.slug,outcome);
+      if(!(saved?.finished&&round===saved.round))recordRound(game.slug,outcome);
       party.finished=true;
       title.textContent=result;
       $("#room-rules").textContent="Round "+round+" · "+summary;
       $("#room-exit").textContent=host()?"End room":"Leave room";
       render();
       if(!dialog.open)dialog.showModal();
-    });
+    },restoring?saved?.checkpoint:null)}catch{net.leave();return}
+    restoring=false;
   }
   function control(m){
     if(ended)return;
     switch(m.type){
       case "room.created":case "room.joined":case "session.resumed":
         self=m;disconnected=false;
+        if(m.type==="session.resumed"&&!started&&saved){
+          restorePending=m.started;restoring=true;
+          party.round=Number.isSafeInteger(saved.round)&&saved.round>0?saved.round:1;
+          for(const entry of saved.names||[])if(Array.isArray(entry)&&Number.isInteger(entry[0])&&nickname(entry[1])===entry[1])party.names.set(...entry);
+        }
         if(started)announce();
         else note.textContent=host()?"":"Ready up when you want to play.";
         break;
@@ -199,6 +228,11 @@ export function openLobby(action,game){
       case "room.updated":{
         const wasAway=party.players.some(p=>!p.connected);
         party.players=m.players.slice().sort((a,b)=>a.slot-b.slot);
+        if(restorePending){
+          restorePending=false;
+          begin();
+          if(host()){broadcast();game.sync()}else announce();
+        }
         for(const slot of party.names.keys())if(!party.players.some(p=>p.slot===slot))party.names.delete(slot);
         if(started){
           const away=party.players.find(p=>!p.connected);
@@ -248,6 +282,10 @@ export function openLobby(action,game){
   }
   if(!enabled||game.compressed&&(!window.CompressionStream||!window.DecompressionStream)){
     closed("unavailable");note.textContent="Open rooms from the arcade using a current browser.";return;
+  }
+  if(resuming){
+    if(!saved){closed("expired");return}
+    title.textContent="Rejoining your game…";net.resume(saved);return;
   }
   if(action==="host"){
     title.textContent="Opening a room…";net.connect();return;

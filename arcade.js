@@ -1,3 +1,4 @@
+import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=resume-1";
 import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
 import { isRoomOrigin } from "./arcade/rooms/environment.mjs?v=multiplayer-1";
 import {
@@ -692,8 +693,25 @@ window.addEventListener("pageshow", () => {
 const profile = $("#profile");
 const profileName = $("#profile-name");
 const feedback = $("#profile-feedback");
+function activeGames(){
+  let rows=[];try{rows=readSessions(sessionStorage)}catch{}
+  const badge=$("#active-count"),list=$("#active-games");
+  badge.hidden=!rows.length;badge.textContent=rows.length?"Resume · "+rows.length:"";
+  list.hidden=!rows.length;list.replaceChildren();
+  if(!rows.length)return;
+  list.append(span("active-heading","Active games"));
+  for(const row of rows){
+    const link=document.createElement("a");link.href=resumeURL(row);link.className="active-game";
+    const title=games.find(g=>g.slug===row.game)?.title||row.game;
+    link.textContent="Resume "+title;
+    const remaining=Math.max(0,Math.ceil((row.expiresAt-Date.now())/1000));
+    link.append(span("active-time",remaining<=60?remaining+"s to rejoin":"In progress"));
+    list.append(link);
+  }
+}
 function refreshName() {
   $("#profile-label").textContent = readName() || "Player";
+  activeGames();
 }
 let recordRequest = 0;
 async function showRecords() {
@@ -722,6 +740,7 @@ profile.querySelector("summary").addEventListener("click", () => {
   profileName.value = readName();
   feedback.textContent = "";
   showRecords();
+  activeGames();
 });
 $("#profile-form").addEventListener("submit", (event) => {
   event.preventDefault();
@@ -751,3 +770,5 @@ window.addEventListener("storage", refreshName);
 refreshName();
 load();
 startPad();
+
+setInterval(activeGames,1000);

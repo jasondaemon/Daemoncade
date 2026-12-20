@@ -175,7 +175,7 @@
 
   if (action) {
     $("board").inert = true;
-    const { duel } = await import("../../arcade/rooms/duel.mjs");
+    const { duel } = await import("../../arcade/rooms/duel.mjs?v=resume-1");
     room = duel(action, {
       slug: "connect-four",
       winner: () => outcome,

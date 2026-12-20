@@ -155,3 +155,14 @@ For touch and rotation coverage, serve the repository root locally with
 slash selects another deployment. This uses Chrome touch emulation and
 checks portrait and landscape layouts, checker dragging, column taps
 between discs, and board state after rotation.
+
+## Returning after accidental navigation
+
+The arcade profile lists active rooms for the current tab. Resume restores the
+approved seat within the existing 60-second relay grace period. Rejoin tokens
+and host checkpoints live only in same-origin sessionStorage, never in invite
+links, browser-wide profile records or analytics. Back, reload and forward
+navigation preserve a checkpoint; explicit Leave, rejection, expiry or room
+closure clears the entry. A closed tab or another device cannot use it.
+Host adapters must implement checkpoint() and restore their authoritative state
+from the sixth start argument. Guests receive fresh state from the host.
