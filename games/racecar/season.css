@@ -74,7 +74,10 @@
   color: #ff9868;
   margin-bottom: 4px;
 }
-#overlay #garage #car-actions {
+#overlay [data-panel="upgrades"] #purchase-note {
+  display: none;
+}
+#overlay [data-panel="garage"] #car-actions {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
