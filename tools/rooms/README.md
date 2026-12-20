@@ -129,3 +129,8 @@ matches to other deck entries cannot win via typo matching. Each browser
 keeps its completed sketches in memory for the current match. Save drawing
 opens a PNG preview on reveal. The results gallery also lets players export
 earlier turns. Starting over clears the gallery.
+
+Use `node tools/rooms/squigglekin.cjs 4 spoken` to exercise Shout it out with
+movie titles. The artist or host awards points for spoken guesses. Use an
+existing call or sit together. The game does not access the microphone.
+Each player in a room sees the canvas, so no screen sharing is needed.

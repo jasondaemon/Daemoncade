@@ -1,3 +1,4 @@
+import { extras } from "./packs.mjs";
 // Each entry is a drawable prompt followed by accepted alternatives.
 const easy = [
   [
@@ -35,10 +36,13 @@ const expand = (groups, points) =>
   groups.flatMap(([category, line]) =>
     line.split(" ").map((raw) => {
       const [word, ...aliases] = raw.replaceAll("-", " ").split("|");
-      return { word, category, points, aliases };
+      return { pack: "classic", word, category, points, aliases };
     }),
   );
-export const deck = [...new Map([...expand(easy, 2), ...expand(tricky, 3)].map((p) => [p.word, p])).values()];
+export const deck = [
+  ...new Map([...expand(easy, 2), ...expand(tricky, 3)].map((p) => [p.word, p])).values(),
+  ...extras,
+];
 export function shuffle(values, random = Math.random) {
   const a = [...values];
   for (let i = a.length - 1; i > 0; i--) {
@@ -47,17 +51,21 @@ export function shuffle(values, random = Math.random) {
   }
   return a;
 }
-export function deal(random = Math.random) {
+export function deal(random = Math.random, pack = "classic") {
   const bags = [2, 3].map((value) =>
     shuffle(
-      deck.map((p, i) => (p.points === value ? i : -1)).filter((i) => i >= 0),
+      deck
+        .map((p, i) => (p.points === value && (pack === "mix" || pack === p.pack) ? i : -1))
+        .filter((i) => i >= 0),
       random,
     ),
   );
   return () => bags.map((b) => b.pop());
 }
 export function cleanGuess(text) {
-  if (typeof text !== "string" || text.length > 48 || !/^[-a-zA-Z ']+$/.test(text)) return "";
+  if (typeof text !== "string" || text.length > 48) return "";
+  text = text.replaceAll("’", "'");
+  if (!/^[-a-zA-Z ']+$/.test(text)) return "";
   return text.trim().replace(/ +/g, " ");
 }
 const key = (s) => s.toLowerCase().replace(/[- ']/g, "");

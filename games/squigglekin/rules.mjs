@@ -1,5 +1,7 @@
 import { shuffle, deal, deck, correct, cleanGuess } from "./deck.mjs";
 
+import { packs } from "./packs.mjs";
+
 export const STEAL = 12;
 export const teams = ["Tangerines", "Blueberries"];
 export function split(slots, random = Math.random) {
@@ -36,6 +38,8 @@ export function initial(slots) {
     cycles: 1,
     seconds: 60,
     forgiving: true,
+    mode: "typed",
+    pack: "classic",
     index: 0,
     score: [0, 0],
     left: 0,
@@ -59,11 +63,12 @@ export class Referee {
     this.slots = slots;
     this.s = initial(slots);
     this.local = local;
-    this.deal = deal();
+    if (local) this.s.mode = "spoken";
     this.lastGuess = new Map();
   }
   start() {
     if (this.s.phase !== "setup" || !validTeams(this.s.groups, this.slots)) return false;
+    this.deal = deal(Math.random, this.s.pack);
     this.prepare();
     return true;
   }
@@ -115,9 +120,13 @@ export class Referee {
     const [, type, data] = cmd;
     if (type === "pick" && s.phase === "pick" && id === artist(s) && (data === 0 || data === 1)) {
       this.answer = this.choices[data];
-      const { category, points } = deck[this.answer];
+      const clue = deck[this.answer];
+      const count = clue.word.split(" ").length;
+      const category =
+        clue.category + (clue.pack === "classic" ? "" : " · " + count + (count === 1 ? " word" : " words"));
+      const points = clue.points;
       Object.assign(s, { phase: "draw", category, points, left: s.seconds });
-    } else if (type === "guess" && !this.local && canGuess(s, id)) {
+    } else if (type === "guess" && !this.local && s.mode === "typed" && canGuess(s, id)) {
       const text = cleanGuess(data);
       if (!text || now - (this.lastGuess.get(id) ?? -Infinity) < 350) return false;
       this.lastGuess.set(id, now);
@@ -128,10 +137,11 @@ export class Referee {
       ["draw", "steal"].includes(s.phase) &&
       (this.local || id === artist(s) || id === 0)
     ) {
+      if (s.mode === "spoken" && data !== s.phase) return false;
       this.finish(guessing(s));
     } else if (type === "pass" && id === artist(s) && s.phase === "draw") {
       this.expire();
-    } else if (type === "next" && id === 0 && s.phase === "reveal") {
+    } else if (type === "next" && (this.local || id === 0) && s.phase === "reveal") {
       if (s.index + 1 >= total(s)) s.phase = "done";
       else {
         s.index++;
@@ -151,7 +161,9 @@ export function validState(s, slots) {
     s.groups.length !== 2 ||
     !s.groups.every(Array.isArray) ||
     ![45, 60, 90].includes(s.seconds) ||
-    (s.forgiving!==undefined&&typeof s.forgiving!=="boolean") ||
+    (s.mode !== undefined && !["typed", "spoken"].includes(s.mode)) ||
+    (s.pack !== undefined && !packs.includes(s.pack)) ||
+    (s.forgiving !== undefined && typeof s.forgiving !== "boolean") ||
     !int(s.cycles, 1, 3)
   )
     return false;

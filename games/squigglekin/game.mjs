@@ -78,6 +78,10 @@ function setup(localSlots) {
   resetShow();
   slots = localSlots;
   ref = new Referee(slots, local());
+  if (s && ref) {
+    for (const key of ["mode", "pack", "seconds", "cycles", "forgiving"]) ref.s[key] = s[key] ?? ref.s[key];
+    if (local()) ref.s.mode = "spoken";
+  }
   s = ref.s;
   finished = false;
   newPaper();
@@ -95,7 +99,15 @@ function setupScreen() {
         ? "Tap a player’s arrow to change sides. Everyone will get a turn."
         : "The host can shuffle or move players.",
   );
-  show("spelling", !local());
+  show("guess-mode", !local());
+  show("spelling", !local() && s.mode !== "spoken");
+  show("mode-tip", s.mode === "spoken");
+  text(
+    "mode-tip",
+    local()
+      ? "Pass the device to the artist. Call out guesses and let the artist tap when you get it."
+      : "Play together or on a call. Call out guesses while the artist draws and awards points. Each device shows the sketch. Keep the artist’s clues off screen share.",
+  );
   $("forgiving").checked = !!s.forgiving;
   $("forgiving").disabled = !host();
   show("add", local());
@@ -105,7 +117,7 @@ function setupScreen() {
     .querySelectorAll("select")
     .forEach((el) => {
       el.disabled = !host();
-      el.value = s[el.id];
+      el.value = s[el.id] ?? el.options[0].value;
     });
   $("groups").replaceChildren();
   s.groups.forEach((group, i) => {
@@ -188,9 +200,9 @@ $("forgiving").onchange = () => {
   s.forgiving = $("forgiving").checked;
   sync();
 };
-for (const k of ["cycles", "seconds"])
+for (const k of ["cycles", "seconds", "mode", "pack"])
   $(k).onchange = () => {
-    s[k] = Number($(k).value);
+    s[k] = k === "mode" || k === "pack" ? $(k).value : Number($(k).value);
     render();
     sync();
   };
@@ -206,7 +218,9 @@ function pickScreen() {
     !mine()
       ? s.groups[1].length && side(s, me()) !== guessing(s)
         ? "Watch closely. Your team can steal if time runs out."
-        : "Get ready to guess the sketch."
+        : s.mode === "spoken"
+          ? "Get ready to shout out guesses!"
+          : "Get ready to guess the sketch."
       : revealed
         ? "Pick one. The clock starts when you tap."
         : "Keep the screen to yourself.",
@@ -219,7 +233,7 @@ function pickScreen() {
     choices.forEach((choice, i) => {
       const p = deck[choice],
         b = button(p.word, () => send("pick", i));
-      b.append(node("small", p.points + " pts"));
+      b.append(node("small", (s.pack === "mix" ? p.category + " · " : "") + p.points + " pts"));
       $("cards").append(b);
     });
 }
@@ -277,6 +291,7 @@ function render() {
     return;
   }
   $("cards").replaceChildren();
+  const spoken = s.mode === "spoken";
   const guess = !local() && canGuess(s, me());
   const own = drawing();
   const p = deck[choices[s.points - 2]];
@@ -299,7 +314,13 @@ function render() {
           " scored " +
           s.award +
           (s.by === -1 ? "" : " for " + team(s.won))
-      : (guess ? "Your guess" : team(active) + " guessing") +
+      : (spoken
+          ? guess
+            ? "Shout it out!"
+            : team(active) + " guessing aloud"
+          : guess
+            ? "Your guess"
+            : team(active) + " guessing") +
           " · " +
           s.category +
           " · " +
@@ -307,7 +328,7 @@ function render() {
   );
   $("paper").classList.toggle("paint", own);
   show("tools", own);
-  show("guess-form", guess);
+  show("guess-form", guess && !spoken);
   $("guess").disabled = !!paused;
   show("ref", live && (mine() || host()));
   show("pass", draw && mine());
@@ -389,7 +410,7 @@ function drawingFor(slot) {
 function send(type, data = 0) {
   if (paused) return;
   const cmd = [s.index, type, data];
-  if (ref) input(local() && type !== "next" ? artist(s) : me(), cmd);
+  if (ref) input(local() ? artist(s) : me(), cmd);
   else online.net.input(cmd);
 }
 $("guess-form").onsubmit = (e) => {
@@ -403,7 +424,7 @@ $("guess-form").onsubmit = (e) => {
 };
 $("give").onclick = () => {
   flush();
-  send("give");
+  send("give", s.phase);
 };
 $("pass").onclick = () => {
   flush();
