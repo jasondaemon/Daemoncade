@@ -1,4 +1,4 @@
-import {terrain,impact,mass,resolve,raceLine} from './dynamics.js?v=50';
+import {terrain,impact,mass,resolve,raceLine} from './dynamics.js?v=51';
 import { makeCircuit, circuitCurve } from "./circuit.js?v=39";
 import { integrateHandling, cornerLimit } from './handling.js?v=50';
 export const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
@@ -453,11 +453,14 @@ export class Run {
         :Math.min(65*this.rules.pace*pace,safe*.78*this.rules.pace*pace,safe*.9);
       rival.speed+=clamp(target-rival.speed,-(spec?42*spec.brake:30)*dt,((spec?24*spec.accel:(this.rules.acceleration||22))+(attacking?6:0))*dt);
       rival.target=line.target;
-      rival.headingError=(rival.headingError||0)*Math.exp(-dt*4);
-      if (rival.target !== undefined)
-        rival.x += clamp(rival.target - rival.x, -0.6 * dt, 0.6 * dt);
-      rival.lateralSpeed=(rival.x-rival.prevX)*7/Math.max(dt,.001);
-      rival.z += rival.speed * dt;
+      // Accelerate into the lane change. Heading and displacement use the same velocity.
+      const lateralLimit=Math.min(4.2,rival.speed*.14);
+      const desired=clamp((line.target-rival.x)*15,-lateralLimit,lateralLimit);
+      const lateral=rival.lateralSpeed||0;
+      rival.lateralSpeed=clamp(lateral+clamp(desired-lateral,-8*dt,8*dt),-lateralLimit,lateralLimit);
+      rival.headingError=Math.asin(rival.lateralSpeed/Math.max(.01,rival.speed));
+      rival.x+=rival.lateralSpeed*dt/7;
+      rival.z+=rival.speed*Math.cos(rival.headingError)*dt;
       this.finishActor(rival, rival.prevZ, dt);
       if (
         p.prevZ <= rival.prevZ &&

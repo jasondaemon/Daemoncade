@@ -1,8 +1,8 @@
 import {contract,completeContract,recordKey,sampleTrial,loadGhost,saveTrial} from './records.js?v=50';
-import {gearbox} from './dynamics.js?v=50';
-import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=50";
+import {gearbox} from './dynamics.js?v=51';
+import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=51";
 import { resultPresentation } from './results.js?v=39';
-import { RoadScene } from "./view.js?v=50";
+import { RoadScene } from "./view.js?v=51";
 import { FrameDiagnostics } from './performance.js?v=39';
 import { captureMotion, interpolateMotion } from './render-motion.js?v=39';
 import { Sound } from "./sound.js?v=50";
@@ -551,7 +551,7 @@ try {
       if(loadFailed)return;
       if(!online){splash();return}
       $('overlay').hidden=true;
-      import('./rooms.js?v=50').then(({connect})=>{
+      import('./rooms.js?v=51').then(({connect})=>{
         room=connect(action,{time,resetCamera:()=>view.cameraReady=false,unlock:()=>sound.unlock(),
           play(r){
             if(screen==='playing'&&run===r)return;

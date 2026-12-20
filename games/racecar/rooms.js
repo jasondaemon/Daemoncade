@@ -1,5 +1,5 @@
 import { openLobby } from "../../arcade/rooms/lobby.mjs?v=r42";
-import { Grid, validDrive, validGrid, drive, paints } from "./grid.js?v=50";
+import { Grid, validDrive, validGrid, drive, paints } from "./grid.js?v=51";
 import { CIRCUITS } from "./career.js?v=50";
 const $ = (id) => document.getElementById(id);
 const names = ["Cyan", "Red", "Gold", "Lime", "Lilac", "Orange", "White", "Blue"];

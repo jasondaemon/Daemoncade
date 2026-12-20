@@ -1,8 +1,8 @@
-import { Run, LANES, curveAt, safeSpeed, clamp } from "./rules.js?v=50";
+import { Run, LANES, curveAt, safeSpeed, clamp } from "./rules.js?v=51";
 import { careerTrack } from "./career-tracks.js?v=39";
 import { tunedCar } from "./career.js?v=50";
 
-import { resolve, raceLine } from "./dynamics.js?v=50";
+import { resolve, raceLine } from "./dynamics.js?v=51";
 export const paints = [
   "#15d7ff",
   "#ff4040",

@@ -1,3 +1,5 @@
+import { Run } from "./rules.js";
+import { careerTrack } from "./career-tracks.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { newCareer, tunedCar, restoreCareers } from "./career.js";
@@ -113,4 +115,32 @@ test("eight physical seats, CPU fill, cup scoring and restore", () => {
   assert.ok(g.runs.every((r) => r.player.finish !== null));
   assert.equal(g.scores()[g.order()[0].slot], 10);
   assert.deepEqual(cfg.points, Array(8).fill(0));
+});
+
+test("career launches stay in lane and rivals face the direction of travel", () => {
+  const race = new Run({ mode: "race" });
+  race.route = careerTrack(0, 0);
+  const lanes = race.rivals.map((p) => p.x);
+  race.phase = "playing";
+  for (let tick = 0; tick < 180; tick++) {
+    const before = race.rivals.map((p) => p.lateralSpeed ?? 0);
+    race.update(1 / 60, {});
+    race.rivals.forEach((p, i) => {
+      if (tick < 80) assert.equal(p.x, lanes[i]);
+      assert.ok(Math.abs(p.lateralSpeed - before[i]) <= 8 / 60 + 1e-8);
+      assert.ok(Math.abs(Math.atan2((p.x - p.prevX) * 7, p.z - p.prevZ) - p.headingError) < 1e-8);
+    });
+  }
+  assert.ok(race.rivals.some((p, i) => Math.abs(p.x - lanes[i]) > 0.1));
+});
+
+test("room CPUs launch along the starting straight on all 20 tracks", () => {
+  for (let track = 0; track < 20; track++) {
+    const g = new Grid({ track, slots: [0, 1], laps: 1, spec: track % 3, tune: 3, fill: 8, contact: 1 });
+    const lanes = g.runs.map((r) => r.player.x);
+    for (let tick = 0; tick < 260; tick++) g.step([{ throttle: true }, { throttle: true }]);
+    g.runs.forEach((r, i) => {
+      if (r.bot) assert.ok(Math.abs(lanes[i] - r.player.x) * 7 < 0.02);
+    });
+  }
 });

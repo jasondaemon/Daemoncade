@@ -1,7 +1,8 @@
+import {grandstands} from "./spectators.js?v=51";
 import * as T from "../vendor/three/three.module.min.js";
 import { trackPoint } from "./world-track.js?v=39";
 
-// One instanced batch for seating, spectators, bridge, tunnel liner and lights.
+// One instanced batch for seating, bridge, tunnel liner and lights.
 export function landmarks(group, track, route) {
   const boxes = [],
     pose = new T.Object3D();
@@ -23,19 +24,6 @@ export function landmarks(group, track, route) {
         const x = (13 + j) * side,
           y = 1 + j * 0.68;
         box(s, x, y / 2, 1.15, y, 5.1, dark);
-        for (let k = 0; k < 6; k++) {
-          const at = s + k * 0.78 - 2;
-          box(
-            at,
-            x,
-            y + 0.3,
-            0.42,
-            0.6,
-            0.46,
-            [red, cream, 0x0b97cb, 0xf6ae32, 0x503067][(i * 3 + j * 7 + k) % 5],
-          );
-          box(at, x, y + 0.74, 0.28, 0.3, 0.28, (i + j + k) % 2 ? 0x875036 : 0xe4b085);
-        }
       }
       box(s, side * 16.7, 3, 0.28, 6, 0.25, dark);
       box(s, side * 14.5, 6, 5.6, 0.25, 5.1, cream);
@@ -84,6 +72,7 @@ export function landmarks(group, track, route) {
   });
   mesh.userData.owned = true;
   group.add(mesh);
+  return grandstands(group,track);
 }
 export function climate(scene, weather) {
   const colors = {
