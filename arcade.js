@@ -1,4 +1,4 @@
-import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=retro-2";
+import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=circuit-1";
 import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
 import { isRoomOrigin } from "./arcade/rooms/environment.mjs?v=multiplayer-1";
 import {

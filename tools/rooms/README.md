@@ -226,3 +226,30 @@ Run `node tools/rooms/retro.cjs --pair` for Snake Battle and Orbit Run, includin
 The optional `--local` flag targets a separate Colyseus test relay on loopback
 port 18152 allowing origin http://127.0.0.1:18152 and the selected games on protocol
 1.1.0. Playwright serves the game files from port 18151 in that test only.
+
+## Circuit Rush
+
+The dev relay entry is `"circuit-rush":{"versions":["1.0.0"],"maxPlayers":4}`.
+Keep that entry when regenerating the dev allowlist. Production needs the same
+entry before the public card can open rooms. No new service is required.
+
+The host simulates all four cars. Empty seats use CPU drivers. Guests send
+steering and pedals, and render the host's snapshots with local steering
+prediction. Any driver can pause. The pausing driver or host can resume.
+After a disconnect, wait for rejoin or the relay's 60-second grace period.
+The host can then resume. If a guest leaves, a CPU takes that car.
+
+Quick Race uses three laps. Custom Race lets the host set laps, pace and
+hazards. Grand Prix visits all six tracks in order. Finishers earn 10, 6, 3
+and 1 points, with one bonus point for the fastest lap among finishers.
+The first human finish starts a 20-second grace period. Drivers who miss
+the finish get zero points. Total time breaks points ties. Between races,
+save wrenches or spend two on one upgrade before readying up.
+Choose Rematch lobby on the last results screen to vote for a new event.
+
+Run `node tools/rooms/circuit-rush.cjs 4` on the LAN to create one dev room,
+drive, reload the host, simulate finishes through the Grand Prix and check
+rematch. Use 2 or 3 to include CPU opponents. Run
+`node scripts/test-circuit-rush.mjs` for the offline mode and touch suite
+with the repository served on localhost port 4174 or CIRCUIT_URL pointing
+to the game directory.
