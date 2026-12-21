@@ -38,7 +38,7 @@ export function inputs(keys, reset, recover, pause, audio) {
   });
   for (const type of ["lostpointercapture", "pointerup", "pointercancel"])
     pads.addEventListener(type, release);
-  for (const type of ["playcancel", "blur", "pagehide", "orientationchange", "resize", "visibilitychange"])
+  for (const type of ["playcancel", "blur", "pagehide", "orientationchange", "visibilitychange"])
     window.addEventListener(type, clear, true);
   const portrait = matchMedia("(pointer:coarse) and (orientation:portrait)");
   portrait.onchange = () => {

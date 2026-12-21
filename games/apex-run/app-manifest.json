@@ -5,6 +5,7 @@
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
+  "orientation": "landscape",
   "background_color": "#07101b",
   "theme_color": "#07101b",
   "icons": [{"src":"app-icon.png?v=0.5.0-alpha37-icon","sizes":"512x512","type":"image/png","purpose":"any"}]
