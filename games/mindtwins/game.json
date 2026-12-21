@@ -1,0 +1,19 @@
+{
+  "title": "MindTwins",
+  "slug": "mindtwins",
+  "version": "1.0.0",
+  "release_stage": "stable",
+  "order": 31,
+  "category": "Party",
+  "source": "Daemoncade",
+  "players": "3–12 players",
+  "controls": "Keyboard or touch",
+  "orientation": "auto",
+  "mobile_ready": true,
+  "summary": "Fill in the missing word and try to match exactly one friend. Play on your own phones or pass one around.",
+  "accent": "gold",
+  "mark": "✦",
+  "icon": "icon.png",
+  "metric": "score",
+  "multiplayer": { "online": true, "protocol": "1.0.0" }
+}

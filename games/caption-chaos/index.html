@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffcb37" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' blob:; connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Caption Chaos · Daemoncade</title>
+    <link rel="icon" href="icon-v1.png" />
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script defer src="../shared/play-input.js?v=1"></script>
+  </head>
+  <body>
+    <header>
+      <a id="back" href="../../">‹ Arcade</a><button id="speak" aria-pressed="false">Voice off</button
+      ><button id="help">How to play</button>
+    </header>
+    <main>
+      <section id="home">
+        <div id="cover">
+          <img src="cover-v1.webp" alt="A laughing raccoon points at a startled chicken" width="1200" height="675" />
+          <h1>Caption<span>Chaos!</span></h1>
+        </div>
+        <div class="intro">
+          <b class="tag">3–12 players · 208 cartoons</b>
+          <h2>Give it a punchline.</h2>
+          <p>Write in secret. Vote for the funniest. Keep the best.</p>
+          <div id="rooms" hidden>
+            <a class="primary" href="?room=host">Start room</a><a href="?room=join">Join room</a>
+          </div>
+          <button id="local">Pass one phone</button>
+        </div>
+      </section>
+      <p id="alert" role="status"></p>
+      <section id="play" hidden>
+        <div id="bar">
+          <span id="round"></span><span id="timer"></span><button id="scores">Scores</button>
+        </div>
+        <section id="scene"></section>
+      </section>
+    </main>
+    <dialog id="rules">
+      <form method="dialog"><button>Close</button></form>
+      <h2>How to play</h2>
+      <p>
+        Start a private room and share the link or code. Approve your friends, wait for everyone to tap Ready
+        and choose your rules. Or pass a single phone around with the screen hidden between turns.
+      </p>
+      <h3>1. Write something funny</h3>
+      <p>
+        Everyone gets the same cartoon. Type up to 140 characters. Keep it family-friendly. You can pass. Miss
+        the timer and your entry is skipped.
+      </p>
+      <ul>
+        <li><b>Classic</b> · Give the cartoon a caption.</li>
+        <li><b>Speechless</b> · Put words in a character’s mouth.</li>
+        <li><b>Breaking News</b> · Write a headline.</li>
+        <li><b>Meanwhile…</b> · Explain what happened just before or after.</li>
+        <li><b>Chaos</b> · Mix all four styles in a shuffled rotation.</li>
+      </ul>
+      <h3>2. Pick a favorite</h3>
+      <p>
+        The host reveals each caption anonymously. Vote privately for someone else’s caption. You have 30
+        seconds in timed rooms. A round with fewer than two entries earns no points.
+      </p>
+      <h3>3. Reveal the authors</h3>
+      <p>
+        Each vote earns <b>100</b>. Round leaders get another <b>100</b> each. Getting every other player’s
+        vote adds <b>250</b>. Double everything in the last round. Tied leaders share the win.
+      </p>
+      <p>
+        Tap Save to share or download a cartoon without player names. The final gallery lasts until the
+        rematch. Voice reads revealed captions using an installed English voice if available. Enable it on
+        just one phone.
+      </p>
+      <p>
+        Online games pause for up to 60 seconds if someone disconnects. Reload the same tab to return. A
+        permanent departure ends the room. Reloading a one-phone game ends it.
+      </p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="board">
+      <form method="dialog"><button>Close</button></form>
+      <h2>Standings</h2>
+      <div id="list"></div>
+    </dialog>
+    <dialog id="poster">
+      <form method="dialog"><button>Close</button></form>
+      <h2>Keep this one</h2>
+      <div id="preview"></div>
+      <p id="notice" role="status"></p>
+      <div id="export"></div>
+    </dialog>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>CAPTION CHAOS</small>
+      <h2 id="room-title">Your room</h2>
+      <p id="room-rules">3–12 players · Keep this tab open while you play.</p>
+      <div id="room-body"></div>
+      <p id="room-note" role="status"></p>
+      <button id="roomhelp">How to play</button><button id="room-exit">Return to arcade</button>
+    </dialog>
+    <script type="module" src="game.mjs?v=3"></script>
+  </body>
+</html>

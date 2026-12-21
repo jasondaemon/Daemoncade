@@ -323,3 +323,34 @@ check. Retain four for 1.1.0. The dev change on codex/racecar-eight is gated
 by family mode in development. Use a production-specific change and verify
 eight clients on shared Wi-Fi. Keep existing game limits and trusted proxy
 configuration. Never apply the dev manifest to production.
+
+### MindTwins
+
+For the 1.0.0 production rollout, include `"mindtwins":{"versions":["1.0.0"],"maxPlayers":12}` in the relay GAMES map and deploy the relay build with MindTwins in the 12-seat family game list. The lobby requires at least three players. Verify room creation and joining on the public origin alongside the web release.
+
+Run `node tools/rooms/mindtwins.cjs 4` on the dev LAN with Playwright and Chrome.
+This creates a private room and checks invitations, scoring, typo correction,
+host reload, and rematch. Use 12 for a full table with simultaneous reveal.
+Use 3 to check a timed rematch with a guest reload and unanswered seats.
+Run `node tools/rooms/mindtwins-local.cjs http://127.0.0.1:18564/` against
+a local static server for touch and shared-device play.
+
+### Midnight in Hollow Creek
+
+Use `node tools/rooms/hollow-creek-local.cjs http://127.0.0.1:18564/`
+with a local static server for the shared-phone test. Run
+`node tools/rooms/hollow-creek.cjs 5` and `node tools/rooms/hollow-creek.cjs 12`
+on the dev LAN. These create temporary private rooms, deal roles and play through
+a town win and rematch. Five seats also checks host and guest reloads.
+
+Hollow Creek uses server moderation. Deploy the moderator and allowlist together.
+See the [release handoff](../../games/hollow-creek/README.md) before promotion.
+
+### Caption Chaos
+
+Use `node tools/rooms/caption-chaos-local.cjs http://127.0.0.1:18564/`
+against a static server for one-phone play, voting, PNG download and rematch.
+Run `node tools/rooms/caption-chaos.cjs 3` and `node tools/rooms/caption-chaos.cjs 12`
+separately on the dev LAN with Playwright and Chrome. These use temporary rooms.
+The three-player test also reloads the host and a guest during writing.
+See [production handoff](../../games/caption-chaos/README.md) for relay requirements.
