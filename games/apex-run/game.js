@@ -1,3 +1,6 @@
+import {fieldCar} from "./field-car.js?v=1";
+import {rivals} from "./championship.js?v=1";
+import {dressBody} from "./livery.js?v=1";
 import {tileRoad,boostWake} from "./track-render.js?v=1";
 import {setupCup} from "./cup-race.js?v=1";
 import {gearbox} from "./driving.js?v=1";
@@ -5,7 +8,7 @@ import {buildAirRing} from "./air-ring.js?v=1";
 import {laneBonus} from "./racing-lines.js?v=7";
 import {startLine} from "./start-line.js?v=1";
 import {stuntDrive} from "./stunt-drive.js?v=9";
-import {cameraCells,inputs,drivers} from "./cockpit.js?v=9";
+import {cameraCells,inputs,drivers} from "./cockpit.js?v=10";
 import {dress,sceneryRange,detailCar} from "./festival.js?v=9";
 import {events,sprint} from "./tour.js?v=8";
 const paramsGrid=new URLSearchParams(location.search),privateRace=paramsGrid.has("seat")&&parent!==window;
@@ -18,7 +21,7 @@ import {FixedStepper,MEDALS,REPLAY_HZ,advanceInvertedStallTime,clamp,commitResul
 import {formatSplitDelta,replayCheckpointSplits,splitTone,summarizeSplits} from "./race-feedback.js?v=0.6.0-tour9";
 import {railCollider,SUSPENSION_QUERY_GROUPS,VEHICLE,applyLowSpeedSteering,applySurfaceDrag,createVehicle,driveVehicle,hasSupportingContact,stabilizeChassis} from "./vehicle-model.js?v=0.6.0-tour9";
 import {setWheelVisualPose} from "./wheel-visual.js?v=0.5.0-alpha25";
-import {makeFormulaCar,makeFormulaDisplayLod,makeFormulaGhost,makeFormulaWheelVisual} from "./formula-car.js?v=0.5.0-alpha161-race-livery";
+import {makeFormulaCar,makeFormulaDisplayLod,makeFormulaWheelVisual} from "./formula-car.js?v=0.5.0-alpha161-race-livery";
 import {ACTIVE_TRACK_ID,TRACK_BOXES,BRANCH_JUNCTIONS,BRANCH_ROADS,CHECKPOINTS,RUNOFF_ANCHOR,INTENTIONAL_OBSTACLES,JUMP_ZONE,RECOVERY_SPOTS,ROAD_PATHS,ROAD_SAMPLES,ROAD_STEPS_PER_SEGMENT,PLAY_AREA,RAIL_PROFILE,SPLIT_LAYOUT,START_SPAWN_SAMPLE_INDEX,OPEN_BENDS,STUNT_RAIL_GAPS,SURFACE_GAPS,VENUE,advanceOutsidePlayTime,advanceUnderRoadTime,buildLaneRibbon,buildRailColliderMesh,buildRoadColliderMesh,buildRoadMesh,buildSupportSpecs,recoverySpotForCheckpoint,roadPoseNear,routePointSampleIndex,routePreview,routeStage,routeTarget} from "./track-model.js?v=0.6.0-tour9";
 import {RaceController} from "./race-controller.js?v=0.6.0-tour9";
 import {createTelemetry,sampleTelemetry} from "./telemetry.js?v=0.5.0-alpha28";
@@ -236,7 +239,8 @@ if(alpineDistrict)addAlpineDisplayCars(THREE,alpineDistrict.district,makeFormula
 document.documentElement.dataset.selectedCar=selectedGarage.car.id;document.documentElement.dataset.selectedCosmetic=selectedGarage.cosmetic.id;
 const selectedFormulaAsset=selectedRaceAsset.adapter==="formula"&&selectedRaceAsset.url!=="assets/low-poly-f1.glb"?(await assetLoader.loadAsync(`./${selectedRaceAsset.url}`)).scene:formulaAsset,formulaCar=makeFormulaCar(THREE,selectedFormulaAsset,selectedGarage.cosmetic.palette),wheelMeshes=[];let selectedVisual=null,car=formulaCar;
 if(selectedRaceAsset.adapter==="authored-wheels"){const authoredAsset=(await assetLoader.loadAsync(`./${selectedRaceAsset.url}`)).scene;selectedVisual=createRaceCarVisual({THREE,sourceScene:authoredAsset,palette:selectedGarage.cosmetic.palette,profile:selectedRaceAsset.profile});car=selectedVisual.root;scene.add(car)}else if(selectedRaceAsset.adapter==="formula"){scene.add(car);for(let index=0;index<wheelOffsets.length;index++){const wheel=makeFormulaWheelVisual(THREE,selectedFormulaAsset,index);scene.add(wheel.root);wheelMeshes.push(wheel)}}else throw new Error(`Unsupported race visual adapter: ${selectedRaceAsset.adapter}`);
-const ghost=makeFormulaGhost(THREE,formulaCar,wheelOffsets,formulaAsset);scene.add(ghost);
+const replayCar=fieldCar(THREE,{id:2,color:0x55e8fe,team:"GHOST",number:0,ghost:true});
+const ghost=replayCar.root;ghost.visible=false;scene.add(ghost);
 const smokeGeometry=new THREE.SphereGeometry(.25,8,5),smoke=Array.from({length:28},()=>{const s=new THREE.Mesh(smokeGeometry,new THREE.MeshBasicMaterial({color:0xd8e2e8,transparent:true,opacity:0,depthWrite:false}));s.visible=false;s.userData.life=0;scene.add(s);return s});let smokeCursor=0;function puff(p,intensity=1){const s=smoke[smokeCursor++%smoke.length];s.position.set(p.x,p.y+.25,p.z);s.scale.setScalar(.72+intensity*.42);s.userData.life=.72+intensity*.28;s.material.opacity=.12+intensity*.1;s.visible=true}
 
 const race=new RaceController(),practice=createPracticeSession(CHECKPOINTS.length),vehicleState={steer:0,surfaceBlend:1};let best=readBest(localStorage),bestReplay=readReplay(localStorage),bestSplits=[],runSplits=[],lastPosition=new THREE.Vector3(),lastRotation=new THREE.Quaternion(),cameraReady=false,replayFrames=[],wasGrounded=true,lastAirVerticalSpeed=0,cameraShake=0,testInput=null,guideCheckpoint=-1,guideProgress=0,routeAnnouncementState={key:""},splitTimer=0,drivingTelemetry=createTelemetry(),feedback=drivingFeedback(),settingsFromReady=false;
@@ -338,10 +342,12 @@ if(activeTrack().definition){
   for(const mesh of [...course,laneMesh]) if(mesh.parent===scene && (mesh.material===railWallMat||mesh===laneMesh||mesh===roadMesh))tileRoad(THREE,mesh);
 }
 const wake=boostWake(THREE,scene);
-const rivalCars=drivers(THREE,scene,ghost,privateRace?Number(paramsGrid.get("seat")):-1);
+const rivalCars=drivers(THREE,scene,privateRace?Number(paramsGrid.get("seat")):-1,cup?rivals:null);
 let number=1;
 try{number=Number(localStorage.getItem("apex-run:number"))||1}catch{}
-detailCar(THREE,car,wheelMeshes,selectedGarage.cosmetic.palette,privateRace?1+Number(paramsGrid.get("seat")):clamp(number,1,99));
+const raceNumber=privateRace?1+Number(paramsGrid.get("seat")):clamp(Math.round(number),1,99);
+if(selectedVisual)dressBody(THREE,selectedVisual,selectedGarage.cosmetic.palette,raceNumber,selectedRaceAsset.profile);
+else detailCar(THREE,car,wheelMeshes,selectedGarage.cosmetic.palette,raceNumber);
 const rangeUpdate=sceneryRange(THREE,scene,qualityProfile.id);
 const scenery=dress(THREE,scene,ROAD_SAMPLES,activeTrack().definition?activeTrack():null,ACTIVE_TRACK_ID,car,qualityProfile.id,SURFACE_GAPS,ground.geometry,routePointSampleIndex,OPEN_BENDS);
 const controls=inputs(keys,()=>practice.active?retryCurrentSector():restart(),()=>practice.active?retryCurrentSector():recover(),()=>{if(["racing","countdown"].includes(race.state))openSettings()},startAudio);
@@ -376,7 +382,7 @@ function render(alpha,renderDt=1/60){
   cup?.step(race,rivalCars,position);rivalCars.step(renderDt,position);
   const surface=(bonus.active||scenery.surface(position)).toUpperCase();if($("surface").textContent!==surface)$("surface").textContent=surface;
   for(let i=0;i<4;i++){const wp=vehicle.wheelChassisConnectionPointCs(i),suspension=vehicle.wheelSuspensionLength(i),local=new THREE.Vector3(wp.x,wp.y-suspension,wp.z).applyQuaternion(rotation).add(position);if(selectedVisual)selectedVisual.setWheelState(i,{steering:i<2?vehicle.wheelSteering(i):0,rotation:vehicle.wheelRotation(i),suspensionOffset:VEHICLE.suspensionRest-suspension});else setWheelVisualPose(THREE,wheelMeshes[i],local,rotation,i<2?vehicle.wheelSteering(i):0,vehicle.wheelRotation(i))}
-  if(!cup&&ghostEnabled&&reference()&&!practice.active&&race.state==="racing"&&race.time<=reference().time){const f=replayFrameAt(reference(),race.time);if(f){ghost.visible=position.distanceToSquared(new THREE.Vector3(f[1],f[2],f[3]))>5;ghost.position.set(f[1],f[2],f[3]);ghost.quaternion.set(f[4],f[5],f[6],f[7]).normalize()}}else ghost.visible=false;
+  if(!cup&&ghostEnabled&&reference()&&!practice.active&&race.state==="racing"&&race.time<=reference().time){const f=replayFrameAt(reference(),race.time);if(f){ghost.position.set(f[1],f[2],f[3]);const distance=position.distanceTo(ghost.position);ghost.visible=distance>2.5;replayCar.update(distance);ghost.quaternion.set(f[4],f[5],f[6],f[7]).normalize()}}else ghost.visible=false;
   const forward=new THREE.Vector3(1,0,0).applyQuaternion(rotation),flatForward=forward.clone().setY(0).normalize(),cameraForward=flatForward.clone().lerp(forward,.35).normalize(),worldUp=new THREE.Vector3(0,1,0),roadUp=new THREE.Vector3(0,1,0).applyQuaternion(rotation);loopCameraActive=verticalCameraMode(loopCameraActive,wasGrounded,roadUp.y);const verticalTrack=loopCameraActive,comfortUp=verticalTrack?roadUp.clone():worldUp.clone().lerp(roadUp,.18).normalize(),speed=Math.abs(vehicle.currentVehicleSpeed?.()||0),finishView=race.state==="finished",desired=finishView?finishCameraPosition.clone():position.clone().addScaledVector(cameraForward,cameraMode===2?2:cameraMode===1?-11.5-speed*.04:-7.4-speed*.027).addScaledVector(comfortUp,cameraMode===2?.68:cameraMode===1?5.2:3.1),look=finishView?finishLook.copy(position).addScaledVector(finishCameraUp,1.25):position.clone().addScaledVector(cameraForward,14+speed*.14).addScaledVector(comfortUp,1.1);if(!verticalTrack&&!finishView){desired.y=Math.max(desired.y,cameraMode===2?1:3.2);look.y=Math.max(look.y,1.25)}camera.up.lerp(finishView?finishCameraUp:verticalTrack?roadUp:worldUp,1-Math.exp(-7*renderDt)).normalize();cameraTarget.copy(finishView?new THREE.Vector3(CHECKPOINTS.at(-1).x,CHECKPOINTS.at(-1).y,CHECKPOINTS.at(-1).z):position).addScaledVector(finishView?finishCameraUp:comfortUp,1.8);const roll=finishView?0:assist.loopMix;if(!finishView&&roll<1)clearCameraPath(cameraTarget,desired);
   const lateral=new THREE.Vector3(0,0,1).applyQuaternion(rotation),velocity=chassis.linvel(),slip=clamp((velocity.x*lateral.x+velocity.z*lateral.z)*.08,-2.2,2.2);if(!finishView)look.addScaledVector(lateral,slip);if(!cameraReady){camera.position.copy(desired);cameraReady=true}
   else {

@@ -1,3 +1,4 @@
+import {fieldCar} from "./field-car.js?v=1";
 import { driverInput } from "./driving.js?v=1";
 export function inputs(keys, reset, recover, pause, audio) {
   const pads = document.querySelector("#pads"),
@@ -155,7 +156,7 @@ export function cameraCells(T, meshes) {
     return list;
   };
 }
-export function drivers(T, scene, ghost, seat) {
+export function drivers(T, scene, seat, teams) {
   const cars = new Map();
   return {
     receive(poses, paints) {
@@ -167,18 +168,11 @@ export function drivers(T, scene, ghost, seat) {
           return;
         }
         if (!cars.has(i)) {
-          const model = ghost.clone(true);
-          const mat = new T.MeshBasicMaterial({
-            color: paints[i],
-            transparent: true,
-            opacity: 0.56,
-            depthWrite: false,
-          });
-          model.traverse((m) => {
-            if (m.isMesh) m.material = mat;
+          const {root:model,update}=fieldCar(T,{
+            id:i,color:paints[i],team:teams?.[i]?.toUpperCase()||"APEX",number:teams?[17,35,82][i]:i+1
           });
           scene.add(model);
-          cars.set(i, { model, p: new T.Vector3(), q: new T.Quaternion() });
+          cars.set(i, { model, update, p: new T.Vector3(), q: new T.Quaternion() });
         }
         const { model, p, q } = cars.get(i);
         cars.get(i).active=true;
@@ -192,12 +186,13 @@ export function drivers(T, scene, ghost, seat) {
     },
     step(dt, pos) {
       const f = seat === -1 ? 1 : 1 - Math.exp(-18 * dt);
-      for (const { model, p, q, active } of cars.values()) {
+      for (const { model, p, q, active, update } of cars.values()) {
         if(!active)continue;
         model.position.lerp(p, f);
         model.quaternion.slerp(q, f);
         const d = pos.distanceTo(model.position);
-        model.visible = d > 2 && d < 260;
+        model.visible = d > 3.4 && d < 260;
+        update(d);
       }
     },
   };
