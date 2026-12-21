@@ -1,3 +1,4 @@
+import {tourSky} from "./tour-sky.js?v=1";
 import { racingLines } from "./racing-lines.js?v=7";
 import { plantValley } from "./valley.js?v=2";
 // One instanced batch per geometry per district. Coordinates follow the physical road bank.
@@ -183,6 +184,7 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = [], gro
     scene.fog = new T.FogExp2(0x394671, 0.00145);
     scene.background = new T.Color(0x172044);
   }
+  if(event)tourSky(T,scene,event);
   const light = new T.Mesh(
     new T.BoxGeometry(0.11, 0.14, 0.46),
     new T.MeshBasicMaterial({ color: 0xff2332, toneMapped: false }),

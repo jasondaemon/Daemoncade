@@ -39,7 +39,7 @@ const { chromium } = require("playwright"),
     await p.waitForFunction(() => Number(document.querySelector("#speed").textContent) > 100);
     await touchSession.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
     await p.goto(url);
-    await p.locator("#lengths a").last().tap();
+    await p.getByRole("link", {name:"Sprints", exact:true}).tap();
     await p.waitForURL(/sprint=1/);
     await p.locator("#list a").first().tap();
     await p.waitForSelector("#loading", { state: "hidden" });

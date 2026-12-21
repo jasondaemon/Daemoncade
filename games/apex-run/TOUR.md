@@ -12,6 +12,16 @@ Open the game from the Racing category with Alpha enabled, or open the game dire
 - Practice runs sectors in order and never awards medals. A timed run must cross all gates in order without recovery or interruption. Retrying starts a fresh attempt.
 - The pace car is a scripted physics run saved at 10 Hz. It is never eligible for personal records. From the game directory, regenerate a tour recording with `node benchmark.mjs tour-1 69` (substitute tour-1 through tour-21).
 
+## Rival Cups
+
+Seven three-race solo cups cover the full tour. Pick a cup and chase three non-contact cars with a rolling head start. Each follows a physics recording at a different pace. The favourite rotates every race. The gap shows your estimated time against the closest rival at your location. A positive gap means you are behind.
+
+Clean finishes score 10, 6, 4 or 2 points. Total elapsed time breaks points ties. A recovery or interrupted run requires a retry to score. The cup list resumes your next race on this browser. Replaying an earlier race replaces that result and clears later rounds in the current attempt. Your best completed score remains. Three wins earn a perfect cup.
+
+## Practice and controls
+
+Choose a starting sector before selecting Sequential practice. R retries that sector from its recovery point. Cross the gate to move on. These attempts never enter the standings. Slide your thumb across the steering arrows without lifting. Sticks and tilt use a progressive response, triggers support partial pressure, and braking overrides auto gas. Tap drift to adjust your line or hold for a longer slide. Gears and the rev strip follow speed automatically.
+
 ## Full Tour
 
 The 21 full routes have independent records and ghosts from the earlier layouts and the short Sprints. Start with Slipstream for two jumps, a loop and a wall ride. Helix climbs twice around the same tower. Night Shift puts two loops back to back. Overdrive combines five jumps, three loops and three unguarded bends.

@@ -1,18 +1,20 @@
+import {cups, readCup, cupUrl} from "./championship.js?v=1";
 import { challenges, series, sprint } from "./tour.js?v=8";
-import { courses } from "./grid.js?v=8";
+import { courses } from "./grid.js?v=9";
 const params = new URLSearchParams(location.search),
   action = params.get("room"),
   $ = (id) => document.getElementById(id);
 if (action === "host" || action === "join") {
   $("game").hidden = true;
-  const { connect } = await import("./rooms.js?v=8");
+  const { connect } = await import("./rooms.js?v=9");
   connect(action);
 } else if (params.has("track")) {
   await import($("runtime").dataset.entry);
 } else {
   $("game").hidden = true;
   $("tour").hidden = false;
-  $("lengths").children[Number(sprint)].setAttribute("aria-current", "page");
+  const cupMode=params.has("cups")&&!sprint;
+  $("lengths").children[cupMode?2:Number(sprint)].setAttribute("aria-current", "page");
   $("lane-key").hidden = sprint;
   const records = courses.map((c) => {
     try {
@@ -55,6 +57,28 @@ if (action === "host" || action === "join") {
     a.children[3].textContent = best
       ? (medal?.name || "PB") + "  " + best.toFixed(3) + "s"
       : "GOLD   " + c.medals[1].time + "s   ›";
+    if (c.definition) {
+      const route=c.definition.route;
+      const xs=route.map(p=>p.x), zs=route.map(p=>p.z);
+      const x=Math.min(...xs), z=Math.min(...zs);
+      const w=Math.max(...xs)-x, h=Math.max(...zs)-z;
+      const scale=Math.min(92/(w||1),52/(h||1));
+      const points=route.map(p=>[(51+(p.x-x-w/2)*scale).toFixed(1),(31+(p.z-z-h/2)*scale).toFixed(1)]);
+      const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+      svg.setAttribute("viewBox","0 0 102 62");
+      svg.setAttribute("aria-hidden","true");
+      const draw=(tag,attrs)=>{
+        const el=document.createElementNS(svg.namespaceURI,tag);
+        for(const [key,value] of Object.entries(attrs))el.setAttribute(key,value);
+        svg.append(el);
+      };
+      draw("polyline",{points:points.join(" "),stroke:"#77ebff","stroke-width":2.5,"stroke-linejoin":"round",fill:"none"});
+      for(const [i,fill] of [[0,"white"],[points.length-1,"#ffd452"]]){
+        draw("circle",{cx:points[i][0],cy:points[i][1],r:4,fill,stroke:"#071827"});
+      }
+      a.classList.add("has-route");
+      a.append(svg);
+    }
     return a;
   }
   for (const [i, title] of [...series, "Classic", "Calendar"].entries()) {
@@ -79,5 +103,23 @@ if (action === "host" || action === "join") {
     };
     $("tabs").append(b);
   }
-  $("tabs").children[group(Math.max(0, records.indexOf(0)))].click();
+  if(cupMode){
+    $("tabs").hidden=true;
+    $("lane-key").textContent="Race three non-contact pace rivals over three courses. Clean finishes earn 10, 6, 4 or 2 points. Total time breaks ties.";
+    let wins=0;
+    for (const cup of cups){
+      const {times,best}=readCup(cup);
+      const round=times.length%3;
+      if(best===30)wins++;
+      const a=document.createElement("a");
+      a.href=cupUrl(cup,round);
+      a.innerHTML="<small></small><strong></strong><span></span><b></b>";
+      a.children[0].textContent="CUP 0"+(cup.id+1)+"  /  "+(best?"BEST "+best+" PTS":"3 RACES");
+      a.children[1].textContent=cup.name;
+      a.children[2].textContent=cup.legs.map(id=>courses.find(c=>c.id===id).name).join("  ›  ");
+      a.children[3].textContent=round?"RESUME "+(round+1)+"/3  ›":best?"REPLAY  ›":"RACE  ›";
+      $("list").append(a);
+    }
+    $("stats").textContent=wins+" / 7 PERFECT CUPS";
+  } else $("tabs").children[group(Math.max(0, records.indexOf(0)))].click();
 }

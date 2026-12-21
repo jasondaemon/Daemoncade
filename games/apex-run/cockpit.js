@@ -1,13 +1,17 @@
+import { driverInput } from "./driving.js?v=1";
 export function inputs(keys, reset, recover, pause, audio) {
   const pads = document.querySelector("#pads"),
     pointers = new Map(),
     held = new Set();
+  let axis = 0, gas = 0, brake = 0;
   function release(e) {
+    const key = pointers.get(e.pointerId);
     pointers.delete(e.pointerId);
-    if (![...pointers.values()].includes(e.target.dataset.key)) e.target.classList.remove("held");
+    if (key && ![...pointers.values()].includes(key)) pads.querySelector('[data-key="'+key+'"]').classList.remove("held");
   }
   function clear() {
     pads.querySelectorAll(".held").forEach((b) => b.classList.remove("held"));
+    axis = gas = brake = angle = 0;
     pointers.clear();
     held.clear();
     keys.clear();
@@ -20,6 +24,16 @@ export function inputs(keys, reset, recover, pause, audio) {
     e.target.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, key);
     e.target.classList.add("held");
+  });
+  // Pointer capture keeps the original thumb active when sliding between arrows.
+  pads.addEventListener("pointermove", e => {
+    const old = pointers.get(e.pointerId);
+    if (!["KeyA","KeyD"].includes(old)) return;
+    const key = document.elementFromPoint(e.clientX,e.clientY)?.dataset.key;
+    if (key === old || !["KeyA","KeyD"].includes(key)) return;
+    pointers.set(e.pointerId,key);
+    if (![...pointers.values()].includes(old)) pads.querySelector('[data-key="'+old+'"]').classList.remove("held");
+    pads.querySelector('[data-key="'+key+'"]').classList.add("held");
   });
   for (const type of ["lostpointercapture", "pointerup", "pointercancel"])
     pads.addEventListener(type, release);
@@ -71,22 +85,19 @@ export function inputs(keys, reset, recover, pause, audio) {
   return {
     option,
     has: (key) => keys.has(key) || held.has(key),
+    read() { return driverInput(this.has,axis,gas,brake,auto); },
     poll(active) {
+      axis = gas = brake = 0;
       held.clear();
       if (!active) return;
       for (const key of pointers.values()) held.add(key);
       const pad = navigator.getGamepads?.()[0],
         button = (i) => pad?.buttons[i]?.pressed;
-      const axis = tilt ? angle / 18 : pad?.axes[0] || 0;
-      if (axis < -0.22 || button(14)) held.add("KeyA");
-      if (axis > 0.22 || button(15)) held.add("KeyD");
-      if (button(6) || button(1)) held.add("KeyS");
-      if (
-        button(7) ||
-        button(0) ||
-        (auto && !held.has("KeyS") && !keys.has("KeyS") && !keys.has("ArrowDown"))
-      )
-        held.add("KeyW");
+      axis = tilt ? angle / 18 : pad?.axes[0] || 0;
+      if (button(14)) held.add("KeyA");
+      if (button(15)) held.add("KeyD");
+      gas = button(0) ? 1 : pad?.buttons[7]?.value || 0;
+      brake = button(1) ? 1 : pad?.buttons[6]?.value || 0;
       if (button(2)) held.add("Space");
       for (const [i, fn] of [
         [3, reset],
@@ -107,12 +118,12 @@ export function cameraCells(T, meshes) {
   for (const m of meshes) {
     if (!m.geometry.index || m.isInstancedMesh || m.geometry.index.count < 750) continue;
     m.updateWorldMatrix(true, false);
-    const buckets = new Map(),
+    const buckets = new Map(), bounds = new T.Box3(),
       p = new T.Vector3(),
       g = m.geometry,
       idx = g.index.array;
     for (let i = 0; i < idx.length; i += 3) {
-      const bounds = new T.Box3();
+      bounds.makeEmpty();
       for (let j = 0; j < 3; j++)
         bounds.expandByPoint(
           p.fromBufferAttribute(g.attributes.position, idx[i + j]).applyMatrix4(m.matrixWorld),
@@ -149,7 +160,12 @@ export function drivers(T, scene, ghost, seat) {
   return {
     receive(poses, paints) {
       poses.forEach((a, i) => {
-        if (i === seat || !a) return;
+        if (i === seat) return;
+        if (!a) {
+          const last=cars.get(i);
+          if(last){last.active=false;last.model.visible=false}
+          return;
+        }
         if (!cars.has(i)) {
           const model = ghost.clone(true);
           const mat = new T.MeshBasicMaterial({
@@ -165,17 +181,19 @@ export function drivers(T, scene, ghost, seat) {
           cars.set(i, { model, p: new T.Vector3(), q: new T.Quaternion() });
         }
         const { model, p, q } = cars.get(i);
+        cars.get(i).active=true;
         p.fromArray(a);
         q.fromArray(a, 3).normalize();
-        if (model.position.distanceTo(p) > 18) {
+        if (!model.visible || model.position.distanceTo(p) > 18) {
           model.position.copy(p);
           model.quaternion.copy(q);
         }
       });
     },
     step(dt, pos) {
-      const f = 1 - Math.exp(-18 * dt);
-      for (const { model, p, q } of cars.values()) {
+      const f = seat === -1 ? 1 : 1 - Math.exp(-18 * dt);
+      for (const { model, p, q, active } of cars.values()) {
+        if(!active)continue;
         model.position.lerp(p, f);
         model.quaternion.slerp(q, f);
         const d = pos.distanceTo(model.position);

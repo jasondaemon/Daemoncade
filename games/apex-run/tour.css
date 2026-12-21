@@ -438,3 +438,61 @@ em {
  #list b {grid-area:4/1; margin-top:6px}
  #tour #list a {grid-template-columns:1fr}
 }
+
+#practice-sector {
+  min-height:44px; max-width:100%; padding:6px 10px;
+  color:#aaf4ff; background:#102133; border:1px solid #49748c; font:700 14px system-ui
+}
+.cup #start-practice,.cup #pause-ghost,.cup #ghost-toggle,.cup .track-control,
+.cup .save-help,.cup #start-garage-link {display:none!important}
+#game .cup-intro {font:italic 850 16px system-ui;color:#ffd452}
+#race-order {
+  position:fixed; left:max(18px,env(safe-area-inset-left)); top:110px;
+  font:italic 900 17px system-ui; font-variant-numeric:tabular-nums;
+  color:white; background:#081521da; border-left:4px solid #ffd452;
+  padding:7px 12px; pointer-events:none;white-space:pre
+}
+#cup-board { margin:10px auto; max-width:440px }
+#cup-board h3 {color:#ffd452;margin:8px 0}
+#cup-board div {display:flex;justify-content:space-between;padding:5px;border-bottom:1px solid #ffffff20;font:700 14px system-ui}
+#cup-board a {background:#ffd452;color:#041622;padding:12px 24px;display:inline-flex}
+#tour:has([href="?cups=1"][aria-current]) {align-items:start}
+@media(max-height:570px),(max-width:910px){
+ #race-order {top:calc(64px + env(safe-area-inset-top));font-size:13px;padding:4px 8px}
+}
+.hud .speed {position:relative}
+.tach {display:flex;align-items:center;gap:6px;min-width:89px}
+#gear {font:italic 900 19px system-ui;color:#ffd452}
+.tach i {flex:1;height:7px;background:linear-gradient(90deg,#5df9ed 0 66%,#ffbe43 66% 84%,#ff395e 84%) left/100% 100%;mask:repeating-linear-gradient(to right,#000 0 6%,transparent 6% 8.333%);clip-path:inset(0 calc(100% - var(--rpm,0%)) 0 0)}
+@media(max-height:570px),(max-width:910px){.tach{min-width:62px}#gear{font-size:13px}.tach i{height:5px}}
+
+#list svg {display:none}
+@media(min-width:720px){
+ #tour #list a.has-route {grid-template-columns:106px minmax(0,1fr) auto}
+ #list .has-route :is(strong,small,span){grid-column:2}
+ #list .has-route b {grid-area:1/3/4/4}
+ #list .has-route svg {display:block;align-self:center;grid-area:1/1/4/2;width:102px}
+}
+#game #start-card {
+ background:linear-gradient(120deg,#081322fa,#0e2536f2);
+ border-radius:0;border:0;border-top:4px solid #5beafa;
+ width:min(730px,94vw);max-height:94dvh;overflow:auto;
+}
+#game #start-card .race-briefing div {background:none;border:0;border-left:2px solid #356580;border-radius:0}
+#game #start-card .start-actions {display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:10px;margin-top:14px}
+#game #start-card .start-actions > * {border-radius:4px;margin:0}
+#game #start-card #start-race {background:#ffd452;color:#061523;font-style:italic}
+@media(min-width:760px) and (min-height:600px) and (pointer:fine) {
+ #game #start-card .start-controls {max-width:100%;white-space:nowrap;grid-template-columns:repeat(4,auto auto);gap:8px;align-items:center}
+ #game #start-card .reverse-help {font-size:13px;line-height:1.45;color:#b9cddd;margin:12px 0}
+ #race-order {top:126px;left:max(4vw,50px)}
+}
+@media(pointer:coarse),(max-width:910px),(max-height:570px){
+ #game #nav-guide {
+   display:block!important;top:calc(env(safe-area-inset-top) + 54px);
+   bottom:auto;left:50%;transform:translateX(-50%);width:max-content;
+   border:0;background:none;box-shadow:none;padding:0
+ }
+ #game #nav-guide :is(.bearing,canvas){display:none}
+ #game #route-preview {position:static;margin:0;min-width:0;padding:6px 9px}
+}

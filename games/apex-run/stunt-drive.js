@@ -124,7 +124,7 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
         { line, rotation } = r,
         { frames, length, loop } = line;
       const brake = input.reverse || input.handbrake;
-      const acceleration = brake ? -19 : input.forward ? (surface === "boost" ? 21 : 6) : -2;
+      const acceleration = brake ? -19 * (input.handbrake ? 1 : input.braking ?? 1) : input.forward ? (surface === "boost" ? 21 : 6) * (input.throttle ?? 1) : -2;
       const slope = axis(rotation, 1, 0, 0).y;
       r.speed = Math.max(
         line.wall ? 12 : loop ? 30 : 18,
@@ -145,7 +145,7 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
       const side = axis(rotation, 0, 0, 1),
         up = axis(rotation, 0, 1, 0),
         forward = axis(rotation, 1, 0, 0);
-      const steer = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+      const steer = -(input.steer ?? (Number(!!input.left)-Number(!!input.right)));
       r.slide = T.MathUtils.damp(r.slide, steer * (a.air ? 3 : 6), 7, dt);
       const limit = Math.max(0.5, a.width / 2 - 1.12);
       r.lane = clamp(r.lane + r.slide * dt, -limit, limit);

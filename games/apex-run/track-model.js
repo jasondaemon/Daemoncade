@@ -1,6 +1,6 @@
-import {flightArc} from "./stunt-drive.js?v=8";
+import {flightArc} from "./stunt-drive.js?v=9";
 import {events,loopShape,loopSteps} from "./tour.js?v=8";
-import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour8";
+import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour9";
 import {buildStuntLoop} from "./stunt-loop.js?v=0.6.0-tour";
 
 const ALPINE_ROUTE=Object.freeze([
@@ -207,7 +207,7 @@ export function routeStage(checkpoint){const range=ROUTE_STAGE_RANGES[Math.max(0
 const stageGeometryCache=new Map();
 function stageGeometry(checkpoint){if(stageGeometryCache.has(checkpoint))return stageGeometryCache.get(checkpoint);const points=routeStage(checkpoint),segments=[];let total=0;for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b.x-a.x,dy=(b.y||0)-(a.y||0),dz=b.z-a.z,length=Math.hypot(dx,dy,dz);if(length<.001)continue;segments.push({a,b,dx,dy,dz,length,start:total});total+=length}const geometry={segments,total};stageGeometryCache.set(checkpoint,geometry);return geometry}
 function pointAt(geometry,along){const wanted=Math.max(0,Math.min(geometry.total,along));for(const segment of geometry.segments)if(wanted<=segment.start+segment.length){const t=(wanted-segment.start)/segment.length;return{x:segment.a.x+segment.dx*t,y:(segment.a.y||0)+segment.dy*t,z:segment.a.z+segment.dz*t}}const last=geometry.segments.at(-1)?.b||{x:0,y:0,z:0};return{x:last.x,y:last.y||0,z:last.z}}
-function projectedProgress(geometry,position,minimumProgress=0){const floor=Math.max(0,minimumProgress-5);let best={distance:Infinity,along:Math.max(0,minimumProgress)};for(const segment of geometry.segments){const t=Math.max(0,Math.min(1,((position.x-segment.a.x)*segment.dx+((position.y||0)-(segment.a.y||0))*segment.dy+(position.z-segment.a.z)*segment.dz)/(segment.length*segment.length))),along=segment.start+segment.length*t;if(along<floor)continue;const projected=pointAt(geometry,along),distance=Math.hypot(position.x-projected.x,(position.y||0)-(projected.y||0),position.z-projected.z);if(distance<best.distance)best={distance,along}}return Math.max(minimumProgress,best.along)}
+function projectedProgress(geometry,position,minimumProgress=0){const floor=Math.max(0,minimumProgress-5);let best={distance:Infinity,along:Math.max(0,minimumProgress)};for(const segment of geometry.segments){const t=Math.max(0,Math.min(1,((position.x-segment.a.x)*segment.dx+((position.y||0)-(segment.a.y||0))*segment.dy+(position.z-segment.a.z)*segment.dz)/(segment.length*segment.length))),along=segment.start+segment.length*t;if(along<floor)continue;const distance=(position.x-segment.a.x-t*segment.dx)**2+((position.y||0)-(segment.a.y||0)-t*segment.dy)**2+(position.z-segment.a.z-t*segment.dz)**2;if(distance<best.distance)best={distance,along}}return Math.max(minimumProgress,best.along)}
 export function routeTarget(checkpoint,position,lookahead=28,minimumProgress=0){
   const geometry=stageGeometry(checkpoint);
   // Progress is monotonic within the checkpoint stage. The small projection
@@ -224,8 +224,12 @@ export function routePreview(checkpoint,position,minimumProgress=0,vehicleHeadin
     kind:"jump", label:next.finish ? "RING FINISH" : "AIM FOR RING",
     distance:Math.round(remaining/5)*5, progress
   };
+  if (!geometry.features) {
   const loop=featureProgress(geometry,(a,b)=>a.phase==="loop"||b.phase==="loop"),loopExit=featureProgress(geometry,(a,b)=>a.phase==="loop"&&b.phase!=="loop"),jump=Math.min(...SURFACE_GAPS.map(gap=>featureProgress(geometry,(a,b)=>Number.isInteger(a.sampleIndex)&&Number.isInteger(b.sampleIndex)&&a.sampleIndex<=gap.start&&b.sampleIndex>=gap.start)));
   const ledge=featureProgress(geometry,(a,b)=>OPEN_BENDS.some(zone=>a.sampleIndex===zone.start));
+    geometry.features={loop,loopExit,jump,ledge};
+  }
+  const {loop,loopExit,jump,ledge}=geometry.features;
   const hazards=[{kind:"ledge",label:"NO RAILS",along:ledge,limit:180,minimum:0},{kind:"jump",label:"JUMP AHEAD",along:jump,limit:150,minimum:8},{kind:"loop",label:"LOOP AHEAD",along:loop,limit:180,minimum:0}].map(feature=>({...feature,distance:feature.along-progress})).filter(feature=>feature.distance>=feature.minimum&&feature.distance<=feature.limit).sort((a,b)=>a.distance-b.distance);
   if(hazards.length){const feature=hazards[0];return{kind:feature.kind,label:feature.label,distance:Math.round(feature.distance/5)*5,progress}}
   if(next?.finish&&remaining<=110)return{kind:"finish",label:"FINISH AHEAD",distance:Math.round(remaining/5)*5,progress};
@@ -262,7 +266,28 @@ export const CHECKPOINTS=Object.freeze(ACTIVE_TRACK_DEFINITION.checkpointPoints.
 export const RECOVERY_SPOTS=Object.freeze([roadPoseNear(ROUTE_PATH[0]),...CHECKPOINTS.slice(0,-1).map(checkpoint=>roadPoseNear(checkpoint.landing ?? checkpoint))].map(Object.freeze));
 export function recoverySpotForCheckpoint(checkpoint){return RECOVERY_SPOTS[Math.min(Math.max(0,checkpoint),RECOVERY_SPOTS.length-1)]}
 export function recoveryForward(rotation){return{x:1-2*(rotation.y*rotation.y+rotation.z*rotation.z),z:2*(rotation.x*rotation.z-rotation.w*rotation.y)}}
-export function isOnRoad({x,y,z}){let best=Infinity,width=0,mainIndex=-1;for(const samples of ROAD_SURFACES)for(let index=0;index<samples.length;index++){const sample=samples[index],distance=Math.hypot(x-sample.x,z-sample.z,Number.isFinite(y)?y-sample.y:0);if(distance<best){best=distance;width=sample.width;mainIndex=samples===ROAD_SAMPLES?index:-1}}return best<=width*.58&&(mainIndex<0||!gapSample(mainIndex))}
+// A tyre can only be supported within .58 of a road width. Include the
+// entire neighbourhood so stacked decks and gap indices resolve as before.
+const roadCells = new Map(), cellSize = Math.ceil(ROAD_SURFACES.reduce((max,path) =>
+  path.reduce((m,p)=>Math.max(m,p.width*.58),max),1));
+for (const path of ROAD_SURFACES) path.forEach((p,i)=>{
+  const key = Math.floor(p.x/cellSize)*10000 + Math.floor(p.z/cellSize);
+  if (!roadCells.has(key)) roadCells.set(key,[]);
+  roadCells.get(key).push({p, gap:path===ROAD_SAMPLES && gapSample(i)});
+});
+export function isOnRoad({x,y,z}){
+  const key = Math.floor(x/cellSize)*10000 + Math.floor(z/cellSize);
+  let nearest, best=Infinity;
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+    const bucket=roadCells.get(key+dx*10000+dz);
+    if (!bucket) continue;
+    for(const entry of bucket){
+      const p=entry.p, d=(p.x-x)**2+(p.z-z)**2+(Number.isFinite(y)?(p.y-y)**2:0);
+      if(d<best){nearest=entry;best=d}
+    }
+  }
+  return !!nearest && !nearest.gap && best<=(nearest.p.width*.58)**2;
+}
 export function isUnderRoad({x,y,z},clearance=2.6){if(!Number.isFinite(y))return false;const sample=nearestRoadSample({x,y,z});return Math.hypot(x-sample.x,z-sample.z)<=sample.width*.62&&y<sample.y-clearance}
 export function advanceUnderRoadTime(previous,position,dt){return isUnderRoad(position)?Math.max(0,previous)+(Number.isFinite(dt)&&dt>0?dt:0):0}
 // Score the swept axle centre at the plane. This also works at replay rates.

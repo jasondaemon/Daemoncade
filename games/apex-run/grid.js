@@ -1,5 +1,5 @@
 import { events, sprints, fullTour } from "./tour.js?v=8";
-import { TRACK_CATALOG } from "./track-catalog.js?v=0.6.0-tour8";
+import { TRACK_CATALOG } from "./track-catalog.js?v=0.6.0-tour9";
 export const courses = [...events, ...TRACK_CATALOG];
 export const paints = [0xffb820, 0x33eaff, 0xfa4463, 0x95ef50, 0xbc84ff, 0xfefefe, 0xfb7a28, 0x50a0ff];
 export function raceCourse(index, duration) {
