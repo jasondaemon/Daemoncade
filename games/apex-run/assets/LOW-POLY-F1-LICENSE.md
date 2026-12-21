@@ -10,3 +10,7 @@ Apex Run removes the source's static wheel instances, repivots copies for runtim
 steering/suspension/roll animation, scales the model to the existing vehicle
 wheelbase and track, and replaces its materials with an original cyan, gold,
 white, and carbon livery. No real-world team logos or textures are included.
+
+The tour menu background (grid.webp) is an in-engine render of this car
+with custom paint, wheel detailing and a numbered rear wing, set in the
+original Slipstream environment.

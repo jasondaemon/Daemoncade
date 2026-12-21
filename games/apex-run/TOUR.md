@@ -1,0 +1,25 @@
+# Apex Run 0.6 tour alpha
+
+Open the game from the Racing category with Alpha enabled, or open the game directory directly. Choose a series and a course. Calendar rotates a course at UTC midnight and a second one each Monday. Those selections share personal bests with the corresponding tour courses. The garage unlocks cosmetics for clean finishes and achievements. All cars share one handling model.
+
+## Driving
+
+- W or up accelerates. A and D or left and right steer. S or down brakes. Release and press again at a stop to reverse.
+- Space slides the rear wheels. In flight it damps rotation. R retries. Backspace recovers at a gate and invalidates the time. Escape opens settings. G cycles available ghosts. M mutes.
+- On a phone rotate to landscape. Hold the arrows and gas with separate thumbs. Brake, drift and retry have independent buttons. Settings offers auto gas, tilt on supported devices, three cameras and gate recovery.
+- On a standard gamepad use the stick or D-pad, right trigger or A for gas, left trigger or B to brake, X to drift, Y to restart, left bumper for recovery and Start for settings. Use touch or mouse for menus.
+- Green strips accelerate, yellow adds grip, brown reduces it, ice blue is slippery and red cuts power. Grass slows you down.
+- Practice runs sectors in order and never awards medals. A timed run must cross all gates in order without recovery or interruption. Retrying starts a fresh attempt.
+- The pace car is a scripted physics run saved at 10 Hz. It is never eligible for personal records. From the game directory, regenerate a tour recording with `node benchmark.mjs tour-1 39` (substitute tour-1 through tour-21).
+
+## Private rooms
+
+Choose a car in the garage first. Host or join through the arcade, share the invite and approve guests. Choose one course or a cup of three consecutive courses with one, three or five minutes per race. Pick longer sessions for advanced courses. Drivers share the clock but may restart independently. Opponents appear as non-contact colored silhouettes. Cars fade at close range for visibility. The fastest clean finish per driver counts. Each finisher earns one point plus one per other driver tied or beaten. A DNF earns zero. Total points decide cups with the last race as tiebreaker. Guests choose Rematch before the host starts another match.
+
+The host controls the clock and standings. The relay associates messages with seats. The host checks pose bounds, checkpoint order and elapsed time but cannot authenticate a client simulation. Use for friendly play only. Keep the host tab open. This version has no public ranking service.
+
+## Verification
+
+Run `node --test --test-concurrency=3 *.test.mjs` here. From the repository root run `node scripts/test-apex-tour.cjs http://127.0.0.1:4174/` against a local server. Live dev tests are explicit. Run `node tools/rooms/apex-run.cjs 8` for a full grid and `APEX_CUP=1 node tools/rooms/apex-run.cjs 2` for a cup.
+
+Chrome on Apple Silicon was used for the desktop and touch emulation checks. The menu was measured at 320×568, 390×844, 430×932 and 768×1024 in both orientations. Driving, interrupted multi-touch, rotation, resume and retry used 844×390 and 390×844. Physical phone thermal performance, motion sensors, system gestures and real controller hardware remain unverified. Keep the mobile-ready flag off until hardware checks are complete.

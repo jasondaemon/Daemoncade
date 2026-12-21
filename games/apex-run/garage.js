@@ -23,3 +23,12 @@ async function render(){renderCars();renderLiveries();renderAchievements();$("se
 $("equip").addEventListener("click",()=>{const result=selectGarageItem(state,{carId:viewCar.id,cosmeticId:viewCosmetic?.id},access);state=result.state;if(result.selected){const saved=saveGarage(storage,state);announce(saved?`${viewCar.name}, ${viewCosmetic.name} equipped.`:"Equipped for this session; storage is unavailable.")}render()});
 const resetDialog=$("reset-confirm");$("reset-garage").addEventListener("click",()=>{resetDialog.showModal();$("reset-cancel").focus()});$("reset-cancel").addEventListener("click",()=>resetDialog.close());$("reset-apply").addEventListener("click",()=>{const next=createGarageState();next.meta.legacyMigrationComplete=true;if(!saveGarage(storage,next)){resetDialog.close();announce("Garage reset failed because storage is unavailable. Progress was not changed.");return}state=next;viewCar=resolveSelection(state,access).car;viewCosmetic=resolveSelection(state,access).cosmetic;resetDialog.close();announce("Garage progress reset. Race records were preserved.");render()});
 addEventListener("beforeunload",()=>preview.dispose());await render();
+
+const numberField=$("number");
+if(numberField){
+ try{numberField.value=localStorage.getItem("apex-run:number")||"1"}catch{}
+ numberField.onchange=()=>{
+  numberField.value=Math.max(1,Math.min(99,Math.round(+numberField.value||1)));
+  try{localStorage.setItem("apex-run:number",numberField.value)}catch{announce("Unable to save number")}
+ }
+}

@@ -9,7 +9,7 @@ assert.match(game,/practice\.active\?null:raceOutcomeFromFinish/);
 assert.match(game,/eligible:race\.eligible&&!practice\.active/);
 assert.match(game,/practice\.active\?retryCurrentSector\(reason\):recover\(reason\)/);
 assert.match(game,/invalidating&&!practice\.active/);
-assert.match(game,/bestReplay&&!practice\.active/);
+assert.match(game,/reference\(\)&&!practice\.active/);
 assert.match(game,/function startCleanRace\(\)\{restart\(\{ready:true\}\)/);
 assert.match(css,/\.start-actions \.secondary/);
 console.log("Apex Run discoverable practice UI and save isolation passed");

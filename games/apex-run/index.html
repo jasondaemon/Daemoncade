@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' blob: wss://dev.jasondaemon.net wss://arcade.jasondaemon.net; object-src 'none'; base-uri 'none'">
   <title>Apex Run</title>
+  <link rel="icon" href="icon.webp">
   <link rel="stylesheet" href="game.css?v=0.6.0-tour">
 <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
 <link rel="stylesheet" href="../shared/play-input.css?v=1">
-<link rel="stylesheet" href="tour.css?v=1">
+<link rel="stylesheet" href="tour.css?v=2">
 <script defer src="../shared/play-input.js?v=1"></script>
 </head>
 <body>
@@ -48,6 +49,6 @@
 <section id="setup" hidden><h1>PRIVATE <em>GRID</em></h1><p id="notice"></p><div id="options"><label>Starting course<select id="course"></select></label><label>Format<select id="rounds"><option value="1">Time attack</option><option value="3">Three-course cup</option></select></label><label>Per race<select id="duration"><option value="60">1 minute</option><option selected value="180">3 minutes</option><option value="300">5 minutes</option></select></label><p>Retry as often as you like. Your best clean time counts. Cup points equal the number of drivers you beat or tie, including yourself.</p><button id="launch">Load grid ›</button></div><button id="leave">Leave room</button></section>
 <section id="stage" hidden><iframe id="world" title="Private race"></iframe><div id="scores"><b id="clock"></b><pre id="board"></pre></div><button id="quit">Leave</button></section>
   <script src="load-guard.js?v=0.5.0-alpha36-buttons"></script>
-  <script type="module" id="runtime" data-entry="./game.js?v=0.6.0-tour" src="launch.js?v=1"></script>
+  <script type="module" id="runtime" data-entry="./game.js?v=0.6.0-tour2" src="launch.js?v=2"></script>
 </body>
 </html>
