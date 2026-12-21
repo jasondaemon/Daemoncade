@@ -1,3 +1,4 @@
+import { ladderAt } from "./crossings.js?v=9";
 import { missions, prizes, target } from "./encounters.js?v=8";
 function missionLine(i, mask) {
   if (!missions[i]) return "";
@@ -16,12 +17,12 @@ import {
   goal,
   bits,
   outfits,
-} from "./adventure.js?v=8";
-import { arcadeResult, nextGoal, objective } from "./progress.js?v=8";
+} from "./adventure.js?v=9";
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=9";
 import { trails } from "./trails.js?v=8";
-import { journal, checkpoint, complete, total } from "./journal.js?v=8";
-import { forest } from "./forest.js?v=8";
-import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=8";
+import { journal, checkpoint, complete, total } from "./journal.js?v=9";
+import { forest } from "./forest.js?v=9";
+import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=9";
 import { unlock, mute, chime, percussion } from "./music.js?v=8";
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia("(pointer: coarse) and (hover: none)"),
@@ -67,6 +68,7 @@ let state = run(),
   acc = 0,
   press = false,
   action = false,
+  upPressed = false,
   notice = "",
   until = 0,
   sound = read("music") !== false;
@@ -106,7 +108,7 @@ $("full").onclick = async () => {
 };
 function clear() {
   active.clear();
-  press = action = false;
+  press = action = upPressed = false;
   pad.forEach((b) => b.classList.remove("down"));
 }
 function menu(kind, headline, subtitle, info, buttons) {
@@ -206,8 +208,10 @@ function guide() {
     "Reach the golden arches",
     (touch.matches ? "Move with ◀ ▶. Hold Jump" : "Move with A/D or arrows. Hold Space or gamepad A") +
       " to leap and catch vines. Release past the middle, then hold again for the next vine. " +
-      (touch.matches ? "Tap Action" : "Action (E, ↓ or gamepad X)") +
-      " climbs ladders, throws seeds, slides under logs, dives and activates bridges. Follow gold arrows. Ride moving platforms to the far end before jumping. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
+      (touch.matches
+        ? "Tap ▲ to climb ladders. Tap Action to throw seeds, slide under logs, dive and activate bridges. "
+        : "Press ↑, W or gamepad Up to climb ladders. Use Action (E, ↓ or gamepad X) to throw seeds, slide under logs, dive and activate bridges. ") +
+      "Follow gold arrows. Ride moving platforms to the far end before jumping. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
     [["Back", title]],
   );
 }
@@ -357,7 +361,7 @@ function gate(continuous = false) {
   until = state.elapsed + 1.65;
   storeCamp();
   if (continuous) {
-    press = action = false;
+    press = action = upPressed = false;
     acc = 0;
     last = performance.now();
     hud();
@@ -743,7 +747,7 @@ function hint() {
       (p) => p.kind === "ladder" && Math.abs(p.base - y) < 0.1 && Math.abs(p.x - x) < 6,
     );
     if (rung) {
-      if (actionFor(state) === "climb") return touch.matches ? "Tap Climb" : "E / ↓ / X · Climb";
+      if (ladderAt(state)) return touch.matches ? "▲ Climb" : "↑ Climb";
       return x > rung.x ? "← Back to the ladder" : "Ladder ahead →";
     }
     if (trail.props.some((p) => p.left && y === p.y && Math.abs(p.x - x) < 3))
@@ -897,12 +901,12 @@ function hud() {
   );
   set(
     "action",
-    { climb: "Climb", throw: "Throw", slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] ||
-      "Action",
+    { throw: "Throw", slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] || "Action",
   );
   const actionName = $("action").textContent;
   if ($("action").getAttribute("aria-label") !== actionName)
     $("action").setAttribute("aria-label", actionName);
+  $("up").hidden = !state.trail.props?.some((p) => p.kind === "ladder");
   const ready = !!actionFor(state);
   $("action").disabled = !ready;
   $("pad").classList.toggle("ready", ready);
@@ -919,8 +923,8 @@ function loop(now) {
   const dir = Number(held("right")) - Number(held("left")),
     jump = held("jump") || catchHeld;
   while (acc >= STEP) {
-    tick(state, { dir, jump, press, action });
-    press = action = false;
+    tick(state, { dir, jump, press, action, up: upPressed || held("up") });
+    press = action = upPressed = false;
     acc -= STEP;
   }
   for (const e of state.events) {
@@ -984,6 +988,7 @@ function controller() {
   for (const [key, on] of [
     ["left", down(14) || gamepad?.axes[0] < -0.35],
     ["right", down(15) || gamepad?.axes[0] > 0.35],
+    ["up", down(12) || gamepad?.axes[1] < -0.55],
     ["jump", down(0)],
     ["action", down(2)],
   ]) {
@@ -1003,6 +1008,7 @@ function setKey(id, key) {
     press = true;
     catchHeld = false;
   }
+  if (key === "up") upPressed = true;
   if (key === "action") action = true;
   pad.forEach((b) => b.classList.toggle("down", held(b.dataset.key)));
 }
@@ -1018,14 +1024,17 @@ for (const b of pad) {
     setKey(e.pointerId, b.dataset.key);
   };
   b.onpointermove = (e) => {
-    if (!active.has(e.pointerId) || !["left", "right"].includes(b.dataset.key)) return;
+    if (!active.has(e.pointerId) || !["left", "right", "up"].includes(b.dataset.key)) return;
     const key = document.elementFromPoint(e.clientX, e.clientY)?.dataset.key;
-    setKey(e.pointerId, key === "left" || key === "right" ? key : "neutral");
+    setKey(e.pointerId, key === "left" || key === "right" || key === "up" ? key : "neutral");
   };
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
     b.addEventListener(type, (e) => release(e.pointerId));
 }
 // Keyboard or assistive activation emits a click without a pointer press.
+$("up").onclick = (e) => {
+  if (!e.detail && screen === "play") upPressed = true;
+};
 $("action").onclick = (e) => {
   if (!e.detail && screen === "play") action = true;
 };
@@ -1035,8 +1044,8 @@ const keys = {
   ArrowRight: "right",
   KeyD: "right",
   Space: "jump",
-  ArrowUp: "jump",
-  KeyW: "jump",
+  ArrowUp: "up",
+  KeyW: "up",
   KeyE: "action",
   KeyX: "action",
   ArrowDown: "action",
@@ -1055,7 +1064,9 @@ addEventListener("keydown", (e) => {
   }
   if (screen === "play" && keys[e.code]) {
     e.preventDefault();
-    if (!e.repeat) setKey(e.code, keys[e.code]);
+    // Keep the existing jump shortcuts away from ladder approaches.
+    const key = keys[e.code];
+    if (!e.repeat) setKey(e.code, key === "up" && !state.climbing && !ladderAt(state, 6) ? "jump" : key);
   }
 });
 addEventListener("keyup", (e) => release(e.code));

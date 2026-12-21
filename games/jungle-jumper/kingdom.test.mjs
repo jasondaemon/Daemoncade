@@ -158,13 +158,15 @@ test("A boar winds up and charges even when the explorer stops", () => {
   assert.ok(offset(p, s)[0] < -2);
 });
 
-test("One Action tap climbs from the foot, even after releasing movement", () => {
+test("One Up tap climbs from the foot, even after releasing movement", () => {
   const s = run("adventure", {}, 0, course(0, "y"));
   s.x = 3;
-  tick(s, { action: true });
+  tick(s, { up: true });
   assert.ok(!s.climbing, "cannot grab the second ladder from below");
   s.x = 9;
   tick(s, { action: true });
+  assert.ok(!s.climbing, "Action does not climb");
+  tick(s, { up: true });
   assert.equal(s.climbing.x, 10);
   for (let i = 0; i < 120; i++) tick(s, {});
   assert.ok(s.standing && !s.climbing);

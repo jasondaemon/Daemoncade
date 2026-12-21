@@ -1,5 +1,5 @@
 import { restore, update, protectedHit, collect } from "./encounters.js?v=8";
-import { interaction, prepare, collision, reset, climb, drift } from "./crossings.js?v=8";
+import { interaction, prepare, collision, reset, climb, drift } from "./crossings.js?v=9";
 // World units are metres. Rendering, controls and audio never advance the course.
 import { trails, floorAt } from "./trails.js?v=8";
 export { camps } from "./trails.js?v=8";

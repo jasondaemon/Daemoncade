@@ -1,6 +1,6 @@
 import { inventory } from "./encounters.js?v=8";
 import { levels, routes, course, region, remix, gear } from "./kingdom.js?v=8";
-import { run, score, countRelics, snapshot } from "./wilds.js?v=8";
+import { run, score, countRelics, snapshot } from "./wilds.js?v=9";
 const nat = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
 export const outfits = [
   ["Marigold", 0xffad35, 0],

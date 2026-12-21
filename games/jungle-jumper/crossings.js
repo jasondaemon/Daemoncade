@@ -5,17 +5,18 @@ export function nearby(s, kind, range = 6) {
     (p) => p.kind === kind && !s.out.has(p.x) && p.x - s.x <= range && p.x - s.x >= -1.2,
   );
 }
-export function ladderAt(s) {
+export function ladderAt(s, reach = 1.45) {
   return (
+    s.trail.kingdom &&
     s.standing &&
     s.trail.props.find(
-      (p) => p.kind === "ladder" && Math.abs(s.x - p.x) <= 1.45 && Math.abs(s.y - p.base) < 0.1,
+      (p) => p.kind === "ladder" && Math.abs(s.x - p.x) <= reach && Math.abs(s.y - p.base) < 0.1,
     )
   );
 }
 export function climb(s, keys, dt) {
   if (!s.climbing) {
-    const rung = keys.action && ladderAt(s);
+    const rung = keys.up && ladderAt(s);
     if (!rung) return false;
     s.climbing = rung;
     s.x = rung.x;
@@ -33,7 +34,6 @@ export function climb(s, keys, dt) {
 }
 export function interaction(s) {
   if (s.climbing) return null;
-  if (ladderAt(s)) return "climb";
   const gate = s.trail.props.find(
     (p) => ["flower", "lever"].includes(p.kind) && p.x - s.x <= 6 && p.x - s.x >= -4 && !s.open.has(p.x + 2),
   );

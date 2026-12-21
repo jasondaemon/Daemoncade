@@ -140,6 +140,15 @@ nav button {
   border-color: #fff6baab;
   background: #062b27bd;
 }
+#pad div:first-child {
+  position: relative;
+}
+#pad #up {
+  position: absolute;
+  bottom: calc(clamp(55px, 10vw, 88px) + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+}
 #pad button.down {
   background: #ffdc52;
 }

@@ -4,6 +4,11 @@ export function steer(s) {
     c = s.trail.pattern[i],
     x = s.x - i * width;
   if (s.climbing) return { dir: 0 };
+  if (
+    s.standing &&
+    s.trail.props.some((p) => p.kind === "ladder" && p.base === s.y && Math.abs(p.x - s.x) < 1)
+  )
+    return { up: true };
   const switchback = c === "j" || c === "y" || c === "e";
   if (switchback && x < 13 && s.y >= 3.49 && s.y < 7 && (s.standing || s.vx < 0)) {
     const press = s.standing && x <= 8.9 && x > 8.4;

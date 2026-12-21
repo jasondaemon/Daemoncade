@@ -1,6 +1,6 @@
-import { offset, drift, pursuit } from "./crossings.js?v=8";
+import { offset, drift, pursuit } from "./crossings.js?v=9";
 import * as T from "../vendor/three/three.module.min.js";
-import { snakeX } from "./wilds.js?v=8";
+import { snakeX } from "./wilds.js?v=9";
 import { floorAt } from "./trails.js?v=8";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),

@@ -116,9 +116,11 @@ try {
 
     await page.getByText("Continue", { exact: true }).tap();
     const arrow = await pt("[data-key=right]", 1),
-      button = await pt("#action", 2);
+      button = await pt(verb === "Climb" ? "#up" : "#action", 2);
     await send("touchStart", arrow);
-    await page.waitForFunction((v) => document.querySelector("#action").textContent === v, verb);
+    if (verb === "Climb")
+      await page.waitForFunction(() => document.querySelector("#hint").textContent.includes("▲"));
+    else await page.waitForFunction((v) => document.querySelector("#action").textContent === v, verb);
     await send("touchStart", arrow, button);
     await send("touchEnd", button);
     await page.waitForFunction(
@@ -313,6 +315,10 @@ try {
         else release("testRight");
         if (k.jump) setKey("testJump", "jump");
         else release("testJump");
+        if (k.up) {
+          dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }));
+          dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowUp" }));
+        }
         if (k.action) setKey("testAction", "action");
         release("testAction");
         loop(now + 1000 / 30);
