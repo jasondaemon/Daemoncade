@@ -27,11 +27,11 @@ try {
   assert.match(await page.locator('#career-status').innerText(),/1 \/ 25/);
   await inspectCar('formula');
   assert.match(await page.locator('#garage-preview').getAttribute('aria-label'),/grayscale/);
-  assert.ok(await page.locator('#car-actions button').isDisabled());
+  assert.ok(await page.locator('#car-actions button:first-child').isDisabled());
   await page.screenshot({path:output+'/garage-locked.png'});
   await inspectCar('touring');
   assert.doesNotMatch(await page.locator('#garage-preview').getAttribute('aria-label'),/grayscale/);
-  assert.ok(await page.locator('#car-actions button').isDisabled());
+  assert.ok(await page.locator('#car-actions button:first-child').isDisabled());
   console.log('Fresh career: 25 previews, next car visible, future car gray, unaffordable purchase blocked.');
   // Fixture is written only to this temporary browser context.
   await page.evaluate(async()=>{
@@ -41,7 +41,7 @@ try {
     localStorage.setItem('racecar_careers_v1',JSON.stringify({active:'normal',profiles:{normal:p}}));
   });
   await page.reload();await enterGarage();
-  await page.locator('[data-car="touring"]').click();await page.locator('#car-actions button').click();
+  await page.locator('[data-car="touring"]').click();await page.locator('#car-actions button:first-child').click();
   await page.locator('#show-upgrades').click();
   await page.getByRole('button',{name:'Upgrade Engine for $700',exact:true}).click();
   await page.locator('#show-garage').click();
@@ -65,6 +65,15 @@ try {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.setViewportSize({width:1280,height:900});
   await page.locator('#start').click();await page.keyboard.down('ArrowUp');
+  for(const event of ['overtake','cash','lap','drift-bank','hit']){
+    await page.evaluate(type=>window.__raceQA.run.emit(type),event);
+    await page.clock.runFor(50);
+    const notice=page.locator('#notice');
+    assert.ok(await notice.textContent());
+    assert.equal(await notice.evaluate(el=>getComputedStyle(el).clipPath),'inset(50%)');
+    assert.ok((await notice.boundingBox()).width<=1);
+  }
+  assert.equal(await page.locator('#track-cash').textContent(),'TRACK $0');
   const box=await page.locator('#host').boundingBox();
   await page.mouse.move(box.x+box.width*.5,box.y+box.height*.6);await page.mouse.down();
   await page.evaluate(async box=>{

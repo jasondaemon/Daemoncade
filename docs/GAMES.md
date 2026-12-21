@@ -14,6 +14,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | <img src="../games/circuit-rush/icon.webp" width="48" height="48" alt=""> | [Circuit Rush](../games/circuit-rush/) | `1.5.0` | Yes | Race friends across six circuits, spend wrenches on upgrades, or chase your best lap against a ghost. |
 | <img src="../games/neon-breaker/icon-1.0.0.png" width="48" height="48" alt=""> | [Neon Breaker](../games/neon-breaker/) | `1.2.0` | Yes | Break luminous formations, chain combos, and bend each run with modern power-ups in a kinetic brick-breaking tribute. |
 | <img src="../games/blitz/icon.webp" width="48" height="48" alt=""> | [Blitz!](../games/blitz/) | `1.0.0` | Yes | Lead an animated strike squad through three harbor operations. Recruit through math gates, unlock four weapons, dodge aimed volleys, and defeat the command tanks. |
+| <img src="../games/racecar/icon.webp" width="48" height="48" alt=""> | [Racecar](../games/racecar/) | `1.2.0` | Yes | Chase five championships, tune 25 cars or race friends on all 20 tracks in private races and three-race cups. |
 | <img src="../games/spacefighter/icon.webp" width="48" height="48" alt=""> | [Spacefighter](../games/spacefighter/) | `1.0.0` | Yes | Break formations and battle bosses. Fly solo or share hulls with a wingmate while competing for points. |
 | <img src="../games/space-defender/icon.webp" width="48" height="48" alt=""> | [Space Defender](../games/space-defender/) | `1.1.1` | Yes | Hold the line against marching alien formations, protect your shields, and survive escalating attack waves. |
 | <img src="../games/maze-defense/icon.png" width="48" height="48" alt=""> | [Maze Defense](../games/maze-defense/) | `1.0.0` | Yes | Build the maze as you defend it. Place and upgrade towers, reshape enemy routes, and survive increasingly devious waves. |
@@ -40,7 +41,6 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
-| <img src="../games/racecar/icon.webp" width="48" height="48" alt=""> | [Racecar](../games/racecar/) | `1.0.0-beta.2` | — | Build a racing career across five circuits and twenty tracks. Earn cash, collect 25 vehicles, tune performance, and qualify for tougher championships. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
 ## Alpha

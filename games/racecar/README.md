@@ -1,6 +1,25 @@
-# Racecar — Career release candidate
+# Racecar — Career
 
-1.0.0-beta.2, build 41. Physical-device and human approval remain Stable release gates.
+1.2.0 stable, build 54. See [release checks and deployment notes](RELEASE-CHECKLIST.md).
+
+Race Lab sets gearing, driver number, liveries, rookie steering, weather and
+camera. Press C or use the camera button to cycle chase, wide and hood views.
+The gallery offers a single-lap test drive. Race Lab time trials use a clear
+track and save a personal best for each career and track. Ghost traces stay
+on the device and are excluded from backups. The Visitor is unranked.
+Test drives, time trials and private rooms do not award career cash.
+
+Finish a race to unlock stripes, meet a car's clean speed target for Sunset,
+and place on a championship podium for Champion. Older careers retain their
+podium credit even when the original medal color was never stored.
+
+Car contact transfers speed according to mass and relative motion. A shallow
+rail scrape deflects the car, while a hard impact costs more speed. Drift
+through a bend and straighten on release under throttle for a short burst
+with nitrous installed. Rain lowers grip. Reduced effects suppresses spray,
+sparks, exhaust and haptics.
+
+See ../../tools/rooms/README.md for private races and cup rules.
 
 Build 41 adds a floating touch-steering ring: fixed touch-down center, 6px neutral
 zone and 56–80px horizontal travel. Vertical movement is ignored. Amber indicates

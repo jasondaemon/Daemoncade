@@ -1,5 +1,5 @@
 import * as THREE from '../vendor/three/three.module.min.js';
-import {districtSites} from './district-sites.js?v=39';
+import {districtSites} from './district-sites.js?v=54';
 import {sceneryGeometry} from './scenery-geometry.js?v=39';
 // Small landmark assemblies share instanced geometries/materials across a circuit.
 export function addDistrictScenery(group,track,id) {

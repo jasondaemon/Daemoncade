@@ -291,3 +291,35 @@ Run `node tools/rooms/sinkhole-city.cjs 4` against dev with 2, 3 or 4 players.
 It uses real clients, reloads both roles and advances the timer near the end
 of each mode. Run `node scripts/test-sinkhole-showdown.mjs` locally against
 port 4174 or set SINKHOLE_BASE_URL to the arcade root without a trailing slash.
+
+## Racecar 1.2.0
+
+Protocol 1.2.0 supports 2–8 people on the dev family relay. The host can fill
+empty seats with CPUs up to four or eight total cars. Everyone gets the same
+pace and upgrade package. Drivers choose any of the 25 vehicle bodies before
+readying up, independent of career ownership. Duplicate picks are allowed.
+The room keeps each driver's color and body through reconnects, heats and
+rematches. Body choices never grant career abilities or affect collisions.
+Ghost contact is the default. Physical contact
+uses the host simulation. Drivers can vote on any of the 20 tracks. A tied
+host vote wins, otherwise the first tied track wins. Changing the host track
+clears votes. Settings changes require renewed readiness.
+
+Choose one race or a three-race cup. The cup keeps class, contact, laps,
+upgrades and CPU fill fixed. Points are 10/8/6/5/4/3/2/1. Equal finishes
+earn equal points and tied leaders share the result. Finishers can watch the
+remaining field for up to 30 seconds. Unfinished drivers rank by distance.
+The private match record counts only the final outcome. Rematches reuse the
+same room. The host is trusted for this casual mode.
+
+Run `node tools/rooms/racecar.cjs 8` on the LAN and
+`RACECAR_CUP=1 node tools/rooms/racecar.cjs 2` for a physical cup with CPU fill.
+The checks accelerate the finish and cover role reloads and rematches.
+Set RACECAR_URL for scripts/test-racecar-mobile.mjs and test-racecar-lab.mjs.
+
+Production handoff for Sol. Before publishing the client, permit Racecar
+1.2.0 with eight seats in the production allowlist and its server-side seat
+check. Retain four for 1.1.0. The dev change on codex/racecar-eight is gated
+by family mode in development. Use a production-specific change and verify
+eight clients on shared Wi-Fi. Keep existing game limits and trusted proxy
+configuration. Never apply the dev manifest to production.

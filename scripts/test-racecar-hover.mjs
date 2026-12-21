@@ -11,8 +11,8 @@ try {
  assert.match(await page.locator('#start').innerText(),/VISITOR/);
  await page.reload();await page.waitForFunction(()=>document.querySelector('#start').textContent==='START');await page.locator('#start').click();await page.locator('#show-garage').click();
  while(!await page.locator('[data-car="ufo"]').count())await page.getByRole('button',{name:'Next cars',exact:true}).click();
- await page.locator('[data-car="ufo"]').click();assert.match(await page.locator('#car-actions').innerText(),/BUY · \$1$/);
- await page.locator('#car-actions button').click();assert.match(await page.locator('#car-actions').innerText(),/SELECTED/);
+ await page.locator('[data-car="ufo"]').click();assert.match(await page.locator('#car-actions button:first-child').innerText(),/BUY · \$1$/);
+ await page.locator('#car-actions button:first-child').click();assert.match(await page.locator('#car-actions button:first-child').innerText(),/SELECTED/);
  await page.screenshot({path:'/tmp/racecar-visitor38.png'});
  await page.locator('#start').click();await page.keyboard.down('ArrowUp');await page.keyboard.down(' ');await page.waitForTimeout(4500);await page.keyboard.up('ArrowUp');await page.keyboard.up(' ');assert.match(await page.locator('#boost-title').innerText(),/∞/);await page.screenshot({path:'/tmp/racecar-visitor-driving38.png'});
  // Render both original models in a close-up separate from saved game state.

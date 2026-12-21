@@ -9,16 +9,22 @@
     <meta name="theme-color" content="#081522" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data: blob:;connect-src 'self';object-src 'none'"
+      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data: blob:;connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net;object-src 'none'"
     />
     <title>Racecar</title>
     <link rel="icon" href="icon.webp" type="image/webp" />
-    <link rel="stylesheet" href="game.css?v=41" />
+    <link rel="stylesheet" href="game.css?v=44" />
+  <link rel="stylesheet" href="../shared/play-input.css?v=1">
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
+    <link rel="stylesheet" href="grid.css?v=42">
+    <link rel="stylesheet" href="paddock.css?v=44">
+    <link rel="stylesheet" href="season.css?v=53">
+    <script defer src="../shared/play-input.js?v=1"></script>
   </head>
   <body>
     <main id="cabinet">
       <div
-        id="host"
+        id="host" data-play="world"
         tabindex="0"
         role="application"
         aria-label="Racecar. Arrows or WASD to drive. Shift to drift. Space for nitro. P to pause."
@@ -49,22 +55,22 @@
           </div>
         </div>
       </header>
-      <nav class="actions" aria-label="Game controls">
+      <button id="watch" hidden>Watch</button><nav class="actions" aria-label="Game controls">
         <button id="sound" aria-label="Mute sound">♪</button
-        ><button id="pause" aria-label="Pause">Ⅱ</button
+        ><button id="camera" aria-label="Change driving camera" title="Change camera (C)">◉</button><button id="pause" aria-label="Pause">Ⅱ</button
         ><button id="fullscreen" aria-label="Fullscreen">⛶</button>
       </nav>
-      <div id="countdown" aria-live="polite"></div>
-      <div id="notice" role="status" hidden></div>
+      <div id="race-gap"></div><div id="countdown" aria-live="polite"></div>
+      <div id="notice" role="status"></div>
       <div class="boost-hud">
-        <span id="boost-title">BOOST · SPACE</span
+        <span id="gear"></span><span id="boost-title">BOOST · SPACE</span
         ><progress
           id="boost"
           max="100"
           value="35"
           aria-label="Boost reserve"
         ></progress
-        ><span id="draft" hidden>SLIPSTREAM</span>
+        ><div class="race-earnings"><span id="track-cash" hidden></span><span id="draft" hidden>SLIPSTREAM</span></div>
       </div>
       <p class="gesture-hint">Hold & drag to drive · Lift to brake<br>Hold a second finger to drift · Tap it for nitro</p>
       <div class="touch" aria-label="Touch controls" hidden>
@@ -83,10 +89,11 @@
         <div class="menu-card">
           <p class="eyebrow">CAREER</p>
           <h1 id="title">RACECAR</h1>
+          <div id="splits" hidden></div>
           <p id="subtitle" hidden></p>
           <nav id="career-tabs" aria-label="Career views"><button id="show-map" type="button" aria-pressed="true">CIRCUITS</button><button id="show-garage" type="button" aria-pressed="false">CARS</button><button id="show-upgrades" type="button" aria-pressed="false">UPGRADES</button></nav>
           <div id="splash" hidden>
-            <p class="splash-intro">Choose your career</p>
+            <p class="splash-intro">Select career</p>
             <div
               class="segmented difficulty"
               role="group"
@@ -96,21 +103,22 @@
               ><button data-difficulty="normal">NORMAL</button
               ><button data-difficulty="hard">HARD</button>
             </div>
-            <p class="career-help">Your cars, cash, and progress are saved separately for each difficulty.</p>
+            <p class="career-help">Each difficulty has its own cars, cash and progress.</p>
           </div>
-          <button id="title-screen" type="button" hidden>← Change career</button>
+          <button id="title-screen" type="button" hidden>← Careers</button>
           <div id="options" hidden>
             <p id="mode-note"></p>
-            <div id="map-wrap"><canvas id="career-map" width="480" height="260" aria-hidden="true"></canvas><div id="map-nodes" aria-label="Circuit selection"></div></div>
+            <div id="map-wrap"><canvas id="career-map" width="960" height="520" aria-hidden="true"></canvas><div id="map-nodes" aria-label="Circuit selection"></div></div>
             <div id="circuit-list" aria-label="Circuit selection"></div>
             <div id="track-list" aria-label="Circuit tracks"></div>
             <p id="series-standings" aria-label="Championship points"></p>
             <p id="circuit-advice"></p>
             <section id="garage"><div class="garage-heading">GARAGE · <span id="garage-current">Metro</span></div>
-              <canvas id="garage-preview" width="480" height="230" aria-label="Selected vehicle preview"></canvas>
+              <canvas id="garage-preview" width="960" height="460" aria-label="Selected vehicle preview"></canvas>
               <div id="purchase-performance"><canvas id="purchase-curve" width="480" height="160" aria-label="Stock and fully upgraded speed over time"></canvas><p id="purchase-specs"></p></div>
               <p id="career-status"></p><div id="car-list"></div><nav id="car-pages" aria-label="Car collection pages"></nav><p id="car-stats"></p>
               <div id="car-actions"></div>
+
               <p id="purchase-note" role="status"></p>
               <p class="paint-label">Paint · Free</p><div id="car-paint" role="group" aria-label="Car paint"></div>
               <div id="upgrade-list"></div>
@@ -118,16 +126,18 @@
               <p id="curve-caption"></p>
             </section>
           </div>
-          <div id="stage">
+          <div id="stage"><button id="workshop">Race lab</button>
             <span id="stage-label">ROUTE 1 / 6</span
             ><strong id="stage-name">Neon District</strong>
           </div>
           <div id="result" hidden></div>
           <button id="start" disabled>LOADING</button
           ><button id="menu" hidden>MAIN MENU</button>
+          <nav id="online" hidden><a href="?room=host">Start room</a><a href="?room=join">Join room</a></nav>
           <details id="settings">
             <summary>Settings & controls</summary>
-            <p id="build-version">Racecar 1.0.0-beta.2 · Build 41</p>
+            <label><input id="guidance" type="checkbox"> Rookie steering · help through bends</label>
+            <label><input id="assist" type="checkbox"> Stabilize steering on straights</label><p>Hold a drift through a bend and release on the road to bank nitro.</p><p id="build-version">Racecar 1.1.0-beta.3 · Build 50</p>
             <p>
               Steer: A / D, ← / →, or drag.<br />Brake: S / ↓. Circuit throttle:
               W / ↑.<br />Hold Shift + steer to drift (always available). Nitro: Space. Pause: P / Esc.
@@ -147,6 +157,55 @@
     <script src="../shared/scores.js?v=39.0.0"></script>
     <output id="performance" hidden></output>
     <div id="steering-stick" hidden aria-hidden="true"><span class="stick-axis"></span><span class="stick-center"></span><span class="stick-thumb"></span></div>
-    <script type="module" src="game.js?v=41"></script>
+    <dialog id="lab" aria-labelledby="lab-title">
+      <form method="dialog"><button aria-label="Close race lab">✕</button></form>
+      <small>RACECAR / RACE LAB</small><h2 id="lab-title"></h2>
+      <p id="contract"></p>
+      <div class="adjust">
+      <label>Final drive<select id="tuning"><option value="-1">Short · quicker launch</option><option value="0">Balanced</option><option value="1">Long · top speed</option></select></label>
+      <label>Race number<input id="number" type="number" inputmode="numeric" min="0" max="99" step="1"></label>
+      <label>Team colors<select id="livery"><option value="0">Factory</option><option value="1">Twin stripes</option><option value="2">Sunset</option><option value="3">Champion</option></select></label>
+      <label>Conditions<select id="weather"><option value="auto">Circuit default</option><option value="day">Clear</option><option value="sunset">Sunset</option><option value="night">Night</option><option value="rain">Rain</option></select></label>
+      <label>Camera<select id="lens"><option value="0">Chase</option><option value="1">Wide chase</option><option value="2">Hood</option></select></label>
+      <label><input id="pilot" type="checkbox"> Rookie steering</label></div>
+      <p id="tune-note"></p>
+      <button id="apply-lab">Apply setup</button>
+      <h3>Time trial</h3><p id="best"></p>
+      <button id="trial">Race my ghost</button>
+      <h3 id="trophy-title">Trophies</h3><ol id="cups"></ol>
+    </dialog>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>Racecar / Private race</small><h2 id="room-title"></h2>
+      <p id="room-rules">2–8 drivers · Vote for tracks or race a three-round cup.</p>
+      <div id="room-body"></div><p id="room-note" role="status"></p>
+      <button id="room-exit">Leave room</button>
+    </dialog>
+    <dialog id="grid" aria-labelledby="grid-title">
+      <small>RACECAR / PRIVATE RACE</small><h2 id="grid-title"></h2>
+      <div id="showroom">
+        <canvas id="grid-preview" width="320" height="164" aria-hidden="true"></canvas>
+        <label for="grid-car">Your car</label>
+        <div class="car-picker">
+          <button id="previous-car" aria-label="Previous car">‹</button>
+          <select id="grid-car"></select>
+          <button id="next-car" aria-label="Next car">›</button>
+        </div>
+        <span>All cars share the same performance.</span>
+      </div>
+      <div id="setup">
+        <p id="race-summary" hidden></p>
+        <label class="full-track">Track<select id="track"></select></label>
+        <label>Shared pace<select id="spec"><option value="0">Sprint</option><option value="1">Apex</option><option value="2">Formula</option></select></label>
+        <label>Contact<select id="contact"><option value="0">Ghost</option><option value="1">Physical</option></select></label>
+        <label>Grid<select id="fill"><option value="0">Friends only</option><option value="4">Fill to 4</option><option value="8">Fill to 8</option></select></label>
+        <label>Upgrades<select id="tune"><option value="0">Stock + N₂O</option><option value="1">Stage 1</option><option value="3">Stage 3</option></select></label>
+        <label>Format<select id="series"><option value="1">Single</option><option value="3">Cup · 3 races</option></select></label>
+        <label>Laps<select id="laps"><option>1</option><option>2</option><option>3</option></select></label>
+        <div class="track-ballot"><label>Track vote<select id="ballot"></select></label><button id="vote">Vote</button></div>
+      </div>
+      <ol id="drivers"></ol><p id="grid-note" role="status"></p>
+      <div class="grid-footer"><button id="launch"></button><button id="quit-grid">Leave room</button></div>
+    </dialog>
+    <script type="module" src="game.js?v=54"></script>
   </body>
 </html>
