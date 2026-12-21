@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1026" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Midnight in Hollow Creek · Daemoncade</title>
+    <link rel="icon" href="icon.png" />
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script defer src="../shared/play-input.js?v=1"></script>
+  </head>
+  <body>
+    <header>
+      <a id="back" href="../../">‹ Arcade</a><button id="sound">Audio off</button
+      ><button id="rules">How to play</button>
+    </header>
+    <main>
+      <section id="title">
+        <img src="creek.jpg" alt="Moonlight over the Hollow Creek clock tower" width="1200" height="720" />
+        <h1><span>Midnight in</span>Hollow Creek</h1>
+        <p>5–12 players · One secret town</p>
+        <div id="online" hidden>
+          <a class="primary" href="?room=host">Start room</a><a href="?room=join">Join room</a>
+        </div>
+        <button id="local">Pass one phone</button>
+      </section>
+      <div id="status" role="status"></div>
+      <section id="board" hidden>
+        <div id="ridge"><span id="stage"></span><span id="clock"></span></div>
+        <article id="scene"></article>
+        <div id="footer">
+          <button id="card" hidden>Hold for role</button><button id="book">Town ledger</button>
+        </div>
+      </section>
+    </main>
+    <dialog id="help">
+      <form method="dialog"><button>Close guide</button></form>
+      <h2>How to play</h2>
+      <p>
+        Gather 5–12 people around a table or on a call. Talk out loud. The game is your narrator and the host
+        plays too.
+      </p>
+      <ol>
+        <li>
+          <b>Meet the town.</b> Start a room, share the link or code, approve friends, then have everyone tap
+          Ready. On one phone, enter names and pass it privately when prompted.
+        </li>
+        <li>
+          <b>Check your role.</b> Hold the role button to peek. Let go to hide it. Use Space or Enter with a
+          keyboard. Never show your screen. You may bluff about anything you saw.
+        </li>
+        <li>
+          <b>Night.</b> Everyone taps privately. Read your instructions, pick a person and lock in. Ordinary
+          neighbors make a harmless guess so everyone looks busy. The Mafia choose a target by plurality. A
+          tied attack is chosen at random. In rooms, Mafia see each other's proposed choices. Miss the
+          deadline and you pass.
+        </li>
+        <li>
+          <b>Dawn.</b> Listen to the news. Check your private notes by holding your role button. A safe
+          opening night lets investigators gather clues without anyone disappearing.
+        </li>
+        <li>
+          <b>Town meeting.</b> Ask who people suspect and why. A good first question is “Who would you trust
+          with your vote?” Defend yourself, challenge a story or stay quiet. The host starts voting when the
+          group is ready, or the timer does.
+        </li>
+        <li>
+          <b>Vote.</b> Choose another survivor or abstain. Everyone sees the votes after they lock. Most votes
+          sends someone away. Ties go to one runoff between tied suspects. Another tie or no votes means
+          everyone stays.
+        </li>
+        <li>
+          <b>Ghost Club.</b> If out, keep silent and stop voting. Predict each night's disappearance for a
+          point. Predictions stay separate from team victory. A Medium may hear one anonymous prediction.
+        </li>
+      </ol>
+      <h3>Who wins?</h3>
+      <p>
+        Town wins when all Mafia are gone. Mafia win when they equal or outnumber the other survivors. A
+        Trickster voted out wins alone. Otherwise a stalemate after 12 days is a draw. Your team can win even
+        if you're out.
+      </p>
+      <h3>Role guide</h3>
+      <div id="guide"></div>
+      <h3>At the table</h3>
+      <p>
+        On a shared phone, check notes during your next private turn. Tell the next person when to look. Use
+        separate devices for private coordination and public Mayor reveals. In rooms, a disconnect pauses play
+        for up to 60 seconds. Reload the same tab to return. Leaving permanently ends the room.
+      </p>
+      <p>
+        For spoken announcements, turn on audio on one device. Narration uses an installed local voice when
+        available. All announcements are also on screen.
+      </p>
+      <form method="dialog"><button>Got it</button></form>
+    </dialog>
+    <dialog id="ledger">
+      <form method="dialog"><button>Close ledger</button></form>
+      <h2>Town ledger</h2>
+      <div id="entries"></div>
+    </dialog>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>HOLLOW CREEK</small>
+      <h2 id="room-title">Your room</h2>
+      <p id="room-rules">5–12 players · Keep this tab open. Talk together in person or on a call.</p>
+      <div id="room-body"></div>
+      <p id="room-note" role="status"></p>
+      <button id="lobbyHelp">How to play</button><button id="room-exit">Return to arcade</button>
+    </dialog>
+    <script type="module" src="game.mjs?v=1"></script>
+  </body>
+</html>

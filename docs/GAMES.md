@@ -42,6 +42,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
+| <img src="../games/hollow-creek/icon.png" width="48" height="48" alt=""> | [Midnight in Hollow Creek](../games/hollow-creek/) | `1.0.0-beta.1` | Yes | Find the Mafia before they take over Hollow Creek. Secret roles, moonlit mischief and a town meeting full of suspects. Play together or over a call. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
 ## Alpha

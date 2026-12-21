@@ -1,7 +1,7 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
 import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
 import {channel,enabled} from "./channel.mjs?v=resume-1";
-import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=r51";
+import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=r52";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -74,7 +74,7 @@ export function openLobby(action,game){
     ended=true;removeEventListener("pagehide",hide);removeEventListener("pageshow",show);game.stop();clearTimeout(pendingUpdate);
     field.remove();$("#room-rules").hidden=true;party.names.clear();input.value="";
     title.textContent=started?"Room closed":"Room unavailable";
-    note.textContent=({rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the room code and your connection, then try again.";
+    note.textContent=({player_left:"A player left Hollow Creek. The secret roles have been cleared.",rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the room code and your connection, then try again.";
     body.replaceChildren(...(started?[]:[button("Try again",()=>location.reload())]));
     $("#room-exit").onclick=exit;
     if(!dialog.open)dialog.showModal();
@@ -167,6 +167,7 @@ export function openLobby(action,game){
   // The relay stays in playing mode between rounds. It authenticates all
   // senders and owns the membership list for the entire room lifetime.
   function broadcast(){
+    if(game.moderated)return;
     clearTimeout(pendingUpdate);pendingUpdate=null;
     if(host()&&!ended&&!disconnected)net.state(partyState(party));
   }
@@ -176,6 +177,7 @@ export function openLobby(action,game){
     if(host()&&!pendingUpdate)pendingUpdate=setTimeout(broadcast,180);
   }
   function announce(){
+    if(game.moderated)return;
     if(host())broadcast();
     else{
       net.input(["name",party.names.get(self.slot)||""]);
@@ -190,7 +192,12 @@ export function openLobby(action,game){
     if(host())broadcast();
     const transport={
       round,resuming:restoring,display,
-      record(outcome){
+      ...(game.moderated?{command:net.input,name:party.names.get(self.slot)||""}:{}),
+      record(outcome,match=round){
+        if(game.moderated&&Number.isSafeInteger(match)&&match>0){
+          if(ended||recordedRound>=match)return false;
+          recordedRound=match;recordRound(game.slug,outcome);remember();return true;
+        }
         if(ended||party.round!==round||recordedRound===round||(saved?.finished&&round===saved.round))return false;
         recordedRound=round;
         recordRound(game.slug,outcome);
@@ -260,6 +267,7 @@ export function openLobby(action,game){
         begin();
         if(!host())announce();
         break;
+      case "creek.view":if(started&&game.moderated)game.view(m.payload);return;
       case "game.input":{
         if(!started||!host()||!Array.isArray(m.payload))return;
         const voting = !party.finished && game.awaitingRematch?.() ? {...party,finished:true} : party;
