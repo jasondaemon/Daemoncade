@@ -157,3 +157,35 @@ test("A boar winds up and charges even when the explorer stops", () => {
   for (let i = 0; i < 100; i++) tick(s, {});
   assert.ok(offset(p, s)[0] < -2);
 });
+
+test("One Action tap climbs from the foot, even after releasing movement", () => {
+  const s = run("adventure", {}, 0, course(0, "y"));
+  s.x = 3;
+  tick(s, { action: true });
+  assert.ok(!s.climbing, "cannot grab the second ladder from below");
+  s.x = 9;
+  tick(s, { action: true });
+  assert.equal(s.climbing.x, 10);
+  for (let i = 0; i < 120; i++) tick(s, {});
+  assert.ok(s.standing && !s.climbing);
+  assert.equal(s.y, 3.5);
+  assert.equal(s.face, -1);
+  for (let i = 0; i < 240 && !s.falls; i++) tick(s, { dir: 1 });
+  assert.equal(s.falls, 1, "running right misses the return climb");
+});
+
+test("High crossing works across ferry phases and the amber landing gives way", () => {
+  for (const phase of [0, 1, 2, 3]) {
+    const s = run("adventure", {}, 2, course(2, "e", 0, false, 8));
+    s.t = phase;
+    let rode = false;
+    for (let i = 0; i < 20 / STEP && !s.cracks.size && !s.falls; i++) {
+      tick(s, steer(s));
+      if (s.raft?.[3] === "ferry") rode = true;
+    }
+    assert.ok(rode && s.cracks.has(24));
+    for (let i = 0; i < 3 / STEP && !s.falls; i++) tick(s, {});
+    assert.equal(s.falls, 1);
+    assert.ok(!s.raft && !s.climbing && !s.cracks.size);
+  }
+});

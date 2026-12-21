@@ -1,7 +1,7 @@
-import { offset, crocDrift, pursuit } from "./crossings.js?v=7";
+import { offset, drift, pursuit } from "./crossings.js?v=8";
 import * as T from "../vendor/three/three.module.min.js";
-import { snakeX } from "./wilds.js?v=7";
-import { floorAt } from "./trails.js?v=7";
+import { snakeX } from "./wilds.js?v=8";
+import { floorAt } from "./trails.js?v=8";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),
   ball = new T.IcosahedronGeometry(1, 1),
@@ -107,14 +107,15 @@ function hero(scene, coat = 0xffad35) {
     root.scale.y = s.slide ? 0.46 : 1 - (s.landing || 0) * 1.13;
     root.rotation.z = s.swim ? -0.77 * s.face : s.slide ? -0.57 * s.face : 0;
     avatar.position.set(s.x, s.y, 0);
-    root.rotation.y = s.face === 1 ? -0.25 : Math.PI + 0.25;
+    root.rotation.y = s.climbing ? Math.PI / 2 : s.face === 1 ? -0.25 : Math.PI + 0.25;
     const speed = Math.abs(s.vx) / 5.8,
       phase = Math.sin(t * 16) * speed;
     body.position.y = 0.6 + (s.standing ? 0.045 * Math.abs(phase) : 0) + 0.013 * Math.sin(4 * t);
     body.rotation.z = -0.13 * speed;
     for (const { limb, arm, side } of limbs)
-      limb.rotation.z =
-        s.swing || s.gliding || s.cling
+      limb.rotation.z = s.climbing
+        ? (arm ? 2.55 : 0.32) + side * Math.sin(s.y * 7) * (arm ? -0.48 : 0.55)
+        : s.swing || s.gliding || s.cling
           ? arm
             ? Math.PI - 0.1 * side
             : side * 0.4
@@ -422,7 +423,7 @@ function makeWorld(renderer, camera, trail, level) {
   const cracks = [],
     gusts = [];
   for (const [a, b, y, kind] of ground) {
-    if (kind === "croc") continue;
+    if (kind === "croc" || kind === "ferry") continue;
     if (kind === "shelf" || kind === "windShelf") {
       for (const x of [a + 0.3, b - 0.3]) land(pole, 0x5f3830, x, y / 2, -1, y * 0.036, y, 0.15);
       for (let x = a; x < b; x++) land(box, 0xb26935, x + 0.5, y - 0.109, -0.26, 0.96, 0.21, 1.42);
@@ -723,7 +724,10 @@ function makeWorld(renderer, camera, trail, level) {
     },
     draw(s, dt, title, reduce, width) {
       const t = reduce ? 0 : s.t;
-      const tx = title ? -0.8 : s.x + width * (s.escape ? 0.038 : 0.124),
+      const turnBack =
+        s.climbing?.left ||
+        (s.y >= 3.5 && s.y < 6 && trail.props?.some((p) => p.left && Math.abs(p.x - s.x) < 7));
+      const tx = title ? -0.8 : s.x + width * (turnBack ? -0.07 : s.escape ? 0.038 : 0.124),
         ty = title ? 2.32 : 2.02 + Math.max(-4.85, Math.min(level || trail.kingdom ? 5.6 : 1.23, s.y * 0.76));
       const snap = Math.abs(s.x - lastX) > 5 || title || dt === 0;
       lastX = s.x;
@@ -875,12 +879,28 @@ function temple(scene, trail, face) {
     w.done();
     return (t) => (wing.rotation.z = 0.95 * Math.sin(t * 17));
   }
-  for (const [start, end, , kind] of trail.ground) {
+  for (const [start, end, height, kind] of trail.ground) {
     if (kind === "rail")
       for (const z of [-0.77, 0.77]) {
         fixed(box, 0x595364, (start + end) / 2, 0.04, z, end - start, 0.12, 0.13);
         for (let n = start; n < end; n += 1.2) fixed(box, bark, n, 0, z, 0.34, 0.16, 0.58);
       }
+    if (kind === "ferry") {
+      const x = (start + end) / 2,
+        m = group(scene, 0, height),
+        deck = batch(m);
+      fixed(box, bark, x, height - 0.67, -0.65, 12, 0.1, 0.1);
+      for (const side of [-1, 1]) {
+        fixed(box, 0xffc53e, x + side * 5.6, height - 0.52, -0.65, 0.25, 0.58, 0.23);
+        deck(box, 0x136761, x + side * 1.3, -0.51, 0, 0.47, 0.6, 1.1);
+        deck(box, 0x49ffda, x + side * 1.3, -0.48, 0.58, 0.23, 0.23, 0.09, 0.78, 0, false);
+      }
+      for (let j = 0; j < 8; j++)
+        deck(box, j % 2 ? 0xd98537 : 0xf6b554, start + 0.25 + j * 0.5, -0.14, 0, 0.48, 0.28, 1.5);
+      deck(box, 0x43f6d1, x, -0.23, 0.77, end - start, 0.1, 0.08, 0, 0, false);
+      deck.done();
+      moving.push({ m, p: { x: start, kind } });
+    }
     if (kind === "croc") {
       const x = (start + end) / 2;
       const m = group(scene),
@@ -900,7 +920,35 @@ function temple(scene, trail, face) {
   }
   for (const p of props) {
     const { x, kind: k } = p;
-    if (k === "bar") {
+    if (k === "ladder") {
+      const h = p.y - p.base,
+        steps = Math.round(h / 0.44);
+      for (const side of [-1, 1]) {
+        const rail = x + side * 0.54;
+        fixed(box, 0xbb6427, rail, p.base + h / 2 + 0.25, -0.39, 0.16, h + 0.5, 0.18);
+        for (const y of [p.base + 0.2, p.y + 0.33])
+          fixed(box, 0x30ffd4, rail, y, -0.39, 0.22, 0.2, 0.23, 0, 0, false);
+        const dir = p.left ? -1 : 1;
+        fixed(
+          box,
+          0xffdb47,
+          x + dir * 0.95,
+          p.y + 0.94 + side * 0.13,
+          -0.34,
+          0.45,
+          0.15,
+          0.13,
+          -dir * side * 0.72,
+          0,
+          false,
+        );
+      }
+      for (let i = 1; i < steps; i++) {
+        const y = p.base + (h * i) / steps;
+        fixed(box, 0xffcc58, x, y, -0.29, 1.39, 0.14, 0.17);
+        for (const side of [-1, 1]) fixed(box, bark, x + side * 0.54, y, -0.21, 0.12, 0.19, 0.09);
+      }
+    } else if (k === "bar") {
       for (const z of [-0.92, 0.92]) fixed(box, bark, x, 1.8, z, 0.35, 3.6, 0.31);
       fixed(box, 0x763c2f, x, 2, 0, 1, 1.65, 2.3);
       for (let i = 0; i < 3; i++) fixed(box, 0xff9840, x, 1.45 + i * 0.48, 1.18, 1, 0.15, 0.1);
@@ -1162,8 +1210,8 @@ function temple(scene, trail, face) {
         continue;
       }
       const [dx, y] = offset(p, s);
-      if (p.kind === "croc") {
-        m.position.x = crocDrift(p.x, s.t);
+      if (p.kind === "croc" || p.kind === "ferry") {
+        m.position.x = drift(p.kind, p.x, s.t);
         continue;
       }
       if (p.kind === "cart") {

@@ -1,11 +1,39 @@
-import { offset, shoot, target, subdue } from "./encounters.js?v=7";
-export { offset } from "./encounters.js?v=7";
+import { offset, shoot, target, subdue } from "./encounters.js?v=8";
+export { offset } from "./encounters.js?v=8";
 export function nearby(s, kind, range = 6) {
   return s.trail.props.find(
     (p) => p.kind === kind && !s.out.has(p.x) && p.x - s.x <= range && p.x - s.x >= -1.2,
   );
 }
+export function ladderAt(s) {
+  return (
+    s.standing &&
+    s.trail.props.find(
+      (p) => p.kind === "ladder" && Math.abs(s.x - p.x) <= 1.45 && Math.abs(s.y - p.base) < 0.1,
+    )
+  );
+}
+export function climb(s, keys, dt) {
+  if (!s.climbing) {
+    const rung = keys.action && ladderAt(s);
+    if (!rung) return false;
+    s.climbing = rung;
+    s.x = rung.x;
+    s.vx = s.vy = s.buffer = s.grace = s.launch = s.slide = 0;
+    s.standing = false;
+    s.events.push("grab");
+  }
+  s.y = Math.min(s.climbing.y, s.y + dt * 3.8);
+  if (s.y === s.climbing.y) {
+    s.face = s.climbing.left ? -1 : 1;
+    s.standing = true;
+    s.climbing = null;
+  }
+  return true;
+}
 export function interaction(s) {
+  if (s.climbing) return null;
+  if (ladderAt(s)) return "climb";
   const gate = s.trail.props.find(
     (p) => ["flower", "lever"].includes(p.kind) && p.x - s.x <= 6 && p.x - s.x >= -4 && !s.open.has(p.x + 2),
   );
@@ -18,7 +46,7 @@ export function reset(s) {
   s.slide = s.dive = s.boost = s.kick = s.landing = 0;
   s.swim = s.cart = s.cling = false;
   s.charges?.clear();
-  s.shot = null;
+  s.climbing = s.raft = s.shot = null;
   s.anchor = null;
 }
 export function prepare(s, keys) {
@@ -93,6 +121,7 @@ export function collision(s) {
   return false;
 }
 
+export const drift = (kind, a, t) => (kind === "ferry" ? -3.4 * Math.cos(t * 1.65 + a) : crocDrift(a, t));
 export const crocDrift = (a, t) => 0.32 * Math.sin(a + t * 1.7);
 
 // Project each runner separately onto surviving ground. At wide ravines

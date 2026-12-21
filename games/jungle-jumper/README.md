@@ -30,6 +30,10 @@ Use Left/Right or A/D, Space to jump and E, X or Down for Action.
 Touch controls and the gamepad use the same commands. Hold Jump for
 distance. Release on the upswing and hold again for the next vine.
 Use Action at flowers and levers or to slide under logs and birds.
+Tap Action once at the foot of a ladder to climb. Follow the gold
+arrow at the top. A left arrow means jump back to the higher ladder.
+Wait for the moving deck to approach, jump on, then stop running.
+Ride it right and leap to the other side. Amber landings crumble quickly.
 The river charm lets you swim automatically. Dive with Action and jump
 to surface. Ride the blue lily without jumping, run across amber stone
 before it breaks and leap over the red barriers on a cart.

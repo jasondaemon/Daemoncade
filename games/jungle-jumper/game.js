@@ -1,10 +1,10 @@
-import { missions, prizes, target } from "./encounters.js?v=7";
+import { missions, prizes, target } from "./encounters.js?v=8";
 function missionLine(i, mask) {
   if (!missions[i]) return "";
   const n = bits(mask);
   return missions[i] + " · " + n + "/5 · " + (n >= 3 ? "★ " + prizes[i] : prizes[i] + " at 3");
 }
-import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=7";
+import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=8";
 import {
   passport,
   seals,
@@ -16,13 +16,13 @@ import {
   goal,
   bits,
   outfits,
-} from "./adventure.js?v=7";
-import { arcadeResult, nextGoal, objective } from "./progress.js?v=7";
-import { trails } from "./trails.js?v=7";
-import { journal, checkpoint, complete, total } from "./journal.js?v=7";
-import { forest } from "./forest.js?v=7";
-import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=7";
-import { unlock, mute, chime, percussion } from "./music.js?v=7";
+} from "./adventure.js?v=8";
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=8";
+import { trails } from "./trails.js?v=8";
+import { journal, checkpoint, complete, total } from "./journal.js?v=8";
+import { forest } from "./forest.js?v=8";
+import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=8";
+import { unlock, mute, chime, percussion } from "./music.js?v=8";
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia("(pointer: coarse) and (hover: none)"),
   rotateRequired = matchMedia("(pointer: coarse) and (hover: none) and (orientation: portrait)"),
@@ -207,7 +207,7 @@ function guide() {
     (touch.matches ? "Move with ◀ ▶. Hold Jump" : "Move with A/D or arrows. Hold Space or gamepad A") +
       " to leap and catch vines. Release past the middle, then hold again for the next vine. " +
       (touch.matches ? "Tap Action" : "Action (E, ↓ or gamepad X)") +
-      " throws seeds, slides under logs, dives and activates bridges. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
+      " climbs ladders, throws seeds, slides under logs, dives and activates bridges. Follow gold arrows. Ride moving platforms to the far end before jumping. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
     [["Back", title]],
   );
 }
@@ -736,6 +736,24 @@ function hint() {
   const { shrine } = trail;
   const vine = swing ? state.anchor : (trail.ropes?.find((v) => v > x) ?? trail.vine);
   if (wait) return "Back to the flag";
+  if (trail.kingdom && !swing) {
+    if (state.climbing)
+      return state.climbing.left ? "← Jump left at the top" : "Climbing · Follow the arrow →";
+    const rung = trail.props.find(
+      (p) => p.kind === "ladder" && Math.abs(p.base - y) < 0.1 && Math.abs(p.x - x) < 6,
+    );
+    if (rung) {
+      if (actionFor(state) === "climb") return touch.matches ? "Tap Climb" : "E / ↓ / X · Climb";
+      return x > rung.x ? "← Back to the ladder" : "Ladder ahead →";
+    }
+    if (trail.props.some((p) => p.left && y === p.y && Math.abs(p.x - x) < 3))
+      return "← Jump back to the second ladder";
+    if (state.raft?.[3] === "ferry") return "Ride right · Jump at the far end";
+    if (state.standing && trail.ground.some(([a, b, h, k]) => k === "crack" && y === h && x >= a && x <= b))
+      return "Crumbling! Jump right →";
+    if (trail.ground.some(([a, , h, k]) => k === "ferry" && a > x && a - x < 10 && y === h))
+      return "Wait for the platform · Jump aboard";
+  }
   if (journeyState && !swing && actionFor(state) === "bridge")
     return touch.matches ? "Tap Action to grow the bridge" : "Grow a bridge · Action / E / ↓ / X";
   if (journeyState && state.elapsed < until && notice.startsWith("★") && !swing && !escape) return notice;
@@ -879,7 +897,8 @@ function hud() {
   );
   set(
     "action",
-    { throw: "Throw", slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] || "Action",
+    { climb: "Climb", throw: "Throw", slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] ||
+      "Action",
   );
   const actionName = $("action").textContent;
   if ($("action").getAttribute("aria-label") !== actionName)

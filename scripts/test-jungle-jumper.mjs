@@ -100,6 +100,7 @@ try {
   for (const [stage, verb, target] of [
     [2, "Slide", 8],
     [4, "Dive", 12],
+    [5, "Climb", 6],
   ]) {
     await page.evaluate(
       (n) =>
@@ -134,7 +135,7 @@ try {
       0,
     );
   }
-  console.log("Slide and Dive passed with concurrent touch controls.");
+  console.log("Slide, Dive and Climb passed with concurrent touch controls.");
   await page.close();
   const tall = await browser.newPage({ viewport: { width: 800, height: 1060 } });
   tall.on("pageerror", (e) => errors.push(e.message));
@@ -308,10 +309,11 @@ try {
       while (runGate().screen === "play" && frames++ < 12000) {
         const { state, loop, setKey, release, now } = runGate();
         const k = steer(state);
-        setKey("testRight", "right");
+        if (k.dir) setKey("testRight", k.dir < 0 ? "left" : "right");
+        else release("testRight");
         if (k.jump) setKey("testJump", "jump");
         else release("testJump");
-        setKey("testAction", "action");
+        if (k.action) setKey("testAction", "action");
         release("testAction");
         loop(now + 1000 / 30);
         if (state.falls) throw Error(state.trail.pattern + " at " + state.x);

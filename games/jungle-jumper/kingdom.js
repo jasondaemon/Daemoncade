@@ -1,4 +1,4 @@
-import { populate } from "./encounters.js?v=7";
+import { populate } from "./encounters.js?v=8";
 // Each line is a journey between gates. Letters select traversal sequences,
 // not individual tiles. The exits are level so sections can also be remixed.
 export const worlds = [
@@ -20,83 +20,83 @@ export const levels = [
   [
     "The sleeping face",
     "Throw seeds at cages to free macaws. Three gold refill one shot.",
-    "pahvf hfpsv aptfh vspah hpvfa",
+    "pnhvf hfpsv ajtfh vspah hjvfa",
   ],
   [
     "Under the falls",
     "Grab a feather. Jump again in midair through the high rings.",
-    "fafhp vpfcv dtaph cvhfp atfvd",
+    "fnfhp vpfzv dtaph cvhfj atfvd",
   ],
   [
     "Treetop thieves",
     "Slide under the logs, then throw seeds at the crowned thieves.",
-    "mtfvd vdmat hmtvd dvmtf vtdma",
+    "mtfvy vzmat hmtvd dvmtf vtyma",
   ],
-  ["Coils of jade", "Take the jade eye. When the serpent wakes, run.", "fvdst tpmhv avdth dvfma pahtp"],
+  ["Coils of jade", "Take the jade eye. When the serpent wakes, run.", "fvyst tpmhv avdth dvfma jahtp"],
   [
     "The drowned road",
     "Dive for the old river offerings. The charm will bring you back up.",
-    "uwaul wulfp ulcwu fuwlt lwuaf",
+    "uwnul wuyfp ulcwu fuwlt lwunf",
   ],
   [
     "Lily market",
     "Follow blue petals across the market. Keep running to bounce.",
-    "lcluf ulwcl clalu dlucw lcltd",
+    "ycluf ulwcl clnlu zlucw lcltd",
   ],
   [
     "Teeth in the reeds",
     "A crocodile’s back can carry you. Jump before it drifts away.",
-    "cuclw fucdt lcucl wculc culfd",
+    "cuclw fuzdt lcuyl wculc culfz",
   ],
-  ["The tide clock", "Free the silver dial before the temple fills.", "ulwcd lcufv ucldw dulcf lpatl"],
+  ["The tide clock", "Free the silver dial before the temple fills.", "uywcd lcufv uclyw duzcf ypatl"],
   [
     "Lantern fault",
     "The miners left amber steps. They only hold for a heartbeat.",
-    "kpkfw akthk wdkpa kfwhk dktwk",
+    "ypkfw akthk wdypa kfwhz detwk",
   ],
   [
     "The last railway",
     "Ride the ore carts over broken rails. Jump the red barricades.",
-    "rakwk kwrft trkdr frwkr raktr",
+    "razwk ywrft trkdr frwzr raktr",
   ],
   [
     "Thunder below",
     "Leap over the rolling stone, then watch for a charging boar.",
-    "okrow wrkot krwdo trokw orktor",
+    "oyrow wrkot krwyo trzkw oretor",
   ],
   [
     "Horn of echoes",
     "Remove the obsidian horn. The herd will follow its call.",
-    "rwokt ktwor orkdr wrkto ptakp",
+    "rwokt ztwor oryzr wrkto jtnkp",
   ],
   [
     "A borrowed sky",
     "Spread the mantle over the white currents. Release to drop onto a shelf.",
-    "gagwf dgthg gwdga fggtd wgdga",
+    "gngwf dgthg gwzga fygtd wgzga",
   ],
-  ["Windweavers", "Ride the updrafts through the hanging terraces.", "igwgi dgitg giwdi wiggd igwfg"],
-  ["The rookery", "Slide when the great birds swoop down.", "bgiwb ibgdg wbigb dbitw gbdig"],
+  ["Windweavers", "Ride the updrafts through the hanging terraces.", "iywgi dgztg giwyi wiggd egwfg"],
+  ["The rookery", "Slide when the great birds swoop down.", "bgiwb ibgdg wbygb dbztw gbeig"],
   [
     "Palace in freefall",
     "Carry the feather crest out before the palace breaks apart.",
-    "gwibd bidwg dwgib igbdw gpkag",
+    "gwibd bzdwg dwgyb igbdw gjkag",
   ],
   [
     "The forge",
     "The golden grapple catches gold ropes like vines. Chain two to cross the forge.",
-    "qakgq wqotk qgwir kqwdq gkqow",
+    "qaygq wqotk qgwyr kzwdq gkeow",
   ],
-  ["Clockwork river", "Raise the gates and duck beneath the furnace teeth.", "xqtkx okxqr wxqkg txgqo qxrtk"],
+  ["Clockwork river", "Raise the gates and duck beneath the furnace teeth.", "xztkx okxqr wxqzg txego qxrtz"],
   [
     "The molten stair",
     "Cross amber stone quickly. Save your glide for the white currents.",
-    "wkqio qgkxw irwqo kxoig wqikx",
+    "wyqio qgkxw irwyo kxzig wqekx",
   ],
-  ["Heart of fire", "Lift the ruby heart. The stone keeper will wake.", "xoigq kgqwr rqkxi oqwxg akptk"],
+  ["Heart of fire", "Lift the ruby heart. The stone keeper will wake.", "xyigq kgqwr rqyxi oqwxg nyptk"],
   [
     "The sun returns",
     "The five pieces fit. Reach the altar above the clouds to bring back the dawn.",
-    "vdfmw ucluw rkowx gibdg qwxig wqgka",
+    "vzfmw ucluw rzowx gibeg qwxzg wegka",
   ],
 ];
 export const pieces = ["Jade eye", "Silver dial", "Obsidian horn", "Feather crest", "Ruby heart"];
@@ -117,10 +117,10 @@ export function remix(seed, world) {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return str[Math.floor((s / 4294967296) * str.length)];
   };
-  const pool = ["pahvfst", "lucwdf", "okrtw", "ibgdw", "qoixkgr"][world];
+  const pool = ["pnhvfst", "lucwdf", "okrtw", "ibgdw", "qoixkgr"][world];
   let result = "p";
   while (result.length < 5 + world) result += pick(pool.replaceAll(result.at(-1), ""));
-  return result;
+  return result[0] + pick(world >= 2 ? "yze" : "nyz") + result.slice(2);
 }
 export const width = 36;
 export function course(world, pattern, chapter = 0, chase = false, stage = 0, skills = stage, story = true) {
@@ -148,6 +148,46 @@ export function course(world, pattern, chapter = 0, chase = false, stage = 0, sk
     path(4, 6);
     let treasure = [29, 0];
     switch (c) {
+      // Keep the original pickup counts so old flag saves retain their seal indices.
+      case "n":
+      case "y":
+      case "j":
+      case "e":
+      case "z": {
+        const back = c === "y" || c === "j" || c === "e";
+        const ferry = c === "z" || c === "e";
+        const ladder = (x, base, y, left = false) => props.push({ kind: "ladder", x: z + x, base, y, left });
+        tile(0, 11);
+        if (back) {
+          ladder(10, 0, 3.5, true);
+          tile(8, 12, 3.5, "shelf");
+          tile(1, 5, 4.4, "shelf");
+          ladder(3, 4.4, 7.4);
+          tile(2, ferry ? 12 : 13, 7.4, "shelf");
+        } else {
+          ladder(8, 0, 4.4);
+          tile(6, 12, 4.4, "shelf");
+        }
+        if (ferry) {
+          const height = back ? 7.4 : 4.4;
+          tile(16, 20, height, "ferry");
+          tile(24, 28, height, back ? "crack" : "shelf");
+          path(25, 27, height);
+          treasure = [26, height];
+        } else if (back) {
+          tile(17, 21, 7.3, stage >= 8 ? "crack" : "shelf");
+          tile(25, 28, 3.5, "shelf");
+          path(6, c === "j" ? 12 : 8, 7.4);
+          treasure = [19, 7.3];
+        } else {
+          tile(15, 20, 5.4, "shelf");
+          tile(24, 28, 3, "shelf");
+          path(15, 19, 5.4);
+          treasure = [26, 3];
+        }
+        tile(32, 36);
+        break;
+      }
       case "p":
         tile(0, 9);
         tile(11 + variation, 19, variation);
@@ -293,6 +333,9 @@ export function course(world, pattern, chapter = 0, chase = false, stage = 0, sk
         tile(11, 15, 5.51, "shelf");
         cache(13, 5.51);
       }
+      // Switchbacks replace grapple shortcuts. Keep their return-visit chest
+      // in the same save slot, above the second ladder.
+      if (c === "j" && skills >= 16 && stage < 16) cache(5, 9.4);
       if (c === "p" && skills >= 16 && stage < 16) {
         ropes.push(z + 10);
         prop("hook", 10);

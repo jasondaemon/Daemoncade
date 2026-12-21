@@ -1,8 +1,8 @@
-import { restore, update, protectedHit, collect } from "./encounters.js?v=7";
-import { interaction, prepare, collision, reset, crocDrift } from "./crossings.js?v=7";
+import { restore, update, protectedHit, collect } from "./encounters.js?v=8";
+import { interaction, prepare, collision, reset, climb, drift } from "./crossings.js?v=8";
 // World units are metres. Rendering, controls and audio never advance the course.
-import { trails, floorAt } from "./trails.js?v=7";
-export { camps } from "./trails.js?v=7";
+import { trails, floorAt } from "./trails.js?v=8";
+export { camps } from "./trails.js?v=8";
 export const STEP = 1 / 120;
 export const vineTip = (t, VINE = 36) => ({
   x: VINE + 5.7 * Math.sin(1.08 * Math.sin(t * 1.72)),
@@ -106,6 +106,7 @@ export function tick(s, keys) {
   s.t += dt;
   if (kingdom) {
     for (const k of ["slide", "dive", "boost", "kick", "landing"]) s[k] = Math.max(0, (s[k] || 0) - dt);
+    if (climb(s, keys, dt)) return;
     if (!s.swing) prepare(s, keys);
     update(s, keys);
   }
@@ -164,13 +165,16 @@ export function tick(s, keys) {
   const gone = (a) => s.t - (s.cracks.get(a) ?? Infinity) >= 1.12;
   s.y += s.vy * dt;
   const before = s.x;
-  if (s.raft != null) s.x += crocDrift(s.raft, s.t) - crocDrift(s.raft, s.t - dt);
+  if (s.raft) {
+    const [a, , , kind] = s.raft;
+    s.x += drift(kind, a, s.t) - drift(kind, a, s.t - dt);
+  }
   s.raft = null;
   s.x = Math.max(0, s.x + s.vx * dt);
   s.standing = false;
   // Solid cliff sides stop walk-throughs. Pull up small misses at the lip.
   for (const [a, b, y, k] of ground) {
-    if (k === "shelf" || k === "windShelf" || k === "croc") continue;
+    if (k === "shelf" || k === "windShelf" || k === "croc" || k === "ferry") continue;
     if (gone(a) || y <= old + 0.01 || old < y - (!s.level && (a === 53 || a === 64) ? 2.55 : 7)) continue;
     if ((before < a && s.x >= a) || (before > b && s.x <= b)) {
       if (old >= y - (s.trail.skills >= 1 ? 1.32 : 0.61) && s.vy <= 0) {
@@ -186,16 +190,16 @@ export function tick(s, keys) {
       }
     }
   }
-  const land = ([a, b, y, kind]) => {
-    const base = a;
-    if (kind === "croc") {
-      const dx = crocDrift(a, s.t);
+  const land = (tile) => {
+    let [a, b, y, kind] = tile;
+    if (kind === "croc" || kind === "ferry") {
+      const dx = drift(kind, a, s.t);
       a += dx;
       b += dx;
     }
     if (gone(a)) return;
     if (s.x < a - 0.12 || s.x > b + 0.12 || s.vy > 0 || old < y - 0.01 || s.y > y) return;
-    if (kind === "croc") s.raft = base;
+    if (kind === "croc" || kind === "ferry") s.raft = tile;
     if (s.vy < -6) s.landing = 0.14;
     s.standing = true;
     s.y = y;
@@ -221,8 +225,8 @@ export function tick(s, keys) {
   else if (s.awake) bridge.forEach(land);
   // Snap a near miss to the lip when approaching it from above.
   if (!s.standing && s.vy < 0 && dir) {
-    for (const [a, b, y] of ground) {
-      if (gone(a)) continue;
+    for (const [a, b, y, kind] of ground) {
+      if (kind === "ferry" || gone(a)) continue;
       const edge = dir > 0 ? a : b,
         gap = (edge - s.x) * dir;
       if (gap > 0.12 && gap < 0.51 && old >= y - 0.08 && s.y <= y) {
