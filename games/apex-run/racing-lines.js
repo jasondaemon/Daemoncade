@@ -29,7 +29,7 @@ export function racingLines(event, road, at) {
       side *= -1;
     }
   }
-  const opening = (p) => Math.abs(p.x - launch.x) < 18 && Math.abs(p.z - launch.z) < 19;
+  const opening = (p) => Math.abs(p.x - launch.x) < 18 && Math.abs(p.z - launch.z) < 19 && Math.abs(p.y - launch.y) < 12;
   return {
     paint(i) {
       if (opening(road[i])) return [event.effect, event.effect];
@@ -40,7 +40,7 @@ export function racingLines(event, road, at) {
     surface(p) {
       if (opening(p)) return event.effect;
       for (const { first, end, side, p: center, landing } of zones) {
-        if (Math.abs(p.x - center.x) > 52 || Math.abs(p.z - center.z) > 52) continue;
+        if (Math.abs(p.x - center.x) > 68 || Math.abs(p.z - center.z) > 68) continue;
         let closest = Infinity,
           index;
         for (let i = first - 1; i <= end + 1; i++) {
@@ -51,7 +51,16 @@ export function racingLines(event, road, at) {
             index = i;
           }
         }
-        if (index < first || index > end || !Number.isFinite(closest)) continue;
+        // A banked cross-section can project one sample past a stripe on
+        // steep climbs. Check the actual boundary plane at the stripe end.
+        if (!Number.isFinite(closest)) continue;
+        if (index < first || index > end) {
+          const edge = road[index < first ? first : end];
+          const beyond = road[index];
+          const along = (p.x-edge.x)*(beyond.x-edge.x) + (p.z-edge.z)*(beyond.z-edge.z);
+          if (along > .5 * ((beyond.x-edge.x)**2 + (beyond.z-edge.z)**2)) continue;
+          index = index < first ? first : end;
+        }
         const a = road[index],
           left = a.left;
         const lane =

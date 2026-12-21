@@ -1,11 +1,11 @@
-import { challenges, series, sprint } from "./tour.js?v=5";
-import { courses } from "./grid.js?v=5";
+import { challenges, series, sprint } from "./tour.js?v=7";
+import { courses } from "./grid.js?v=7";
 const params = new URLSearchParams(location.search),
   action = params.get("room"),
   $ = (id) => document.getElementById(id);
 if (action === "host" || action === "join") {
   $("game").hidden = true;
-  const { connect } = await import("./rooms.js?v=6");
+  const { connect } = await import("./rooms.js?v=7");
   connect(action);
 } else if (params.has("track")) {
   await import($("runtime").dataset.entry);
@@ -32,12 +32,13 @@ if (action === "host" || action === "join") {
     a.innerHTML = "<small></small><strong></strong><span></span><b></b>";
     a.children[0].textContent = label;
     if (c.definition) {
-      const { jumps, loops, walls } = c.definition;
+      const { jumps, loops, walls, exposed } = c.definition;
       a.children[0].textContent += " · " + c.distance + " KM";
       const tags = [
         [jumps, "jump"],
         [loops, "loop"],
         [walls, "wall ride"],
+        [exposed, "open bend"],
       ]
         .filter(([items]) => items.length)
         .map(([items, name]) => items.length + " " + name + (items.length === 1 ? "" : "s"));

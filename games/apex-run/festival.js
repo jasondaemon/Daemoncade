@@ -1,7 +1,7 @@
-import { racingLines } from "./racing-lines.js?v=1";
+import { racingLines } from "./racing-lines.js?v=7";
 import { plantValley } from "./valley.js?v=2";
 // One instanced batch per geometry per district. Coordinates follow the physical road bank.
-export function dress(T, scene, samples, event, id, car, quality, gaps = [], ground, at) {
+export function dress(T, scene, samples, event, id, car, quality, gaps = [], ground, at, bends = []) {
   const color = { boost: 0x56ffa9, grip: 0xffca36, dirt: 0xc17641, ice: 0x7cd6ff, cut: 0xff3765 };
   const skyline = id === "skyline-gauntlet" || event?.tier === 3,
     coast = id === "harbor-run",
@@ -89,6 +89,15 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = [], gro
       const v = p.clone().addScaledVector(side, s).addScaledVector(up, h);
       part(cube, v.x, v.y, v.z, d, 0.065, w, c, glow, rot);
     };
+    // Red and white curbs continue beyond the last guardrail.
+    const bend = bends.find(b => i >= b.start - 32 && i <= b.end);
+    if (bend) {
+      for (const sign of [-1, 1]) {
+        const edge = sign * (a.width / 2 - .55);
+        strip(edge, .1, .95, 3.25, dist % 12 < 6 ? 0xff253c : 0xfff6dc, true);
+        if (i < bend.start && dist % 12 < 4) strip(edge, 1.45, .32, .8, 0xff253c, true);
+      }
+    }
     // Paired amber runway bars mark launch, green bars mark the far deck.
     const span = gaps.find((g) => i >= g.start - 13 && i <= g.end + 10);
     if (span) {
@@ -100,7 +109,7 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = [], gro
       }
     }
     for (const sign of [-1, 1]) {
-      if (Math.floor(dist) % 24 < 3) strip(sign * (a.width / 2 - 0.15), 0.74, 0.12, 2, accent, true);
+      if (!bend && Math.floor(dist) % 24 < 3) strip(sign * (a.width / 2 - 0.15), 0.74, 0.12, 2, accent, true);
     }
     const paint = lines.paint(i);
     if (paint)

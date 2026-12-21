@@ -6,6 +6,7 @@ globalThis.location = { search: "?track=" + id };
 const {
   CHECKPOINTS,
   SURFACE_GAPS,
+  STUNT_RAIL_GAPS,
   TRACK_BOXES,
   ROAD_SAMPLES,
   routePointSampleIndex,
@@ -52,7 +53,7 @@ function setup(start = { x: -2, y: 2.2, z: 0 }, rotation = null) {
       ).setFriction(1.1),
     );
   roadHandles.add(roadCollider.handle);
-  const rails = buildRailColliderMesh(ROAD_SAMPLES, undefined, SURFACE_GAPS);
+  const rails = buildRailColliderMesh(ROAD_SAMPLES, undefined, STUNT_RAIL_GAPS);
   world.createCollider(railCollider(RAPIER, rails));
   const result = createVehicle(RAPIER, world, start),
     state = { steer: 0, surfaceBlend: 1 };

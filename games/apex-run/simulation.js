@@ -1,6 +1,6 @@
 export const FIXED_DT=1/120;
-export {checkpointAdvance,isOnRoad} from "./track-model.js?v=0.6.0-tour5";
-import {activeTrack,requestedTrackId,trackStorageKeys} from "./track-catalog.js?v=0.6.0-tour5";
+export {checkpointAdvance,isOnRoad} from "./track-model.js?v=0.6.0-tour7";
+import {activeTrack,requestedTrackId,trackStorageKeys} from "./track-catalog.js?v=0.6.0-tour7";
 export const REPLAY_VERSION=activeTrack().replayVersion;
 const REPLAY_BOUNDS=activeTrack().replayBounds;
 const REPLAY_MAX_SECONDS=activeTrack().replayMaxSeconds;

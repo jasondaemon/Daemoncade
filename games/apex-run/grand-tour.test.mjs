@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { events, sprints } from "./tour.js";
+import { buildFinishRunoffSamples } from "./finish-presentation.js";
 import { score, validGrid } from "./grid.js";
 import { racingLines, laneBonus } from "./racing-lines.js";
 
@@ -14,6 +15,21 @@ test("Full courses have their own records, continuous stunt joins and clear deck
       globalThis.location = { search: "?track=" + event.id };
       const model = await import("./track-model.js?audit=" + event.id);
       const road = model.ROAD_SAMPLES;
+      const { jumps, loops, exposed, walls } = event.definition;
+      assert.ok(jumps.length >= 2 && loops.length >= 1, event.name);
+      assert.ok(Math.max(...road.map(s => s.y)) > 60, event.name);
+      assert.equal(model.OPEN_BENDS.length, exposed.length);
+      if (event.tier >= 3) assert.ok(exposed.length >= 2 && loops.length >= 2);
+      for (const zone of model.OPEN_BENDS) {
+        assert.ok(model.STUNT_RAIL_GAPS.includes(zone));
+        assert.ok(!model.SURFACE_GAPS.includes(zone));
+        const gate = model.CHECKPOINTS.findIndex(c => c.sampleIndex > zone.start);
+        assert.ok(model.CHECKPOINTS[gate].sampleIndex > zone.end);
+        const cue = model.routePreview(gate, road[zone.start - 30]);
+        assert.equal(cue?.label, "NO RAILS", event.name);
+      }
+      for (const wall of walls) assert.ok(road[model.routePointSampleIndex(wall, 75)].wall);
+      checkClearance(event, model);
       const lanes = racingLines(event, road, model.routePointSampleIndex);
       let paired = 0,
         landings = 0;
@@ -73,3 +89,25 @@ test("Landing and grip effects persist after the stripe but reset on recovery", 
   assert.equal(b.step("ice", 0.01), "ice");
   assert.equal(b.active, "");
 });
+
+// Compare separate stretches, including the braking area beyond the finish.
+// A loop's own crossing is checked by the loop geometry tests.
+function checkClearance(event, model) {
+  const { ROAD_SAMPLES: road, routePointSampleIndex: at, CHECKPOINTS } = model;
+  const points = [];
+  const last = event.definition.route.length - 1;
+  for (let leg = 0; leg < last; leg++) {
+    for (let i = leg ? at(leg) : 0; i < at(leg + 1); i += 6)
+      points.push({ leg, p: road[i] });
+  }
+  for (const p of buildFinishRunoffSamples(CHECKPOINTS.at(-1))) points.push({ leg: last, p });
+  for (let i = 0; i < points.length; i++) {
+    const { leg, p } = points[i];
+    for (let j = 0; j < i && points[j].leg < leg - 1; j++) {
+      const q = points[j].p;
+      if (Math.abs(p.x - q.x) > 38 || Math.abs(p.z - q.z) > 38) continue;
+      if (Math.hypot(p.x - q.x, p.z - q.z) < (p.width + q.width) / 2 + 4)
+        assert.ok(Math.abs(p.y - q.y) > 16, event.name + " crossing at leg " + leg);
+    }
+  }
+}

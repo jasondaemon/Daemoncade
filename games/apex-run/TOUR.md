@@ -10,7 +10,13 @@ Open the game from the Racing category with Alpha enabled, or open the game dire
 - On a standard gamepad use the stick or D-pad, right trigger or A for gas, left trigger or B to brake, X to drift, Y to restart, left bumper for recovery and Start for settings. Use touch or mouse for menus.
 - Green strips accelerate, yellow adds grip, brown reduces it, ice blue is slippery and red cuts power. Grass slows you down.
 - Practice runs sectors in order and never awards medals. A timed run must cross all gates in order without recovery or interruption. Retrying starts a fresh attempt.
-- The pace car is a scripted physics run saved at 10 Hz. It is never eligible for personal records. From the game directory, regenerate a tour recording with `node benchmark.mjs tour-1 39` (substitute tour-1 through tour-21).
+- The pace car is a scripted physics run saved at 10 Hz. It is never eligible for personal records. From the game directory, regenerate a tour recording with `node benchmark.mjs tour-1 69` (substitute tour-1 through tour-21).
+
+## Full Tour
+
+The 21 full routes have independent records and ghosts from the earlier layouts and the short Sprints. Start with Slipstream for two jumps, a loop and a wall ride. Helix climbs twice around the same tower. Night Shift puts two loops back to back. Overdrive combines five jumps, three loops and three unguarded bends.
+
+From Sidewinder onward, look for red sections on the map and red and white curbs. Ease off before the rail ends and aim through the bend. Gold grip lanes can help you stay on the deck. A fall costs your clean run. Use Sequential practice to repeat the sector.
 
 ## Private rooms
 

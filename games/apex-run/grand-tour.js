@@ -1,199 +1,78 @@
-// Each row describes the remainder of the course in absolute headings.
-// J carries the previous heading over a gap, L follows it through a loop.
-// Heights are surveyed at the indicated leg boundaries and eased between them.
-const sections = [
-  [
-    "Slingshot around the lake, then clear the bridge",
-    [37, 59, 84, 109, 137, 158, 170, 170, "J", 170, 150, 132, 146, 164, 164],
-    { 0: 5, 6: 26, 10: 26, 15: 7 },
-  ],
-  [
-    "Climb the ridge and dive through the return gates",
-    [-46, -75, -105, -137, -161, -161, "J", -161, -135, -107, -87, -104, -132, -148, -148],
-    { 0: 7, 4: 43, 8: 43, 13: 6 },
-  ],
-  [
-    "Twin flights separated by a downhill slalom",
-    [-10, 16, 42, 66, 85, 65, 37, 15, 15, "J", 15, 43, 67, 81, 81],
-    { 0: 13, 4: 37, 8: 8, 12: 8, 15: 17 },
-  ],
-  [
-    "Ice shelf to a banked valley descent",
-    [33, 62, 91, 122, 154, 184, 199, 187, 160, 133, 106, 106, "J", 106, 127, 149, 149],
-    { 0: 8, 6: 52, 11: 9, 17: 9 },
-  ],
-  [
-    "Two horseshoes and the first inversion",
-    [180, "L", 180, 158, 134, 106, 79, 53, 25, 0, -16, 0, 23, 47, 47],
-    { 0: 8, 3: 8, 8: 38, 15: 8 },
-  ],
-  [
-    "Leap the channel, crest the headland and jump home",
-    [63, 95, 129, 163, 193, 193, "J", 193, 167, 137, 103, 76, 76, "J", 76, 54, 33, 33],
-    { 0: 22, 4: 41, 8: 41, 12: 7, 18: 7 },
-  ],
-  [
-    "Bank from side to side, then take the high pass",
-    [104, 139, 174, 201, 201, "J", 201, 171, 135, 99, 63, 32, 32, "L", 32, 63, 88, 88],
-    { 0: 10, 4: 29, 7: 29, 11: 9 },
-  ],
-  [
-    "Exit the loop into a climbing left and a ridge jump",
-    [0, -25, -57, -89, -118, -148, -168, -168, "J", -168, -140, -105, -72, -53, -67, -96, -96],
-    { 0: 8, 1: 8, 7: 45, 10: 45, 15: 6 },
-  ],
-  [
-    "Vary the tempo through two slaloms and a corkscrew turn",
-    [13, -21, -47, -47, "J", -47, -15, 24, 60, 96, 131, 166, 186, 165, 128, 95, 73, 73],
-    { 0: 10, 6: 10, 11: 46, 18: 7 },
-  ],
-  [
-    "Sunset spans into a sweeping loop approach",
-    [31, 63, 96, 128, 152, 152, "J", 152, 123, 88, 59, 69, 99, 124, 124, "L"],
-    { 0: 10, 5: 35, 8: 35, 13: 9 },
-  ],
-  [
-    "Crest the furnace, dive and invert under power",
-    [111, 75, 38, 13, 8, 8, "L", 8, 42, 78, 110, 135, 145, 145, "J", 145, 116, 84, 84],
-    { 0: 7, 4: 30, 8: 30, 13: 8, 19: 8 },
-  ],
-  [
-    "Quarry floor to a narrow summit and the drop back",
-    [32, 69, 106, 106, 91, 91, "J", 91, 58, 20, -14, -44, -56, -56, "J", -56, -22, 11, 43, 43],
-    { 0: 26, 5: 57, 8: 57, 13: 6, 20: 6 },
-  ],
-  [
-    "Break out of the loop and thread the cliff gates",
-    [-32, -5, 30, 66, 103, 140, 157, 157, "J", 157, 126, 88, 51, 19, 19, "J", 19, 52, 88, 88],
-    { 0: 12, 1: 12, 7: 46, 10: 46, 14: 7 },
-  ],
-  [
-    "Three drops then climb the switchbacks to a fourth flight",
-    [38, 76, 114, 154, 184, 184, "J", 184, 150, 113, 76, 40, 0, -16, 0, 32, 65, 65, "L"],
-    { 0: 7, 5: 33, 8: 33, 13: 61, 17: 16 },
-  ],
-  [
-    "Spiral through the loop and escape via the viaduct",
-    [327, 354, 390, 426, 462, 487, 487, "J", 487, 452, 417, 382, 347, 322, 322, "J", 322, 356, 389, 389],
-    { 0: 7, 1: 7, 6: 32, 9: 32, 14: 13 },
-  ],
-  [
-    "Engine cut, elevated traverse and a neon loop",
-    [
-      -134,
-      -160,
-      -189,
-      -224,
-      -253,
-      -253,
-      "L",
-      -253,
-      -224,
-      -190,
-      -149,
-      -114,
-      -114,
-      "J",
-      -114,
-      -145,
-      -185,
-      -225,
-      -262,
-      -262,
-      "J",
-      -262,
-      -262,
-    ],
-    { 0: 14, 5: 53, 8: 53, 12: 9, 15: 9, 19: 32 },
-  ],
-  [
-    "Follow the outer rim to the double crest",
-    [-11, 24, 62, 99, 99, "J", 99, 65, 25, -16, -52, -52, "J", -52, -20, 18, 58, 96, 96, "L"],
-    { 0: 14, 4: 42, 7: 42, 11: 7, 14: 7, 18: 26 },
-  ],
-  [
-    "Frozen bridges, a downhill loop and the final hairpin",
-    [
-      -58,
-      -98,
-      -138,
-      -177,
-      -201,
-      -201,
-      "L",
-      -201,
-      -168,
-      -128,
-      -92,
-      -60,
-      -60,
-      "J",
-      -60,
-      -97,
-      -138,
-      -180,
-      -218,
-      -240,
-      -240,
-    ],
-    { 0: 14, 5: 40, 8: 40, 12: 6, 15: 6, 21: 35 },
-  ],
-  [
-    "Slalom between towers, invert and chase the skyline",
-    [15, 52, 93, 133, 171, 193, 193, "J", 193, 158, 118, 82, 42, 12, 12, "J", 12, 48, 86, 123, 157, 157],
-    { 0: 14, 1: 14, 6: 46, 9: 46, 14: 7, 17: 7, 22: 30 },
-  ],
-  [
-    "Double flight into the loop, then the canyon wall",
-    [-82, -45, -4, 35, 71, 71, "J", 71, 37, -4, -45, -84, -103, -103, "J", -103, -62, -21, 18, 54, 54, "L"],
-    { 0: 14, 1: 14, 5: 47, 8: 47, 13: 8, 16: 8, 20: 35 },
-  ],
-  [
-    "Two inversions, four gaps and the summit descent",
-    [
-      -9,
-      26,
-      66,
-      106,
-      142,
-      161,
-      161,
-      "J",
-      161,
-      129,
-      87,
-      45,
-      4,
-      -28,
-      -28,
-      "J",
-      -28,
-      9,
-      49,
-      89,
-      130,
-      168,
-      168,
-      "L",
-    ],
-    { 0: 7, 1: 7, 6: 62, 9: 62, 14: 25, 17: 25, 22: 8 },
-  ],
+// Each token is a leg. Headings are absolute degrees, :H sets the elevation
+// at entry and /D sets distance in metres for crossing clearance. J and L hold heading and height. W banks two legs into a wall,
+// X opens the rails for a precision bend. Finish with a straight run-out.
+const routes = [
+  ["Climb the lake wall, jump the inlet and dive into the loop",
+   "0:6 0 30 67 103 134 134 J:60 134 97/118 57/190 17 -18 -18 L:10 -18 -58 W-98 -138 -172 -172 J:46 -172 -137 -100 -100:10"],
+  ["Launch off the kite, spiral down and fly back over the approach",
+   "0:8 0 J:8 0 36 78 W120 162 204 246 288 330 360 360 L:82 360 324 285 245 216 216 J:18 216 253 292 328 328:44"],
+  ["Two-step ridge jump into a diving S and a valley loop",
+   "0:16 0 32 60 60 J:53 60 34 34 J:34 34 -8 -53 -98 -135 -135 L:8 -135 -94 W-51 -8 35 71 71 J:62 71 34 0 0:11"],
+  ["Ice into a climbing left, then reverse the bank above the valley",
+   "0:12 0 0 -37 W-82 -127 -172 -205 -205 L:78 -205 -162 -119 -76 -33 -33 J:12 -33 -69 W-110 -151 -187 -187 J:64 -187 -149 -109 -109:14"],
+  ["Climb through the grandstands and invert on both sides of the stadium",
+   "0:8 0 L:8 0 39 W84 129 172 180 180 J:72 180 222 267/178 312 350/94 350 L:24 350 308 263 218 180 180 J:88 180 144 108 108:28"],
+  ["Clear the channel, wrap around the lighthouse and jump back",
+   "0:8 0 J:8 0 40 85 130 175 220 265/166 310 350 350 J:92 350 311 W268 225 182 148 148 L:12 148 192 237 282 322 322 J:78 322 287 247 247:15"],
+  ["Reverse the wall ride twice before the twin inversions",
+   "0:8 0 -38 W-84 -130 -169 -169 J:70 -169 -128 W-82 -36 6 6 L:14 6 51 W97/178 143 188 188 J:94 188 146 105 105 L:32 105 62 19 -24 -24:9"],
+  ["Power cut at the crest, glass loop below, second loop on the roof",
+   "0:82 0 0 34/94 76 106 106 L:8 106 65 19 -27 -69 -69 J:70 -69 -26 W20 66 112 158 201 201 L:106 201 243/190 287 325 325 J:42 325 283 241 241:10"],
+  ["Slalom up the spine and drop through the first open bend",
+   "0:10 0 36 0 -38 0 38 38 J:86 38 0 X-40/154 -80 -118 -118 L:16 -118 -76 W-30 16 62 108 149 149 J:98 149 108 65 22 -17 -17 J:44 -17 -17"],
+  ["Jump the sunset spans and thread a high figure eight",
+   "0:14 0 J:14 0 -42 -87 -132 -177 -222 -267 -312 -357 -357 J:87 -357 -315 W-270 -225 -180 -135 -90 -45 0 0 L:21 0 -40 X-84 -128 -164 -164 J:80 -164 -164"],
+  ["Climb the furnace wall, cross the rim and invert on the way down",
+   "0:8 0 43 W90 137 184 231 278 325 360 360 L:98 360 320 X275 230 188 188 J:25 188 231 W278 325 372 415 415 J:90 415 374 330 330 L:12 330 330"],
+  ["Dive to the quarry floor, then switch back above the pit",
+   "0:103 0 -41 -87 -133 -170 -170 J:16 -170 -126 W-80 -34 10 10 L:68 10 -35 X-82 -129 -170 -170 J:112 -170 -126 -80 -34 10 10 J:30 10 -32 -78 -122 -122:70"],
+  ["Icy summit approach to two exposed cliff turns",
+   "0:12 0 0 40 W87 134 180 180 L:77 180 138 94/118 94 J:42 94 53 X8 -37 -80 -80 J:105 -80 -36 W11 58 102 102 L:15 102 59 X14 -31 -75 -75 J:82 -75 -75"],
+  ["Staircase of four drops, then climb back to the skyline",
+   "0:116 0 J:116 0 35 35 J:90 35 0 0 J:62 0 -38 -38 J:31 -38 -80 W-126 -172 -217 -217 L:9 -217 -174 X-130 -86 -43 0 0 J:108 0 43/166 86 129 129 L:44 129 129"],
+  ["Wind twice around the tower and exit across your own line",
+   "0:10 0 45 90 135 180 225 270 315 360 405 450 495 540 585 630 675 720 720 L:131 720 677 X632 587 542 542 J:66 542 585 W631 677 720 720 L:15 720 679 637 637 J:72 637 637"],
+  ["Coast down the blackout chute and hold the exposed rooftop esses",
+   "0:97 0 0 -44 W-92 -140/154 -182 -182 J:14 -182 -139 -92/190 -45/142 0 0 L:102 0 43 X89 135 179 179 J:38 179 138 94 49 8 8 J:111 8 -32/154 X-77/190 -122 -164 -164 L:16 -164 -164"],
+  ["Rim to rim across two open switchbacks and a triple inversion",
+   "0:10 0 L:10 0 44 W92 140 180 180 J:83 180 138 X90 42 0 0 L:24 0 -43 -89/154 -135 -178 -178 J:122 -178 -136 X-90 -44 0 0 J:52 0 41 87 133 176 176 L:12"],
+  ["Frozen launch, high bridges and a falling spiral",
+   "0:26 0 0 40 40 J:74 40 0 0 J:103 0 -42 X-87/142 -132 -175 -175 L:136 -175 -130 -85 -40 5 50 95 140 185 185 J:24 185 229 W276/190 323/154 362 362 L:82 362 404 X450 496 538 538 J:16 538 538"],
+  ["Night slalom to a rooftop double loop and a narrow descent",
+   "0:12 0 -36 -72 -34 7 48 8 -34 -34 J:110 -34 8 X55 102 144 144 L:64 144 L:64 144 188 W235/166 282 327 327 J:133 327 285 X239 193 150 150 J:56 150 194 240 286 330 330 L:12"],
+  ["Race the canyon walls, crossing above the launch and below the finish",
+   "0:12 0 J:12 0 -45 W-90 -135 -180 -225 -270 -315 -360 -360 J:96 -360 -317 X-270 -223 -180 -180 L:32 -180 -137 W-90/154 -43 0 0 J:132 0 -44 X-91 -138 -181 -181 J:58 -181 -138 -92 -46 0 0 L:16"],
+  ["Summit assault through three inversions and five gap jumps",
+   "0:8 0 J:8 0 44 W91 138 181 181 J:92 181 137/94 X90 43 0 0 L:22 0 -44 -91 -138 -181 -181 J:132 -181 -138 X-91 -44 0 0 L:54 0 44 W91/154 138 181 181 J:150 181 137 X90 43 0 0 J:72 0 -43 -89 -135 -178 -178 L:12"],
 ];
 
-export function fullLayout(index, [effect, , opening, profile]) {
-  const [description, extension, levels] = sections[index];
-  if (index === 14) opening = [0, 0, 35, 75, 115, 155, 195, 235, 275, 304, 327, 327, "L"];
-  if (index === 16) opening = [0, 0, 44, 88, 132, 176, 176, 141, 99, 55, 11, -26, -31, -31];
-  const heights = profile?.slice(0, opening.length + 1) ?? Array(opening.length + 1).fill(levels[0]);
+export function fullLayout(index, [effect]) {
+  const [description, survey] = routes[index];
+  const heights = [], walls = [], exposed = [], lengths = {};
+  const legs = survey.split(" ").map((token, k) => {
+    const [pin, length] = token.split("/");
+    if (length) lengths[k] = Number(length);
+    const [leg, height] = pin.split(":");
+    if (height) heights[k] = Number(height);
+    if (leg === "J" || leg === "L") {
+      heights[k + 1] = heights[k];
+      return leg;
+    }
+    if (leg.startsWith("W")) walls.push(k);
+    if (leg.startsWith("X")) exposed.push(k);
+    return Number(leg.replace(/^[WX]/, ""));
+  });
+  // Leave the grid flat, then ease between elevation pins.
+  heights[1] = heights[0];
   let from = 0;
-  for (let k = 1; k <= extension.length; k++) {
-    if (levels[k] === undefined) continue;
-    for (let j = from + 1; j <= k; j++) {
+  for (let k = 1; k <= legs.length; k++) {
+    if (heights[k] === undefined) continue;
+    for (let j = from + 1; j < k; j++) {
       const t = (j - from) / (k - from);
-      heights.push(levels[from] + (levels[k] - levels[from]) * t * t * (3 - 2 * t));
+      heights[j] = heights[from] + (heights[k] - heights[from]) * t * t * (3 - 2 * t);
     }
     from = k;
   }
-  while (heights.length <= opening.length + extension.length) heights.push(levels[from]);
-  return [effect, description, [...opening, ...extension], heights];
+  while (heights.length <= legs.length) heights.push(heights[from]);
+  return [effect, description, legs, heights, walls, exposed, lengths];
 }

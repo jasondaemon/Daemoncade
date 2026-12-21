@@ -1,5 +1,5 @@
-import {events,loopShape,loopSteps} from "./tour.js?v=5";
-import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour5";
+import {events,loopShape,loopSteps} from "./tour.js?v=7";
+import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour7";
 import {buildStuntLoop} from "./stunt-loop.js?v=0.6.0-tour";
 
 const ALPINE_ROUTE=Object.freeze([
@@ -175,7 +175,11 @@ export function buildRoadColliderMesh(samples=ROAD_SAMPLES,lateralSegments=sampl
 function sampleFrame(samples,index){const sample=samples[index],before=samples[Math.max(0,index-1)],after=samples[Math.min(samples.length-1,index+1)],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:sample.left.x-sample.right.x,y:sample.left.y-sample.right.y,z:sample.left.z-sample.right.z});return{forward,lateral,up:normalized(cross(lateral,forward))}}
 export function buildLaneRibbon(samples=ROAD_SAMPLES,halfWidth=.11,lift=.12){const positions=[],indices=[],isMain=samples===ROAD_SAMPLES;for(let i=0;i<samples.length;i++){const sample=samples[i],{lateral,up}=sampleFrame(samples,i);for(const side of[-1,1])positions.push(sample.x+up.x*lift+lateral.x*halfWidth*side,sample.y+up.y*lift+lateral.y*halfWidth*side,sample.z+up.z*lift+lateral.z*halfWidth*side);if(i&&!(isMain&&gapBetween(i))){const a=(i-1)*2,b=i*2;indices.push(a,b,a+1,b,b+1,a+1)}}return{positions,indices}}
 export const RAIL_PROFILE=Object.freeze({height:1.05});
-export const STUNT_RAIL_GAPS=SURFACE_GAPS;
+// Open bends retain the driveable asphalt. Only the guardrails disappear.
+export const OPEN_BENDS = (tourEvent?.definition.exposed ?? []).map(k => ({
+  start: routeSampleIndex(k - 1, 65), end: routeSampleIndex(k + 1, 48), side: "both"
+}));
+export const STUNT_RAIL_GAPS=OPEN_BENDS.length ? [...SURFACE_GAPS, ...OPEN_BENDS] : SURFACE_GAPS;
 export function buildRailColliderMesh(samples=ROAD_SAMPLES,height=RAIL_PROFILE.height,gaps=[]){const positions=[],indices=[];for(const side of["left","right"]){const offset=positions.length/3;for(let i=0;i<samples.length;i++){const edge=samples[i][side],{up}=sampleFrame(samples,i);positions.push(edge.x+up.x*.02,edge.y+up.y*.02,edge.z+up.z*.02,edge.x+up.x*height,edge.y+up.y*height,edge.z+up.z*height);if(i&&!gaps.some(gap=>(gap.side===side||gap.side==="both")&&i>=gap.start&&i<=gap.end)){const a=offset+(i-1)*2,b=offset+i*2;if(side==="left")indices.push(a,a+1,b,b,a+1,b+1);else indices.push(a,b,a+1,b,b+1,a+1)}}}return{positions,indices}}
 function undersideHeightAt(samples,index,point){let nearest=samples[index],best=Infinity;for(let i=Math.max(0,index-8);i<=Math.min(samples.length-1,index+8);i++){const sample=samples[i],distance=(point.x-sample.x)**2+(point.z-sample.z)**2;if(distance<best){best=distance;nearest=sample}}const dx=nearest.left.x-nearest.right.x,dz=nearest.left.z-nearest.right.z,length2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((point.x-nearest.right.x)*dx+(point.z-nearest.right.z)*dz)/length2));return nearest.right.y+(nearest.left.y-nearest.right.y)*t-1.1}
 export function buildSupportSpecs(samples=ROAD_SAMPLES,terrainTop=.35){const specs=[],start=Math.round(18*ROAD_STEPS_PER_SEGMENT/22),stride=Math.round(24*ROAD_STEPS_PER_SEGMENT/22),capHeight=.55,halfForward=2.5,halfLateral=1.1,clearance=.18;for(let index=start;index<samples.length-start/2;index+=stride){const sample=samples[index];if(sample.y<3.2||sample.stunt==="loop"||sample.wall)continue;
@@ -216,7 +220,8 @@ function featureProgress(geometry,predicate){for(const segment of geometry.segme
 export function routePreview(checkpoint,position,minimumProgress=0,vehicleHeading=null){
   const geometry=stageGeometry(checkpoint),progress=projectedProgress(geometry,position,minimumProgress),remaining=Math.max(0,geometry.total-progress),next=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];
   const loop=featureProgress(geometry,(a,b)=>a.phase==="loop"||b.phase==="loop"),loopExit=featureProgress(geometry,(a,b)=>a.phase==="loop"&&b.phase!=="loop"),jump=Math.min(...SURFACE_GAPS.map(gap=>featureProgress(geometry,(a,b)=>Number.isInteger(a.sampleIndex)&&Number.isInteger(b.sampleIndex)&&a.sampleIndex<=gap.start&&b.sampleIndex>=gap.start)));
-  const hazards=[{kind:"jump",label:"JUMP AHEAD",along:jump,limit:150,minimum:8},{kind:"loop",label:"LOOP AHEAD",along:loop,limit:180,minimum:0}].map(feature=>({...feature,distance:feature.along-progress})).filter(feature=>feature.distance>=feature.minimum&&feature.distance<=feature.limit).sort((a,b)=>a.distance-b.distance);
+  const ledge=featureProgress(geometry,(a,b)=>OPEN_BENDS.some(zone=>a.sampleIndex===zone.start));
+  const hazards=[{kind:"ledge",label:"NO RAILS",along:ledge,limit:180,minimum:0},{kind:"jump",label:"JUMP AHEAD",along:jump,limit:150,minimum:8},{kind:"loop",label:"LOOP AHEAD",along:loop,limit:180,minimum:0}].map(feature=>({...feature,distance:feature.along-progress})).filter(feature=>feature.distance>=feature.minimum&&feature.distance<=feature.limit).sort((a,b)=>a.distance-b.distance);
   if(hazards.length){const feature=hazards[0];return{kind:feature.kind,label:feature.label,distance:Math.round(feature.distance/5)*5,progress}}
   if(next?.finish&&remaining<=110)return{kind:"finish",label:"FINISH AHEAD",distance:Math.round(remaining/5)*5,progress};
   const insideLoop=Number.isFinite(loop)&&progress>=loop&&progress<=(Number.isFinite(loopExit)?loopExit:geometry.total);if(insideLoop)return null;
