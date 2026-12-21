@@ -1,16 +1,18 @@
 {
   "title": "Jungle Jumper",
   "slug": "jungle-jumper",
-  "version": "0.1.0-alpha.1",
+  "version": "0.6.0-alpha.1",
   "release_stage": "alpha",
   "order": 1,
   "category": "Adventure",
   "source": "DaemonOS",
   "players": "Solo",
-  "controls": "Keyboard or touch",
-  "summary": "Run a long jungle route filled with pits, vines, crocodiles, rolling logs, snakes, and treasure.",
+  "controls": "Keyboard, touch or gamepad",
+  "summary": "Swing, dive and glide through 21 trails to restore the sun idol. Race a daily expedition or chase a new Arcade best.",
   "accent": "gold",
   "mark": "↗",
   "icon": "icon.webp",
+  "orientation": "landscape",
+  "mobile_ready": true,
   "metric": "score"
 }

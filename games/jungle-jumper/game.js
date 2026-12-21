@@ -1,595 +1,1069 @@
-import { createGameSurface, startLoop } from "../daemonos-shared/gameUtils.js";
-import { createScoreOverlay, getBoardIdForGame, submitFinalScore } from "../daemonos-shared/scoreSystem.js";
-import { createRetroAudio } from "../daemonos-shared/retroAudio.js";
-
-const SETTINGS_KEY = "junglejumper_settings";
-const HIGH_KEY = "junglejumper_highscore";
-
-export function createApp(osAPI) {
-  const BASE_W = 640;
-  const BASE_H = 360;
-  const GROUND_Y = 280;
-
-  const { content, ctx, clear } = createGameSurface({
-    baseWidth: BASE_W,
-    baseHeight: BASE_H,
-    className: "game-canvas",
-    fit: "contain",
-  });
-  content.style.position = "relative";
-  const scoreOverlay = createScoreOverlay({
-    parent: content,
-    getBoard: () => getBoardIdForGame("junglejumper", "classic", "normal"),
-    windowDays: 7,
-    limit: 5,
-  });
-  scoreOverlay.refresh();
-
-  const stored = localStorage.getItem(SETTINGS_KEY);
-  const settings = stored
-    ? { music: true, sfx: true, difficulty: "normal", ...JSON.parse(stored) }
-    : { music: true, sfx: true, difficulty: "normal" };
-
-  const audio = createRetroAudio({
-    musicOn: settings.music,
-    sfxOn: settings.sfx,
-    musicVolume: 0.3,
-    sfxVolume: 0.6,
-  });
-
-  const TREASURE_VALUES = [100, 200, 300, 400];
-  const WORLD_LENGTH = 48;
-  const world = [];
-
-  const makeScreen = (type, idx) => {
-    const screen = {
-      type,
-      idx,
-      pits: [],
-      hazards: [],
-      treasures: [],
-      vine: null,
-      ladder: null,
-    };
-
-    if (type === "pit" || type === "pit_vine") {
-      screen.pits.push({ x: 180, w: 180 });
-    }
-
-    if (type === "log") {
-      screen.pits.push({ x: 140, w: 240 });
-      screen.hazards.push({ type: "log", x: 140, w: 240, dir: idx % 2 ? 1 : -1, speed: 40 });
-    }
-
-    if (type === "croc") {
-      screen.pits.push({ x: 120, w: 280 });
-      screen.hazards.push({ type: "croc", x: 120, w: 280, phase: 0 });
-    }
-
-    if (type === "snake") {
-      screen.hazards.push({ type: "snake", x: 220, dir: idx % 2 ? 1 : -1, speed: 40 });
-    }
-
-    if (type === "pit_vine") {
-      screen.vine = { x: 260, length: 120, anchorY: 40, angle: Math.PI / 4, angVel: 0 };
-    }
-
-    if (type === "treasure") {
-      screen.treasures.push({ x: 260, taken: false, value: TREASURE_VALUES[idx % TREASURE_VALUES.length] });
-    }
-
-    if (type === "ladder") {
-      screen.ladder = { x: 80 + (idx % 4) * 120 };
-    }
-
-    return screen;
-  };
-
-  const pattern = [
-    "pit",
-    "pit_vine",
-    "treasure",
-    "log",
-    "snake",
-    "croc",
-    "treasure",
-    "ladder",
-  ];
-
-  for (let i = 0; i < WORLD_LENGTH; i += 1) {
-    world.push(makeScreen(pattern[i % pattern.length], i));
+import { missions, prizes, target } from "./encounters.js?v=7";
+function missionLine(i, mask) {
+  if (!missions[i]) return "";
+  const n = bits(mask);
+  return missions[i] + " · " + n + "/5 · " + (n >= 3 ? "★ " + prizes[i] : prizes[i] + " at 3");
+}
+import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=7";
+import {
+  passport,
+  seals,
+  journey,
+  enter,
+  saveFlag,
+  settle,
+  earned,
+  goal,
+  bits,
+  outfits,
+} from "./adventure.js?v=7";
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=7";
+import { trails } from "./trails.js?v=7";
+import { journal, checkpoint, complete, total } from "./journal.js?v=7";
+import { forest } from "./forest.js?v=7";
+import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=7";
+import { unlock, mute, chime, percussion } from "./music.js?v=7";
+const $ = (id) => document.getElementById(id);
+const touch = matchMedia("(pointer: coarse) and (hover: none)"),
+  rotateRequired = matchMedia("(pointer: coarse) and (hover: none) and (orientation: portrait)"),
+  reduced = matchMedia("(prefers-reduced-motion:reduce)");
+const read = (k) => {
+  try {
+    return JSON.parse(localStorage.getItem("emerald2." + k));
+  } catch {
+    return null;
   }
-
-  const underground = {
-    active: false,
-    screen: 0,
-    exits: [4, 9, 14],
+};
+const save = (k, v) => {
+  try {
+    localStorage.setItem("emerald2." + k, JSON.stringify(v));
+  } catch {}
+};
+const book = journal(read("journal"), read("trail"));
+let bank = null;
+const bestRun = () => Number(read("arcadeBest")) || 0;
+function modeLabel() {
+  if (journeyState) return modeNames[state.mode];
+  return state.mode === "expedition" ? "Expedition" : bank ? "Arcade" : "Timed practice";
+}
+let crowned = total(book) === 15;
+function storeCamp() {
+  if (journeyState) {
+    if (state.mode === "adventure") {
+      saveFlag(b, journeyState, state);
+      persist();
+    }
+    return;
+  }
+  if (state.mode === "expedition") {
+    checkpoint(book, state);
+    save("journal", book);
+  }
+}
+let state = run(),
+  screen = "title",
+  frame = 0,
+  last = 0,
+  acc = 0,
+  press = false,
+  action = false,
+  notice = "",
+  until = 0,
+  sound = read("music") !== false;
+const active = new Map(),
+  pad = [...document.querySelectorAll("[data-key]")];
+let render,
+  catchHeld = false;
+function draw(dt = 0) {
+  state.crowned = crowned || !!b.entries[20].best;
+  render?.(state, dt, screen === "title" || screen === "map", reduced.matches);
+}
+function audio() {
+  if (sound) unlock();
+  else mute();
+}
+function soundIcon() {
+  $("sound").textContent = sound ? "♫" : "×";
+  $("sound").setAttribute("aria-pressed", sound);
+}
+soundIcon();
+$("sound").onclick = () => {
+  sound = !sound;
+  save("music", sound);
+  soundIcon();
+  audio();
+  if (sound) chime("seed");
+};
+$("full").hidden = !document.fullscreenEnabled;
+$("full").onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else {
+      await document.documentElement.requestFullscreen();
+      if (touch.matches) await window.screen.orientation?.lock?.("landscape");
+    }
+  } catch {}
+};
+function clear() {
+  active.clear();
+  press = action = false;
+  pad.forEach((b) => b.classList.remove("down"));
+}
+function menu(kind, headline, subtitle, info, buttons) {
+  $("idol").setAttribute("hidden", "");
+  $("routes")?.remove();
+  screen = kind;
+  $("cover").dataset.menu = kind;
+  $("cover").scrollTop = 0;
+  $("kicker").textContent =
+    kind === "title"
+      ? "Daemoncade  /  Adventure"
+      : kind === "map"
+        ? "Expedition journal"
+        : kind === "help"
+          ? headline === "Challenges"
+            ? "Timed runs"
+            : headline === "Field kit" || headline === "Sun idol"
+              ? "Expedition camp"
+              : "How to play"
+          : modeLabel() + "  /  Trail " + (state.level + 1) + " of " + trails.length;
+  if (journeyState) $("kicker").textContent = modeNames[state.mode] + " / " + state.trail.name;
+  clear();
+  cancelAnimationFrame(frame);
+  $("hud").hidden = $("pause").hidden = true;
+  $("cover").hidden = false;
+  $("heading").replaceChildren();
+  for (const word of headline.split(" ")) {
+    $("heading").append(word, document.createElement("br"));
+  }
+  $("area").textContent = subtitle;
+  $("info").textContent = info;
+  $("actions").replaceChildren(
+    ...buttons.map(([name, fn]) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = fn;
+      return b;
+    }),
+  );
+  draw();
+}
+const passportKey = "lostKingdom";
+const b = passport(read(passportKey));
+const persist = () => save(passportKey, b);
+let journeyState = null;
+const modeNames = { adventure: "Adventure", daily: "Daily", rush: "Treasure Rush", arcade: "Arcade" };
+const today = () => new Date().toISOString().slice(0, 10);
+const high = (name) => Number(read("best." + name)) || 0;
+const details = (buttons) => {
+  for (const [n, text] of buttons.entries()) {
+    const button = $("actions").children[n],
+      label = document.createElement("strong"),
+      copy = document.createElement("span");
+    label.textContent = button.textContent;
+    copy.textContent = text;
+    button.replaceChildren(label, copy);
+  }
+};
+function title() {
+  bank = journeyState = null;
+  state = run();
+  state.x = 4.2;
+  const i = goal(b),
+    finished = b.entries[20].best;
+  menu(
+    "title",
+    "Jungle Jumper",
+    "The Lost Kingdom",
+    finished
+      ? "Dawn restored · " + seals(b) + " / 106 seals"
+      : b.frontier
+        ? "Idol pieces " + Math.floor(b.frontier / 4) + " / 5 · " + stageName(i)
+        : "Recover five idol pieces to open the Lost Kingdom.",
+    [
+      [
+        finished ? "Revisit" : b.frontier || b.saves[i] ? "Continue" : "Adventure",
+        () => begin("adventure", i),
+      ],
+      ["Arcade", () => begin("arcade")],
+      ["Camp", () => camp(i)],
+      ["Challenges", challenges],
+      ["Classic", classic],
+      ["How to play", guide],
+    ],
+  );
+  details([
+    b.frontier || b.saves[i]
+      ? "Adventure · Gate " + ((b.saves[i]?.part || 0) + 1)
+      : "Saved story · Unlimited retries",
+    "5 random trails · 3 lives" + (high("arcade") ? " · Best " + high("arcade") : ""),
+  ]);
+}
+function guide() {
+  menu(
+    "help",
+    "Field guide",
+    "Reach the golden arches",
+    (touch.matches ? "Move with ◀ ▶. Hold Jump" : "Move with A/D or arrows. Hold Space or gamepad A") +
+      " to leap and catch vines. Release past the middle, then hold again for the next vine. " +
+      (touch.matches ? "Tap Action" : "Action (E, ↓ or gamepad X)") +
+      " throws seeds, slides under logs, dives and activates bridges. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
+    [["Back", title]],
+  );
+}
+function challenges() {
+  const day = today();
+  menu(
+    "help",
+    "Challenges",
+    day + " · UTC",
+    "Daily Expedition gives everyone the same two trails, three lives and 160 seconds. Retry to beat your local best. Treasure Rush gives you 60 seconds to grab gold, with unlimited falls.",
+    [
+      ["Daily Expedition · " + high(day), () => begin("daily")],
+      ["Treasure Rush · " + high("rush"), () => begin("rush")],
+      ["Back", title],
+    ],
+  );
+}
+function camp(i) {
+  const w = region(i),
+    entry = b.entries[i],
+    old = b.saves[i];
+  const actions = [[old ? "Resume" : entry.best ? "Replay" : "Explore", () => begin("adventure", i)]];
+  if (old) actions.push(["Restart", () => begin("adventure", i, true)]);
+  actions.push(["Gear", () => kit(i)], ["Back", title]);
+  menu(
+    "map",
+    "Camp",
+    worlds[w] + " · " + Math.floor(b.frontier / 4) + "/5 pieces",
+    levels[i][1] +
+      " " +
+      (missions[i] ? missionLine(i, entry.tasks | (old?.tasks || 0)) + ". " : "") +
+      (old ? "Gate " + (old.part + 1) + " saved. " : "") +
+      (entry.best ? "Best " + entry.best + " · " + (entry.clean ? "★ Flawless" : "Try a clean run") : ""),
+    actions,
+  );
+  $("kicker").textContent = "The Lost Kingdom / " + seals(b) + " seals";
+  const list = document.createElement("div");
+  list.id = "routes";
+  const move = (name, to) => {
+    const el = document.createElement("button");
+    el.textContent = name;
+    el.onclick = () => camp(to);
+    list.append(el);
   };
-
-  let screenIndex = 0;
-  let score = 0;
-  let highScore = Number(localStorage.getItem(HIGH_KEY)) || 0;
-  let lives = 3;
-  let timeLeft = 300;
-  let state = "start";
-  let runStart = performance.now();
-  let scoreSubmitted = false;
-  let treasuresRemaining = world.reduce((sum, s) => sum + s.treasures.length, 0);
-
-  const player = {
-    x: 80,
-    y: GROUND_Y - 24,
-    vx: 0,
-    vy: 0,
-    w: 20,
-    h: 24,
-    onGround: true,
-    swing: null,
-    invuln: 0,
-  };
-
-  const input = { left: false, right: false, up: false, down: false };
-
-  const reset = () => {
-    const baseTime = settings.difficulty === "easy" ? 360 : settings.difficulty === "hard" ? 240 : 300;
-    screenIndex = 0;
-    underground.active = false;
-    underground.screen = 0;
-    score = 0;
-    lives = 3;
-    timeLeft = baseTime;
-    runStart = performance.now();
-    scoreSubmitted = false;
-    player.x = 80;
-    player.y = GROUND_Y - 24;
-    player.vx = 0;
-    player.vy = 0;
-    player.onGround = true;
-    player.swing = null;
-    player.invuln = 0;
-    world.forEach((s) => s.treasures.forEach((t) => (t.taken = false)));
-    treasuresRemaining = world.reduce((sum, s) => sum + s.treasures.length, 0);
-    state = "playing";
-    audio.startMusic([220, 196, 174, 196], 0.3);
-  };
-
-  const loseLife = () => {
-    if (player.invuln > 0) return;
-    lives -= 1;
-    player.invuln = 1.4;
-    audio.playNoise({ duration: 0.2 });
-    if (lives <= 0) {
-      state = "gameover";
-      if (score > highScore) {
-        highScore = score;
-        localStorage.setItem(HIGH_KEY, String(highScore));
-      }
-      if (!scoreSubmitted) {
-        submitFinalScore({
-          board: getBoardIdForGame("junglejumper", "classic", "normal"),
-          score,
-          runMs: Math.floor(performance.now() - runStart),
-        }).catch(() => {});
-        scoreSubmitted = true;
-      }
-      scoreOverlay.refresh();
-      audio.stopMusic();
-    } else {
-      player.x = 80;
-      player.y = GROUND_Y - 24;
-      player.vx = 0;
-      player.vy = 0;
-      player.onGround = true;
-      player.swing = null;
-    }
-  };
-
-  const currentScreen = () => (underground.active ? null : world[screenIndex % world.length]);
-
-  const updateUnderground = (dt) => {
-    player.vy = 0;
-    player.onGround = true;
-    const speed = 120;
-    player.vx = input.left ? -speed : input.right ? speed : 0;
-    player.x += player.vx * dt;
-    if (player.x < 0) {
-      underground.screen = (underground.screen + 1) % underground.exits.length;
-      player.x = BASE_W - 20;
-    }
-    if (player.x > BASE_W) {
-      underground.screen = (underground.screen + 1) % underground.exits.length;
-      player.x = 20;
-    }
-    if (input.up) {
-      const exitX = 80 + underground.exits[underground.screen] * 30;
-      if (Math.abs(player.x - exitX) < 16) {
-        underground.active = false;
-        screenIndex = (screenIndex + 4 + underground.screen) % world.length;
-        player.x = exitX;
-        player.y = GROUND_Y - 24;
-      }
-    }
-  };
-
-  const update = (dt) => {
-    if (state !== "playing") return;
-    timeLeft -= dt;
-    if (timeLeft <= 0) {
-      state = "gameover";
-      if (!scoreSubmitted) {
-        submitFinalScore({
-          board: getBoardIdForGame("junglejumper", "classic", "normal"),
-          score,
-          runMs: Math.floor(performance.now() - runStart),
-        }).catch(() => {});
-        scoreSubmitted = true;
-      }
-      scoreOverlay.refresh();
-      audio.stopMusic();
-    }
-
-    if (treasuresRemaining <= 0) {
-      state = "gameover";
-      if (!scoreSubmitted) {
-        submitFinalScore({
-          board: getBoardIdForGame("junglejumper", "classic", "normal"),
-          score,
-          runMs: Math.floor(performance.now() - runStart),
-        }).catch(() => {});
-        scoreSubmitted = true;
-      }
-      scoreOverlay.refresh();
-      audio.stopMusic();
-    }
-
-    player.invuln = Math.max(0, player.invuln - dt);
-
-    if (underground.active) {
-      updateUnderground(dt);
-      return;
-    }
-
-    const screen = currentScreen();
-
-    if (player.swing) {
-      player.swing.angVel += -0.9 * Math.sin(player.swing.angle) * dt;
-      player.swing.angle += player.swing.angVel;
-      player.x = player.swing.anchorX + Math.sin(player.swing.angle) * player.swing.length;
-      player.y = player.swing.anchorY + Math.cos(player.swing.angle) * player.swing.length;
-      if (!input.up) {
-        player.swing = null;
-        player.vx = Math.cos(player.swing?.angle || 0) * 160;
-        player.vy = -220;
-      }
-      return;
-    }
-
-    const moveSpeed = 140;
-    if (input.left) player.vx = -moveSpeed;
-    else if (input.right) player.vx = moveSpeed;
-    else player.vx = 0;
-
-    if (input.up && player.onGround) {
-      player.vy = -220;
-      player.onGround = false;
-      audio.playTone({ freq: 420, duration: 0.05 });
-    }
-
-    player.vy += 540 * dt;
-    player.x += player.vx * dt;
-    player.y += player.vy * dt;
-
-    if (player.y >= GROUND_Y - player.h) {
-      player.y = GROUND_Y - player.h;
-      player.vy = 0;
-      player.onGround = true;
-    }
-
-    if (player.x < 0) {
-      screenIndex = (screenIndex - 1 + world.length) % world.length;
-      player.x = BASE_W - 20;
-    }
-    if (player.x > BASE_W) {
-      screenIndex = (screenIndex + 1) % world.length;
-      player.x = 20;
-    }
-
-    screen.treasures.forEach((t) => {
-      if (!t.taken && Math.abs(player.x - t.x) < 16 && Math.abs(player.y - (GROUND_Y - 24)) < 10) {
-        t.taken = true;
-        treasuresRemaining -= 1;
-        score += t.value;
-        audio.playTone({ freq: 520, duration: 0.1 });
-      }
-    });
-
-    if (screen.ladder && input.down && Math.abs(player.x - screen.ladder.x) < 16) {
-      underground.active = true;
-      underground.screen = 0;
-      player.x = screen.ladder.x;
-      player.y = 220;
-      player.vy = 0;
-    }
-
-    screen.pits.forEach((pit) => {
-      if (player.x > pit.x && player.x < pit.x + pit.w && player.y >= GROUND_Y - player.h - 2) {
-        loseLife();
-      }
-    });
-
-    screen.hazards.forEach((h) => {
-      if (h.type === "snake") {
-        h.x += h.dir * h.speed * dt;
-        if (h.x < 80 || h.x > BASE_W - 80) h.dir *= -1;
-        if (Math.abs(player.x - h.x) < 14 && player.onGround) loseLife();
-      }
-      if (h.type === "log") {
-        h.x += h.dir * h.speed * dt;
-        if (h.x < 80 || h.x > BASE_W - 80) h.dir *= -1;
-        if (player.x > h.x && player.x < h.x + h.w && player.y >= GROUND_Y - player.h - 2) {
-          loseLife();
-        }
-      }
-      if (h.type === "croc") {
-        h.phase += dt;
-        if (player.x > h.x && player.x < h.x + h.w && player.y >= GROUND_Y - player.h - 2) {
-          const safeHead = Math.abs((player.x - h.x) % 60) < 20 && Math.sin(h.phase * 2) > -0.2;
-          if (!safeHead) loseLife();
-        }
-      }
-    });
-
-    if (screen.vine && input.up && Math.abs(player.x - screen.vine.x) < 18 && player.y < 120) {
-      player.swing = {
-        anchorX: screen.vine.x,
-        anchorY: screen.vine.anchorY,
-        length: screen.vine.length,
-        angle: Math.PI / 4,
-        angVel: 0,
-      };
-    }
-  };
-
-  const drawPlayer = () => {
-    ctx.fillStyle = player.invuln > 0 ? "rgba(255,255,255,0.6)" : "#f2f6ff";
-    ctx.fillRect(player.x - player.w / 2, player.y, player.w, player.h);
-    ctx.fillStyle = "#0b1118";
-    ctx.fillRect(player.x - 6, player.y + 6, 12, 6);
-  };
-
-  const draw = () => {
-    clear();
-    ctx.fillStyle = "#0b1118";
-    ctx.fillRect(0, 0, BASE_W, BASE_H);
-
-    ctx.fillStyle = "#15304a";
-    ctx.fillRect(0, GROUND_Y, BASE_W, BASE_H - GROUND_Y);
-
-    if (underground.active) {
-      ctx.fillStyle = "#101820";
-      ctx.fillRect(0, 200, BASE_W, 120);
-      const exitX = 80 + underground.exits[underground.screen] * 30;
-      ctx.fillStyle = "#6ef0c4";
-      ctx.fillRect(exitX - 6, 200, 12, 60);
-      drawPlayer();
-    } else {
-      const screen = currentScreen();
-      screen.pits.forEach((pit) => {
-        ctx.fillStyle = "#0c0f14";
-        ctx.fillRect(pit.x, GROUND_Y, pit.w, 60);
-      });
-
-      screen.hazards.forEach((h) => {
-        if (h.type === "log") {
-          ctx.fillStyle = "#c98d4a";
-          ctx.fillRect(h.x, GROUND_Y + 10, h.w, 12);
-          ctx.fillStyle = "#7c4e20";
-          ctx.fillRect(h.x + 6, GROUND_Y + 14, h.w - 12, 4);
-        }
-        if (h.type === "croc") {
-          ctx.fillStyle = "#5ab0ff";
-          ctx.fillRect(h.x, GROUND_Y + 8, h.w, 14);
-          ctx.fillStyle = "#0b1118";
-          ctx.fillRect(h.x + 6, GROUND_Y + 12, h.w - 12, 6);
-        }
-        if (h.type === "snake") {
-          ctx.fillStyle = "#ff6f91";
-          ctx.fillRect(h.x - 10, GROUND_Y - 10, 20, 8);
-        }
-      });
-
-      screen.treasures.forEach((t) => {
-        if (!t.taken) {
-          ctx.fillStyle = "#ffd166";
-          ctx.fillRect(t.x - 8, GROUND_Y - 26, 16, 16);
-        }
-      });
-
-      if (screen.vine) {
-        ctx.strokeStyle = "#6ef0c4";
-        ctx.beginPath();
-        ctx.moveTo(screen.vine.x, screen.vine.anchorY);
-        ctx.lineTo(screen.vine.x, screen.vine.anchorY + screen.vine.length);
-        ctx.stroke();
-      }
-
-      if (screen.ladder) {
-        ctx.fillStyle = "#6ef0c4";
-        ctx.fillRect(screen.ladder.x - 6, GROUND_Y - 50, 12, 50);
-      }
-
-      drawPlayer();
-    }
-
-    ctx.fillStyle = "#e6edf6";
-    ctx.font = "14px 'Avenir Next', sans-serif";
-    ctx.fillText(`Score ${score}`, 12, 22);
-    ctx.fillText(`High ${highScore}`, 130, 22);
-    ctx.fillText(`Lives ${lives}`, 260, 22);
-    ctx.fillText(`Time ${Math.ceil(timeLeft)}`, 360, 22);
-    ctx.fillText(`Treasures ${treasuresRemaining}`, 460, 22);
-
-    if (state === "start") {
-      ctx.fillStyle = "rgba(0,0,0,0.7)";
-      ctx.fillRect(0, 0, BASE_W, BASE_H);
-      ctx.fillStyle = "#f2f6ff";
-      ctx.font = "20px 'Avenir Next', sans-serif";
-      ctx.fillText("Press Enter", 260, 200);
-      ctx.font = "12px 'Avenir Next', sans-serif";
-      ctx.fillText("Arrows move • Up jump • Down enter ladder", 200, 225);
-      scoreOverlay.show("Top Scores", "Last 7 days");
-    }
-
-    if (state === "gameover") {
-      ctx.fillStyle = "rgba(0,0,0,0.7)";
-      ctx.fillRect(0, 0, BASE_W, BASE_H);
-      ctx.fillStyle = "#f2f6ff";
-      ctx.font = "20px 'Avenir Next', sans-serif";
-      ctx.fillText("Game Over", 260, 200);
-      scoreOverlay.show("Top Scores", "Last 7 days");
-    }
-    if (state === "playing") {
-      scoreOverlay.hide();
-    }
-  };
-
-  const onKeyDown = (event) => {
-    if (event.key === "Enter") {
-      if (state !== "playing") reset();
-      return;
-    }
-    if (state !== "playing") return;
-    if (event.key === "ArrowLeft") input.left = true;
-    if (event.key === "ArrowRight") input.right = true;
-    if (event.key === "ArrowUp") input.up = true;
-    if (event.key === "ArrowDown") input.down = true;
-  };
-
-  const onKeyUp = (event) => {
-    if (event.key === "ArrowLeft") input.left = false;
-    if (event.key === "ArrowRight") input.right = false;
-    if (event.key === "ArrowUp") input.up = false;
-    if (event.key === "ArrowDown") input.down = false;
-  };
-
-  document.addEventListener("keydown", onKeyDown);
-  document.addEventListener("keyup", onKeyUp);
-
-  let stopLoop = startLoop({ step: update, render: draw, isActive: () => content.isConnected });
-
-  const destroy = () => {
-    document.removeEventListener("keydown", onKeyDown);
-    document.removeEventListener("keyup", onKeyUp);
-    stopLoop?.();
-    audio.destroy();
-  };
-
-  const observer = new MutationObserver(() => {
-    if (!content.isConnected) {
-      observer.disconnect();
-      destroy();
-    }
+  if (w) move("‹ " + worlds[w - 1], 4 * w - 1);
+  for (let n = w * 4; n < Math.min(w * 4 + 4, 21); n++) {
+    const r = b.entries[n],
+      el = document.createElement("button"),
+      marks = document.createElement("small");
+    el.disabled = n > b.frontier;
+    el.setAttribute("aria-pressed", i === n);
+    el.textContent = stageName(n);
+    marks.textContent = el.disabled
+      ? "Locked"
+      : routes(n)
+          .map((_, k) => (r.seals & (1 << k) ? "◆" : "◇"))
+          .join("");
+    el.append(marks);
+    el.onclick = () => camp(n);
+    list.append(el);
+  }
+  if (w < 5 && b.frontier >= 4 * w + 4) move(worlds[w + 1] + " ›", 4 * w + 4);
+  $("area").after(list);
+}
+function kit(i) {
+  const next = outfits.find((o) => o[2] > seals(b)),
+    owned = earned(b);
+  const goals = [
+    b.entries.some((e) => e.clean) ? "★ Flawless" : "Clear without falling",
+    seals(b) >= 5 ? "★ Collector" : "Find five seals",
+    b.entries[20].best ? "★ Dawn keeper" : "Restore the idol",
+  ];
+  menu(
+    "help",
+    "Field kit",
+    seals(b) + " seals · " + outfits[b.outfit][0],
+    (owned.map((g) => g[1] + " · " + g[2]).join(" ") || "Finish The sleeping face to earn Explorer gloves.") +
+      " " +
+      (next ? next[0] + " outfit at " + next[2] + " seals. " : "") +
+      goals.join(" · ") +
+      " " +
+      [
+        "Macaw guard · Start shielded.",
+        "Cloudstep · Always double jump.",
+        "Golden sling · Start with five seeds.",
+      ]
+        .filter((_, n) => bits(b.entries[n].tasks) >= 3)
+        .join(" ") +
+      (b.frontier >= 3 ? " Revisit the falls and wall-kick up to a hidden chest." : ""),
+    [
+      [
+        "Change outfit",
+        () => {
+          b.outfit = (b.outfit + 1) % outfits.filter((o) => o[2] <= seals(b)).length;
+          persist();
+          kit(i);
+        },
+      ],
+      ["Artifacts", () => museum(i)],
+      ["Camp", () => camp(i)],
+    ],
+  );
+  $("actions").firstChild.disabled = seals(b) < 3;
+}
+function reveal() {
+  const idol = $("idol"),
+    found = Math.floor(b.frontier / 4);
+  idol.removeAttribute("hidden");
+  idol.setAttribute("aria-label", "Sun idol · " + found + " of 5 pieces");
+  Array.from(idol.querySelectorAll("[data-piece]")).forEach((p, i) => {
+    p.classList.toggle("inlaid", i < found);
   });
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  osAPI?.registerAppMenu?.("junglejumper", {
-    appName: "Jungle Jumper",
-    menus: [
-      {
-        title: "Jungle Jumper",
-        items: [
-          { label: "Reset", onClick: reset },
-          {
-            label: "Difficulty: Easy",
-            type: "radio",
-            checked: settings.difficulty === "easy",
-            onToggle: () => {
-              settings.difficulty = "easy";
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "Difficulty: Normal",
-            type: "radio",
-            checked: settings.difficulty === "normal",
-            onToggle: () => {
-              settings.difficulty = "normal";
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "Difficulty: Hard",
-            type: "radio",
-            checked: settings.difficulty === "hard",
-            onToggle: () => {
-              settings.difficulty = "hard";
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "SFX",
-            type: "checkbox",
-            checked: settings.sfx,
-            onToggle: (value) => {
-              settings.sfx = value;
-              audio.setSfxEnabled(value);
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "Music",
-            type: "checkbox",
-            checked: settings.music,
-            onToggle: (value) => {
-              settings.music = value;
-              audio.setMusicEnabled(value);
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-              if (settings.music && state === "playing") audio.startMusic([220, 196, 174, 196], 0.3);
-            },
+}
+function museum(i) {
+  menu(
+    "help",
+    "Sun idol",
+    "Temple collection",
+    pieces.map((p, n) => worlds[n] + " · " + (b.frontier >= (n + 1) * 4 ? p : "Sealed")).join("   /   "),
+    [["Back", () => kit(i)]],
+  );
+  reveal();
+}
+function begin(mode, i = 0, restart = false) {
+  bank = null;
+  const day = today();
+  journeyState = journey(
+    b,
+    mode,
+    i,
+    mode === "daily" ? Number(day.replaceAll("-", "")) : Math.floor(Math.random() * 1e8),
+    restart,
+  );
+  journeyState.key = mode === "daily" ? day : mode;
+  gate();
+}
+function gate(continuous = false) {
+  const j = journeyState;
+  state = enter(b, j);
+  $("world")
+    .querySelector("canvas")
+    .setAttribute("aria-label", modeNames[j.mode] + " · " + state.trail.name);
+  notice =
+    j.mode === "adventure"
+      ? stageName(j.i) + " · Gate " + (j.part + 1)
+      : modeNames[j.mode] + " · " + state.trail.name;
+  until = state.elapsed + 1.65;
+  storeCamp();
+  if (continuous) {
+    press = action = false;
+    acc = 0;
+    last = performance.now();
+    hud();
+    draw();
+    frame = requestAnimationFrame(loop);
+  } else play();
+}
+function resolveGate() {
+  const j = journeyState,
+    { i, mode, key } = j,
+    previous = b.frontier,
+    old = high(key),
+    outfitsBefore = seals(b);
+  const result = settle(b, j, state);
+  if (sound) chime(state.status);
+  if (result === "gate") {
+    gate(true);
+    return;
+  }
+  if (result === "next") {
+    menu(
+      "end",
+      "Trail clear",
+      worlds[j.part - 1] + " → " + worlds[j.part],
+      j.points + " points · " + (j.bonus ? "+1 life! " : "") + j.lives + " ♥ · Fresh 110s",
+      [
+        ["Next trail", () => gate()],
+        [
+          "End run",
+          () => {
+            save("best." + key, Math.max(old, j.points));
+            record(mode, "remix", j.points);
+            title();
           },
         ],
-      },
+      ],
+    );
+    return;
+  }
+  if (result === "clear") {
+    persist();
+    record(mode, "stage-" + (i + 1), j.points);
+    const upgrade = gear.find(([n]) => n > previous && n <= b.frontier);
+    const suit = outfits.find((o) => o[2] > outfitsBefore && o[2] <= seals(b));
+    const text = [
+      j.points + " pts",
+      missionLine(i, b.entries[i].tasks),
+      bits(j.mask) + " / " + routes(i).length + " seals",
+      j.falls ? j.falls + (j.falls === 1 ? " fall" : " falls") : "★ Flawless",
+      upgrade ? upgrade[1] + "! " + upgrade[2] : "",
+      suit ? suit[0] + " outfit at camp" : "",
+      i < 20
+        ? "Next · " + stageName(i + 1)
+        : seals(b) === 106
+          ? "Dawn returns. Every seal is home!"
+          : "The sun rises over the kingdom. Find the missing seals at camp.",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    menu(
+      "end",
+      i === 20 ? "Dawn restored" : i % 4 === 3 ? "Idol piece" : "Trail clear",
+      pieces[region(i)] && i % 4 === 3
+        ? pieces[region(i)] + " · " + Math.floor(b.frontier / 4) + " / 5"
+        : levels[i][0],
+      text,
+      [
+        i < 20 ? ["Next trail", () => begin("adventure", i + 1)] : ["Next goal", () => camp(goal(b))],
+        ["Camp", () => camp(i)],
+        ["Title", title],
+      ],
+    );
+    if (i % 4 === 3 || i === 20) reveal();
+    return;
+  }
+  save("best." + key, Math.max(old, j.points));
+  record(mode, mode === "daily" ? key : "remix", j.points);
+  menu(
+    "end",
+    state.status === "won" ? "Run complete" : mode === "rush" ? "Time up" : "Game over",
+    modeNames[mode] + " · " + j.points + " points",
+    (j.points > old ? "New best!" : "Best " + old) +
+      " · " +
+      j.part +
+      " trails clear · " +
+      bits(j.mask) +
+      " seals",
+    [
+      ["Play again", () => begin(mode)],
+      ["Title", title],
     ],
+  );
+}
+
+function classic() {
+  journeyState = null;
+  bank = null;
+  state = run();
+  state.x = 4.2;
+  const i = nextGoal(book),
+    allClear = book.entries.every((e) => e.best),
+    hasSave = book.saves[i]?.camp > 2;
+  const label = allClear ? "Revisit" : i || hasSave ? "Continue" : "Expedition";
+  menu(
+    "title",
+    "Jungle Jumper",
+    trails[i].name,
+    crowned
+      ? "Sun Crown earned · " + book.entries.filter((e) => e.clean).length + " / 5 flawless"
+      : total(book) + " / 15 relics · Find them all to earn the Sun Crown.",
+    [
+      [label, () => resumeTrail(i)],
+      ["Arcade", startArcade],
+      ["Trail map", () => map(i)],
+      ["Guide", help],
+      ["Main menu", title],
+    ],
+  );
+  $("kicker").textContent = "Classic · The Five Trails";
+  const descriptions = [
+    (label === "Expedition" ? "Saved adventure" : "Expedition · " + trails[i].name) + " · Unlimited retries",
+    "3 lives · 5 trails · 110s per trail" + (bestRun() ? " · Best " + bestRun() : ""),
+  ];
+  for (const [n, detail] of descriptions.entries()) {
+    const button = $("actions").children[n],
+      name = document.createElement("strong"),
+      copy = document.createElement("span");
+    name.textContent = button.textContent;
+    copy.textContent = detail;
+    button.replaceChildren(name, copy);
+  }
+}
+function startArcade() {
+  bank = { points: 0, relics: 0, lives: 3 };
+  start("arcade");
+}
+function resumeTrail(i) {
+  start("expedition", book.saves[i] || {}, i);
+}
+function map(i) {
+  state = run("expedition", {}, i);
+  state.x = 4.2;
+  const trail = trails[i],
+    r = book.entries[i],
+    old = book.saves[i];
+  const actions = [[old ? "Resume" : r.best ? "Replay" : "Explore", () => resumeTrail(i)]];
+  if (old) actions.push(["Restart", () => start("expedition", {}, i)]);
+  actions.push([
+    "Timed practice",
+    () => {
+      bank = null;
+      start("arcade", {}, i);
+    },
+  ]);
+  actions.push(["Back", classic]);
+  menu(
+    "map",
+    "Trail map",
+    total(book) + " / 15 relics · " + book.entries.filter((e) => e.clean).length + " / 5 flawless",
+    objective(book, i) + (r.best ? " Best " + r.best + "." : ""),
+    actions,
+  );
+  const list = document.createElement("div");
+  list.id = "routes";
+  trails.forEach((t, index) => {
+    const entry = book.entries[index],
+      button = document.createElement("button");
+    button.disabled = index > book.frontier;
+    button.setAttribute("aria-pressed", index === i);
+    const number = document.createElement("b"),
+      name = document.createElement("span"),
+      marks = document.createElement("small");
+    number.textContent = "0" + (index + 1);
+    name.textContent = t.name;
+    marks.textContent = button.disabled
+      ? "Locked"
+      : (entry.clean ? "★ " : entry.best ? "✓ " : "") +
+        [1, 2, 4].map((bit) => (entry.relics & bit ? "◆" : "◇")).join("");
+    button.append(number, name, marks);
+    button.onclick = () => {
+      map(index);
+      $("routes").children[index].focus({ preventScroll: true });
+    };
+    list.append(button);
   });
+  $("area").after(list);
+}
+function help() {
+  menu(
+    "help",
+    "Trail guide",
+    state.trail.name,
+    touch.matches
+      ? "Move with ◀ ▶. Hold Jump to leap and catch the vine. Release over the far bank. Tap Action by the pink flower to grow a bridge. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run."
+      : "Move with A/D or ← →. Hold Space to leap and catch the vine. Release over the far bank. Use Action (E, ↓ or gamepad X) by the flower. Esc pauses. Gamepad uses stick, A and X. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run.",
+    [["Back", classic]],
+  );
+}
+function start(mode, data = {}, level = 0) {
+  $("idol").setAttribute("hidden", "");
+  $("routes")?.remove();
+  if (mode === "expedition") bank = null;
+  state = run(mode, data, level);
+  if (bank) state.lives = bank.lives;
+  document.querySelector("canvas").setAttribute("aria-label", modeLabel() + " · " + state.trail.name);
+  state.falls = data.falls || 0;
+  state.elapsed = data.elapsed || 0;
+  until = 0;
+  storeCamp();
+  play();
+}
+function play() {
+  if (rotateRequired.matches) return;
+  clear();
+  catchHeld = state.swing;
+  audio();
+  screen = "play";
+  $("cover").hidden = true;
+  $("pause").hidden = $("hud").hidden = false;
+  last = performance.now();
+  acc = 0;
+  hud();
+  draw();
+  frame = requestAnimationFrame(loop);
+}
+function pause() {
+  clear();
+  mute();
+  if (screen !== "play") return;
+  storeCamp();
+  menu(
+    "pause",
+    "Paused",
+    state.trail.name,
+    journeyState
+      ? state.mode === "adventure"
+        ? levels[journeyState.i][1] + " Last flag saved."
+        : "Leaving ends the run. " +
+          (state.mode === "rush"
+            ? "Collect as much treasure as possible."
+            : "Find the seal for an extra life in Arcade.")
+      : `Score ${score(state) + (bank?.points || 0)} · ${countRelics(state)} of 3 relics. ` +
+          (bank
+            ? state.lives + (state.lives === 1 ? " life" : " lives") + " left. Leaving ends this run."
+            : state.mode === "arcade"
+              ? "One trail only. Your Expedition is safe."
+              : "Last flag saved. " + objective(book, state.level)),
+    [
+      ["Resume", play],
+      ["Leave trail", journeyState ? title : classic],
+    ],
+  );
+}
+$("pause").onclick = pause;
+function record(mode, difficulty, value) {
+  try {
+    window.GameScores?.record({ game: "jungle-jumper", mode, difficulty, value });
+  } catch {}
+}
+function finish() {
+  if (journeyState) return resolveGate();
+  const s = state,
+    i = s.level,
+    won = s.status === "won",
+    last = i === trails.length - 1,
+    n = score(s);
+  const summary =
+    countRelics(s) +
+    " / 3 relics · " +
+    Math.floor(s.elapsed) +
+    "s · " +
+    (s.falls ? s.falls + (s.falls === 1 ? " fall" : " falls") : won ? "★ Flawless" : "No falls");
+  const reason = s.lives ? "Time ran out" : "Out of lives";
+  if (sound) chime(s.status);
+  if (bank) {
+    const result = arcadeResult(s, bank),
+      old = bestRun();
+    save("arcadeBest", Math.max(old, result.points));
+    const details = summary + " · +" + n + " pts · Run " + result.points;
+    if (result.next !== null) {
+      const next = result.next;
+      menu(
+        "end",
+        "Trail clear",
+        s.trail.name + " → " + trails[next].name,
+        details + " · " + (result.bonus ? "+1 life! " : "") + result.lives + " ♥ · Timer resets to 110s",
+        [
+          [
+            "Next trail",
+            () => {
+              bank = result;
+              start("arcade", {}, next);
+            },
+          ],
+          [
+            "End run",
+            () => {
+              record("arcade", "five-trails", result.points);
+              classic();
+            },
+          ],
+        ],
+      );
+    } else {
+      record("arcade", "five-trails", result.points);
+      menu(
+        "end",
+        won ? "Run complete" : "Game over",
+        won ? "All five trails cleared" : reason + " · " + s.trail.name,
+        result.cleared +
+          " / 5 trails · " +
+          result.relics +
+          " / 15 relics · Score " +
+          result.points +
+          (result.points > old ? " · New best!" : " · Best " + old),
+        [
+          ["Play again", startArcade],
+          ["Title", classic],
+        ],
+      );
+    }
+    return;
+  }
+  const actions = [
+    ["Play again", () => start(s.mode, {}, i)],
+    ["Trail map", () => map(i)],
+    ["Title", classic],
+  ];
+  const id = s.mode + "." + i,
+    old = Number(read(id) ?? (!i ? read(s.mode) : 0)) || 0;
+  save(id, Math.max(old, n));
+  record(s.mode, i ? "trail-" + (i + 1) : "default", n);
+  if (s.mode === "arcade") {
+    menu(
+      "end",
+      won ? "Practice clear" : "Try again",
+      won ? s.trail.name + " complete" : reason,
+      summary + " · Score " + n + " · Best " + Math.max(n, old),
+      actions,
+    );
+    return;
+  }
+  const wasCrowned = crowned;
+  complete(book, s);
+  crowned = total(book) === 15;
+  save("journal", book);
+  const goal = nextGoal(book),
+    mastered = book.entries.every((e) => e.clean && e.relics === 7);
+  const keepGoing = !last && !book.entries.every((e) => e.best);
+  if (keepGoing) actions.unshift(["Next trail", () => resumeTrail(i + 1)]);
+  else if (!mastered) actions.unshift(["Next goal", () => map(goal)]);
+  else actions.unshift(["Arcade", startArcade]);
+  const reward =
+    crowned && !wasCrowned
+      ? "Sun Crown earned!"
+      : mastered
+        ? "All five trails mastered"
+        : last
+          ? "All five trails clear"
+          : s.trail.name + " complete";
+  const target = keepGoing
+    ? "Next · " + trails[i + 1].name
+    : mastered
+      ? "Try all five on three lives."
+      : trails[goal].name + " · " + objective(book, goal);
+  menu(
+    "end",
+    last ? "Vault open" : "Trail clear",
+    reward,
+    summary + " · Score " + n + " · " + total(book) + " / 15 collected. " + target,
+    actions,
+  );
+}
+function hint() {
+  const { x, y, swing, escape, wait, trail, level } = state;
+  const { shrine } = trail;
+  const vine = swing ? state.anchor : (trail.ropes?.find((v) => v > x) ?? trail.vine);
+  if (wait) return "Back to the flag";
+  if (journeyState && !swing && actionFor(state) === "bridge")
+    return touch.matches ? "Tap Action to grow the bridge" : "Grow a bridge · Action / E / ↓ / X";
+  if (journeyState && state.elapsed < until && notice.startsWith("★") && !swing && !escape) return notice;
+  if (journeyState && !swing) {
+    if (actionFor(state) === "throw" && target(state)?.kind === "cage")
+      return touch.matches ? "Tap Throw to free the macaw" : "E / X · Free the macaw";
+    if (
+      state.elapsed < 1.6 &&
+      journeyState.part === 0 &&
+      level === 0 &&
+      journeyState.mode === "adventure" &&
+      journeyState.i === 0
+    )
+      return touch.matches ? "Run right · Hold Jump before the gap" : "Run right · Hold Space before the gap";
+    if (journeyState.mode === "adventure" && x < 6 && journeyState.part === 0)
+      return levels[journeyState.i][1];
 
-  return {
-    title: "Jungle Jumper",
-    width: 700,
-    height: 420,
-    aspectRatio: BASE_W / BASE_H,
-    content,
-    onSuspend: () => {
-      stopLoop?.();
-      audio.stopMusic();
-    },
-    onResume: () => {
-      stopLoop = startLoop({ step: update, render: draw, isActive: () => content.isConnected });
-      if (settings.music && state === "playing") audio.startMusic([220, 196, 174, 196], 0.3);
-    },
-    reset,
-    destroy,
+    if (state.cart) return "Jump the red barriers!";
+
+    const a = actionFor(state);
+    if (a === "slide") return "Action · Slide under!";
+    if (a === "lever") return "Action · Raise the gate";
+    if (a === "dive") return "Action to dive · Jump to surface";
+    if (escape) return trail.chase + "! Run right →";
+    if (a === "throw") {
+      const p = target(state),
+        key = touch.matches ? "Throw" : "E / X";
+      if (p.kind === "cage") return key + " · Free the macaw";
+      if (p.mark) return key + " · Stop the crowned thief!";
+      if (p.kind === "beetle")
+        return touch.matches ? "Bounce on the beetle or throw a seed" : "Bounce or throw · " + key;
+      if (p.kind === "boar" && y < 1.3)
+        return touch.matches ? "Boar! Jump or throw" : "Boar! Jump or throw · " + key;
+    }
+    if (trail.mission === 1 && !state.task) {
+      const dist = trail.props.find((p) => p.kind === "ring").x - x;
+      if (dist < 13 && dist > 0) return "Leap high · Tap Jump again for the ring";
+    }
+    if (state.elapsed < until) return notice;
+    const pos = x % width,
+      k = trail.pattern[Math.floor(x / width)];
+    if (pos < 10) {
+      const tip = {
+        d: "Release, then hold Jump again",
+        q: "Hold Jump to grapple · Chain both rings",
+        w: "Jump twice at the striped wall",
+        f: "Try the upper path for gold",
+        o: "Rolling stone! Leap over it",
+        c: "Jump across their backs",
+        u: "Swim right · Dive for treasure",
+        r: "Ride the cart · Jump the barriers",
+        k: "Amber steps crumble",
+        g: "Hold Jump from the edge",
+        i: "Glide from both edges",
+        l: "Run onto the blue lily",
+        m: "Slide, then dodge the thief",
+        t: "Slide, then jump the boar",
+      };
+      if (tip[k]) return tip[k];
+    }
+  }
+  if (bank && state.elapsed < 1.4)
+    return trail.name + (level < trails.length - 1 && state.lives < 5 ? " · 3 relics earn a life" : "");
+  if (swing && catchHeld) return "Hold Jump again to control the vine";
+  if (swing) return vineTip(state.swingTime, vine).x > vine + 2 ? "Release now!" : "Hold for the far bank";
+  if (journeyState && x > trail.finish - 9) return "Through the arch →";
+  if (x > vine - 9 && x < vine) return "Hold jump near the edge to catch the vine";
+  if (actionFor(state) === "bridge")
+    return touch.matches ? "Tap Action to grow a bridge" : "Grow a bridge · Action / E / ↓ / X";
+  if (escape) return trail.chase + "! Run right →";
+  if (level) {
+    if (state.gliding) return "Hold Jump to glide";
+    const ledge = trail.ground.find(([a, b, , k]) => k && x >= a - 3 && x <= b);
+    if (ledge?.[3] === "spring") return "Run onto the blue lily · Keep moving →";
+    if (ledge?.[3] === "wind") return "Hold Jump from the edge to glide";
+    if (ledge?.[3] === "crack") return "Amber stone crumbles · Keep moving!";
+    if (x < 6) return trail.name;
+  }
+  if (state.elapsed < until) return notice;
+  if (x < 7) return touch.matches ? "Run right · Hold Jump for distance" : "Move → or D · Hold Space to jump";
+  if (trail.snakes.some((n) => x > n - 5 && x < n - 1)) return "Leap over the viper";
+  if (!journeyState && !level && x > 45 && x < 50) return "A hidden trail lies below";
+  if (!journeyState && y < -2) return "Follow the crystals →";
+  if (!journeyState && !level && x > 69 && x < 76 && y < 0) return "Jump up the steps →";
+  if (x > shrine - 6) return "Beyond the arch, keep moving!";
+  return "";
+}
+function hud() {
+  const set = (id, v) => {
+    if ($(id).textContent !== v) $(id).textContent = v;
   };
+  set("score", String((journeyState?.points || bank?.points || 0) + score(state)).padStart(5, "0"));
+  set(
+    "stage",
+    journeyState
+      ? state.mode === "adventure"
+        ? region(journeyState.i) +
+          1 +
+          "–" +
+          ((journeyState.i % 4) + 1) +
+          " · " +
+          (journeyState.part + 1) +
+          "/" +
+          routes(journeyState.i).length
+        : modeNames[state.mode] + (state.mode === "arcade" ? " " + (journeyState.part + 1) + "/5" : "")
+      : bank
+        ? "Arcade " + (state.level + 1) + "/5"
+        : state.mode === "arcade"
+          ? "Practice"
+          : "Trail " + (state.level + 1) + "/5",
+  );
+  set("relics", journeyState ? (countRelics(state) ? "◆" : "◇") : "◆ " + countRelics(state) + "/3");
+  set(
+    "clock",
+    state.limit
+      ? (state.mode === "rush" ? "" : "♥ " + state.lives + " · ") +
+          Math.ceil(state.limit - state.elapsed) +
+          "s"
+      : state.mode === "arcade"
+        ? "♥ " + state.lives + "  ·  " + Math.ceil(110 - state.elapsed) + "s"
+        : "",
+  );
+  set(
+    "pack",
+    journeyState ? "● " + state.ammo + (state.guard ? "  ⛨" : "") + (state.feather ? "  ↑↑" : "") : "",
+  );
+  set(
+    "task",
+    journeyState && state.trail.mission >= 0
+      ? (state.task ? "★ " : "") +
+          ["Rescues", "Rings", "Thieves"][journeyState.i] +
+          " " +
+          bits(journeyState.tasks | (state.task ? 1 << journeyState.part : 0)) +
+          "/5"
+      : "",
+  );
+  set("hint", hint());
+  set(
+    "jump",
+    state.swing && !catchHeld && state.x > state.anchor + 2 ? "Let go" : state.swing ? "Hold" : "Jump",
+  );
+  set(
+    "action",
+    { throw: "Throw", slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] || "Action",
+  );
+  const actionName = $("action").textContent;
+  if ($("action").getAttribute("aria-label") !== actionName)
+    $("action").setAttribute("aria-label", actionName);
+  const ready = !!actionFor(state);
+  $("action").disabled = !ready;
+  $("pad").classList.toggle("ready", ready);
+  $("progress").style.width = Math.min(100, (100 * state.x) / state.trail.finish) + "%";
 }
-
-let instance;
-export function init(container, appContext) {
-  instance = createApp(appContext);
-  container.appendChild(instance.content);
-  return instance;
+const held = (k) => [...active.values()].includes(k);
+function loop(now) {
+  if (screen !== "play") return;
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  last = now;
+  acc += dt;
+  if (!controller()) return;
+  if (sound) percussion(state.escape, state.level, state.trail.chapter);
+  const dir = Number(held("right")) - Number(held("left")),
+    jump = held("jump") || catchHeld;
+  while (acc >= STEP) {
+    tick(state, { dir, jump, press, action });
+    press = action = false;
+    acc -= STEP;
+  }
+  for (const e of state.events) {
+    if (sound) chime(e);
+    if (["rescue", "thief", "ring", "feather", "guard", "saved", "loaded"].includes(e)) {
+      const msg = {
+        rescue: "Macaw freed · Shield up!",
+        thief: "Thief stopped · Shield up!",
+        ring: "Sky ring · Shield up!",
+        feather: "Feather · Jump twice until the arch",
+        guard: "Shield · Blocks one hit",
+        saved: "Shield broke!",
+        loaded: "Seed ready",
+      };
+      if (e !== "loaded") {
+        notice = "★ " + msg[e];
+        until = state.elapsed + 1.2;
+        storeCamp();
+      }
+    }
+    if (e === "cache") {
+      notice = "Hidden chest · +500";
+      until = state.elapsed + 1.6;
+      storeCamp();
+    }
+    if (e === "theft") {
+      notice = "The monkey took a coin!";
+      until = state.elapsed + 1;
+    }
+    if (e === "fall") {
+      until = 0;
+      storeCamp();
+    }
+    if (e === "camp" && state.elapsed < until && notice.startsWith("★")) {
+      storeCamp();
+      continue;
+    }
+    if (e === "camp" || ["Sun", "Tide", "Sky", "Seal"].includes(e)) {
+      storeCamp();
+      notice = e === "camp" ? "Checkpoint" : e === "Seal" ? "Seal recovered!" : e + " relic found!";
+      until = state.elapsed + 1.4;
+    }
+  }
+  state.events.length = 0;
+  if (state.status !== "play") {
+    finish();
+    return;
+  }
+  hud();
+  draw(dt);
+  frame = requestAnimationFrame(loop);
 }
-export function start() {
-  instance?.onResume?.();
+function controller() {
+  let gamepad;
+  try {
+    gamepad = Array.from(navigator.getGamepads?.() || []).find((g) => g?.mapping === "standard");
+  } catch {
+    return true;
+  }
+  const down = (n) => gamepad?.buttons[n]?.pressed;
+  for (const [key, on] of [
+    ["left", down(14) || gamepad?.axes[0] < -0.35],
+    ["right", down(15) || gamepad?.axes[0] > 0.35],
+    ["jump", down(0)],
+    ["action", down(2)],
+  ]) {
+    if (on) setKey("pad" + key, key);
+    else if (active.has("pad" + key)) release("pad" + key);
+  }
+  if (down(9)) {
+    pause();
+    return false;
+  }
+  return true;
 }
-export function pause() {
-  instance?.onSuspend?.();
+function setKey(id, key) {
+  if (screen !== "play" || active.get(id) === key) return;
+  active.set(id, key);
+  if (key === "jump") {
+    press = true;
+    catchHeld = false;
+  }
+  if (key === "action") action = true;
+  pad.forEach((b) => b.classList.toggle("down", held(b.dataset.key)));
 }
-export function resume() {
-  instance?.onResume?.();
+function release(id) {
+  active.delete(id);
+  pad.forEach((b) => b.classList.toggle("down", held(b.dataset.key)));
 }
-export function reset() {
-  instance?.reset?.();
+for (const b of pad) {
+  b.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    setKey(e.pointerId, b.dataset.key);
+  };
+  b.onpointermove = (e) => {
+    if (!active.has(e.pointerId) || !["left", "right"].includes(b.dataset.key)) return;
+    const key = document.elementFromPoint(e.clientX, e.clientY)?.dataset.key;
+    setKey(e.pointerId, key === "left" || key === "right" ? key : "neutral");
+  };
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    b.addEventListener(type, (e) => release(e.pointerId));
 }
-export function destroy() {
-  instance?.destroy?.();
-  instance = null;
+// Keyboard or assistive activation emits a click without a pointer press.
+$("action").onclick = (e) => {
+  if (!e.detail && screen === "play") action = true;
+};
+const keys = {
+  ArrowLeft: "left",
+  KeyA: "left",
+  ArrowRight: "right",
+  KeyD: "right",
+  Space: "jump",
+  ArrowUp: "jump",
+  KeyW: "jump",
+  KeyE: "action",
+  KeyX: "action",
+  ArrowDown: "action",
+};
+addEventListener("keydown", (e) => {
+  if (rotateRequired.matches || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.code === "Escape" && !e.repeat) {
+    if (screen === "pause") play();
+    else if (screen === "help" || screen === "map") title();
+    else if (screen === "play") pause();
+    return;
+  }
+  if (e.code === "Enter" && screen !== "play" && !e.repeat && e.target.tagName !== "BUTTON") {
+    $("actions").firstChild?.click();
+    return;
+  }
+  if (screen === "play" && keys[e.code]) {
+    e.preventDefault();
+    if (!e.repeat) setKey(e.code, keys[e.code]);
+  }
+});
+addEventListener("keyup", (e) => release(e.code));
+$("world").addEventListener("playcancel", pause);
+rotateRequired.addEventListener("change", () => {
+  if (rotateRequired.matches) pause();
+  else draw();
+});
+addEventListener("message", (e) => {
+  if (e.origin === location.origin && e.source === parent && e.data?.type === "daemoncade:suspend") pause();
+});
+const canvas = document.querySelector("canvas");
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  pause();
+  $("info").textContent = "Graphics interrupted. Waiting for recovery…";
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  draw();
+  $("info").textContent = "Graphics restored.";
+});
+try {
+  render = forest(canvas, draw);
+  title();
+} catch (error) {
+  console.error(error);
+  menu("error", "Jungle Jumper", "Graphics unavailable", "Enable WebGL 2 to open the trail.", [
+    ["Retry", () => location.reload()],
+  ]);
 }

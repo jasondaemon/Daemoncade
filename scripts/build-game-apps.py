@@ -24,7 +24,7 @@ for metadata in sorted((ROOT / 'games').glob('*/game.json')):
         'background_color': '#081522', 'theme_color': '#081522',
         'icons': [{'src': 'app-icon.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'}],
     }
-    if game['slug'] in ('neon-breaker', 'circuit-rush'):
+    if game['slug'] in ('neon-breaker', 'circuit-rush', 'jungle-jumper'):
         manifest['orientation'] = game['orientation']
     (folder / 'app-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     subprocess.run(['sips', '-s', 'format', 'png', '-z', '512', '512',

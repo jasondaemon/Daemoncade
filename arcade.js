@@ -1,4 +1,4 @@
-import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=r42";
+import {readSessions,resumeURL} from "./arcade/rooms/sessions.mjs?v=r53";
 import { nickname, readName, saveName, roomRecord } from "./arcade/profile.mjs";
 import { isRoomOrigin } from "./arcade/rooms/environment.mjs?v=multiplayer-1";
 import {
@@ -15,7 +15,7 @@ import {
   artURL,
   releaseStage,
   multiplayerKind,
-} from "./arcade/model.mjs?v=release-filters-2";
+} from "./arcade/model.mjs?v=party-release-1";
 
 const $ = (selector) => document.querySelector(selector);
 const shelf = $("#games"),
@@ -217,8 +217,8 @@ function select(
     const rooms = game.multiplayer?.online === true && isRoomOrigin(location.origin);
     $(".stage-actions").classList.toggle("has-rooms", rooms);
     $("#stage-mode-note").hidden = !rooms;
-    $("#stage-mode-note").textContent = ["tic-tac-toe","connect-four","checkers","dots-and-boxes","hangman","paddle-duel","spacefighter","canyon-crawler","orbit-run","snake"].includes(game.slug) ? "Private rooms · 2 players" : game.slug === "squigglekin" ? "Private rooms · 2–12 players" : game.slug === "chess" ? "Private rooms · 2–3 players" : game.slug === "racecar" ? "Private rooms · 2–8 players" : "Private rooms · 2–4 players";
-    const playLabel = game.slug === "squigglekin" ? "One device" : rooms ? "Solo Play" : "Play now";
+    $("#stage-mode-note").textContent = ["tic-tac-toe","connect-four","checkers","dots-and-boxes","hangman","paddle-duel","spacefighter","canyon-crawler","orbit-run","snake"].includes(game.slug) ? "Private rooms · 2 players" : game.slug === "hollow-creek" ? "Private rooms · 5–12 players" : ["mindtwins","caption-chaos"].includes(game.slug) ? "Private rooms · 3–12 players" : game.slug === "squigglekin" ? "Private rooms · 2–12 players" : game.slug === "chess" ? "Private rooms · 2–3 players" : game.slug === "racecar" ? "Private rooms · 2–8 players" : "Private rooms · 2–4 players";
+    const playLabel = ["mindtwins","squigglekin","hollow-creek","caption-chaos"].includes(game.slug) ? "One device" : rooms ? "Solo Play" : "Play now";
     play.querySelector("span").textContent = playLabel;
     for (const action of ["host", "join"]) {
       const link = $("#"+action+"-room");
@@ -269,7 +269,7 @@ function tile(game) {
   image.alt = "";
   image.loading = "lazy";
   image.decoding = "async";
-  image.src = iconURL(game);
+  image.src = ART[game.slug]?.tile ? artURL(game) : iconURL(game);
   image.onerror = () =>
     image.replaceWith(span("tile-placeholder", game.title[0]));
   cover.append(image, span("tile-badge", "SELECTED"));
