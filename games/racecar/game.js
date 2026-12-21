@@ -2,7 +2,7 @@ import {contract,completeContract,recordKey,sampleTrial,loadGhost,saveTrial} fro
 import {gearbox} from './dynamics.js?v=51';
 import { Run, safeSpeed, curveAt, clamp } from "./rules.js?v=51";
 import { resultPresentation } from './results.js?v=39';
-import { RoadScene } from "./view.js?v=52";
+import { RoadScene } from "./view.js?v=54";
 import { FrameDiagnostics } from './performance.js?v=39';
 import { captureMotion, interpolateMotion } from './render-motion.js?v=39';
 import { Sound } from "./sound.js?v=50";
