@@ -11,7 +11,7 @@ assert.match(game,/=await Promise\.all\(\[/,"Alpine uses the shared licensed PBR
 assert.doesNotMatch(game,/=largeVenue\?await Promise\.all/,"PBR maps must not be restricted to large venues");
 assert.match(game,/sampleScenario=finishCaptureMode\|\|renderTelemetryMode&&testParams\.get\("scenario"\)==="sample"/,"sample placement remains test-page-only");
 assert.match(game,/finishCaptureMode=testMode&&testParams\.get\("finishCapture"\)==="1"/,"finish capture remains test-page-only");
-assert.match(game,/ACTIVE_TRACK_ID!=="alpine-sprint"&&ACTIVE_TRACK_ID!=="skyline-gauntlet"\)scene\.add\(basin\)/,"flat legacy basin no longer masks Alpine or overlaps Skyline terrain");
+assert.doesNotMatch(game,/scene\.add\(basin\)/,"no course should render an overlapping flat basin");
 assert.match(game,/landscape-details\.js\?v=0\.6\.0-tour/,"game imports the current landscape revision");
 assert.match(game,/venue-terrain\.js\?v=0\.5\.0-alpha138-skyline-atmosphere/,"game imports the current terrain revision");
 assert.match(game,/environment-presentation\.js\?v=0\.5\.0-alpha138-skyline-atmosphere/,"game imports the current horizon revision");

@@ -14,5 +14,5 @@ assert.match(landscape,/venue-terrain\.js\?v=0\.5\.0-alpha138-skyline-atmosphere
 assert.match(await readFile(new URL("skyline-environment.js",root),"utf8"),/venue-terrain\.js\?v=0\.5\.0-alpha138-skyline-atmosphere/,"terminal grounding must load the current terrain sampler");
 assert.match(venueTerrain,/roughnessMap:skyline\?null:maps\.roughness\|\|null/,"Skyline terrain must not re-enable the aliased roughness texture");
 assert.doesNotMatch(game,/debugRender/,"render-isolation hooks must not ship");
-assert.match(game,/ACTIVE_TRACK_ID==="skyline-gauntlet"\?4200:800/,"only Skyline extends the camera horizon");
+assert.match(game,/4\*Math\.max\(VENUE\.halfX,VENUE\.halfZ\)/,"camera horizon must fit the sky dome from the edge of every venue");
 console.log("Skyline environment cache graph passed");

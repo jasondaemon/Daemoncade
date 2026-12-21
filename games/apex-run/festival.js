@@ -1,5 +1,6 @@
+import { plantValley } from "./valley.js?v=1";
 // One instanced batch per geometry per district. Coordinates follow the physical road bank.
-export function dress(T, scene, samples, event, id, car, quality, gaps = []) {
+export function dress(T, scene, samples, event, id, car, quality, gaps = [], ground) {
   const color = { boost: 0x56ffa9, grip: 0xffca36, dirt: 0xc17641, ice: 0x7cd6ff, cut: 0xff3765 };
   const skyline = id === "skyline-gauntlet" || event?.tier === 3,
     coast = id === "harbor-run",
@@ -73,10 +74,10 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = []) {
             .clone()
             .addScaledVector(side, (sign * width) / 2)
             .addScaledVector(up, 4.5);
-          part(cube, v.x, v.y, v.z, tunnel ? 3.9 : 0.85, 10, 0.68, 0x27394e, false, rot);
+          part(cube, v.x, v.y, v.z, tunnel ? 2.94 : 0.85, 10, 0.68, 0x27394e, false, rot);
         }
         const v = p.clone().addScaledVector(up, 9);
-        part(cube, v.x, v.y, v.z, tunnel ? 3.9 : 1.15, 0.9, width + 1, 0x344657, false, rot);
+        part(cube, v.x, v.y, v.z, tunnel ? 2.94 : 1.15, 0.9, width + 1, 0x344657, false, rot);
         if (arch || dist % 14 < 4) {
           v.addScaledVector(up, -0.5);
           part(cube, v.x, v.y, v.z, 0.6, 0.12, width - 1, accent, true, rot);
@@ -98,42 +99,46 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = []) {
       }
     }
     for (const sign of [-1, 1]) {
-      strip(
-        sign * (a.width / 2 - 0.8),
-        0.075,
-        1,
-        3.55,
-        Math.floor(dist / 6.4) % 2 ? 0xf5f4df : accent,
-        false,
-      );
       if (Math.floor(dist) % 24 < 3) strip(sign * (a.width / 2 - 0.15), 0.74, 0.12, 2, accent, true);
     }
     if (event && Math.abs(p.x - zone) < 18 && Math.abs(p.z - event.definition.route[2].z) < 19)
-      strip(0, 0.08, a.width - 2, 2, color[event.effect], true);
+      for (const sign of [-1, 1]) {
+        const width = a.width / 2 - 1.8;
+        strip(sign * (width / 2 + 0.35), 0.14, width, 1.8, color[event.effect], true);
+      }
     if (dist > next) {
       flush();
       next += 220;
     }
   }
   flush();
-  const n = quality === "low" ? 30 : 74;
+  if (event) plantValley(T, scene, samples, event, ground, quality);
+  const n = event ? 0 : quality === "low" ? 30 : 74;
   for (let i = 0; i < n; i++) {
-    const a = i * 2.4,
+    const a = (i * Math.PI * 2) / n,
       u = (1 + Math.sin(i * 731)) / 2,
-      x = event
-        ? (u - 0.5) * event.half * 2
-        : Math.cos(a) * (coast ? 890 : skyline ? 1270 : id === "summit-circuit" ? 870 : 280);
-    const z = event
-      ? (i % 2 ? 1 : -1) * (event.depth - 48 + 40 * Math.cos(i * 2))
-      : Math.sin(a) * (coast ? 650 : skyline ? 785 : id === "summit-circuit" ? 600 : 275);
+      x = Math.cos(a) * (coast ? 890 : skyline ? 1270 : id === "summit-circuit" ? 870 : 280);
+    const z = Math.sin(a) * (coast ? 650 : skyline ? 785 : id === "summit-circuit" ? 600 : 275);
     if (skyline) {
       const height = 40 + 145 * u;
       part(cube, x, height / 2, z, 24, height, 24, 0x18304f);
       part(cube, x, height, z, 24.5, 1.8, 24.5, i % 2 ? accent : 0x39f8fe, true);
       for (let k = 6; k < height; k += 7) part(cube, x, k, z, 24.2, 0.8, 24.2, 0x6684cc, true);
     } else if (coast) {
-      part(cube, x, 10, z, 45, 20, 25, 0x304460);
-      part(cube, x, 22, z, 44, 4, 23, accent);
+      // Alternating dockyards and headlands leave open water between them.
+      if (i % 7 < 3) {
+        const h = 58 + u * 118;
+        part(rock, x, h * 0.16, z, 113, h, 88, 0x93af93);
+      } else {
+        const h = 18 + u * 24;
+        part(cube, x, h / 2, z, 43, h, 26, 0x405670);
+        part(cube, x, h + 1.5, z, 44, 3, 27, accent);
+        if (i % 3 === 0) {
+          part(cube, x, h + 28, z, 7, 56, 7, 0xc5c3ab);
+          part(cube, x, h + 48, z, 7.5, 7, 7.5, 0xc83926);
+          part(cube, x, h + 57, z, 3, 2, 3, 0xff5031, true);
+        }
+      }
     } else {
       const h = 90 + 100 * u,
         r = 55 + 27 * u;

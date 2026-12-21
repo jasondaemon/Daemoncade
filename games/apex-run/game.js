@@ -1,7 +1,7 @@
 import {startLine} from "./start-line.js?v=1";
 import {stuntDrive} from "./stunt-drive.js?v=1";
 import {cameraCells,inputs,drivers} from "./cockpit.js?v=1";
-import {dress,sceneryRange,detailCar} from "./festival.js?v=3";
+import {dress,sceneryRange,detailCar} from "./festival.js?v=4";
 import {events} from "./tour.js?v=2";
 const paramsGrid=new URLSearchParams(location.search),privateRace=paramsGrid.has("seat")&&parent!==window;
 let gridStarted=!privateRace,cameraMode=0;
@@ -47,7 +47,7 @@ import {addHarborWaterfront} from "./harbor-waterfront.js?v=0.6.0-tour";
 import {addHarborServiceDistrict} from "./harbor-service-district.js?v=0.6.0-tour";
 import {addHarborRouteCampus} from "./harbor-route-campus.js?v=0.6.0-tour";
 import {addVenueTerrain} from "./venue-terrain.js?v=0.5.0-alpha138-skyline-atmosphere";
-import {naturalLightingProfile,renderTrackBox} from "./scene-lighting.js?v=0.5.0-alpha108-visible-sun-integrated";
+import {naturalLightingProfile,renderTrackBox} from "./scene-lighting.js?v=0.5.0-alpha108-visible-sun-integrated-2";
 import {raceAssetFor,resolveSelection} from "./car-catalog.js?v=0.6.0-tour";
 import {createRaceCarVisual} from "./car-visual-adapter.js?v=0.6.0-tour";
 import {gateCameraOpacity,gateStructureDistance} from "./camera-gate-fade.js?v=0.5.0-alpha87-camera2";
@@ -70,7 +70,7 @@ const reservoirScenario=renderTelemetryMode&&testParams.get("scenario")==="reser
 const waterfrontScenario=renderTelemetryMode&&testParams.get("scenario")==="waterfront";
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)").matches;
 const largeVenue=VENUE.halfX>300;scene.background=new THREE.Color(0x8dc9ed);scene.fog=largeVenue?new THREE.FogExp2(0x8fb7c9,.00072):new THREE.Fog(0x8dc9ed,160,430);
-const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,ACTIVE_TRACK_ID==="skyline-gauntlet"?4200:800);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.32,Math.max(1000,4*Math.max(VENUE.halfX,VENUE.halfZ)));
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:"high-performance"});
 installGraphicsLifecycle({window,renderer});
 renderer.setSize(innerWidth,innerHeight,false);renderer.shadowMap.type=THREE.PCFShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
@@ -97,7 +97,7 @@ const [asphaltColor,asphaltNormal,asphaltRoughness,garageColor,garageNormal,gara
   qualityProfile.id==="low"?null:loadTexture("./assets/polyhaven/concrete-road-barrier/textures/concrete_road_barrier_nor_gl_1k.jpg"),
   loadTexture("./assets/polyhaven/concrete-road-barrier/textures/concrete_road_barrier_arm_1k.jpg")
 ]);
-const grassMetres=1.4;for(const texture of[grassColor,grassNormal,grassRoughness])if(texture)texture.repeat.set(VENUE.halfX*2/grassMetres,VENUE.halfZ*2/grassMetres);
+// Terrain already has world-space UVs, one tile per 1.4 metres.
 for(const texture of[concreteColor,concreteNormal,concreteArm])if(texture)texture.repeat.set(1,1);
 const world=new RAPIER.World({x:0,y:VEHICLE.gravity,z:0});world.integrationParameters.dt=1/120;
 const meshes=[],keys=new Set(),course=[],roadColliders=new Set(),supportColliders=[];
@@ -147,8 +147,42 @@ const railMat=new THREE.MeshStandardMaterial({color:0x38d9ef,emissive:0x07667a,e
 function railRuns(samples,side,gaps=[]){const runs=[];let current=[];for(let index=0;index<samples.length;index++){const omitted=gaps.some(gap=>(gap.side===side||gap.side==="both")&&index>=gap.start&&index<=gap.end);if(omitted){if(current.length>1)runs.push(current);current=[];continue}const edge=samples[index][side],up=samples[index].up||{x:0,y:1,z:0};current.push(new THREE.Vector3().copy(edge).addScaledVector(up,railCenter))}if(current.length>1)runs.push(current);return runs}
 function addRails(samples,gaps=[]){for(const side of["left","right"])for(const points of railRuns(samples,side,gaps)){const curve=new THREE.CatmullRomCurve3(points,false,"centripetal"),segments=Math.max(2,Math.ceil(points.length/qualityProfile.railStride)),mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,.24,qualityProfile.railRadial,false),railMat);mesh.castShadow=true;scene.add(mesh)}const data=buildRailColliderMesh(samples,RAIL_PROFILE.height,gaps),geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(data.positions,3));geometry.setIndex(data.indices);geometry.computeVertexNormals();const wall=new THREE.Mesh(geometry,railWallMat);wall.castShadow=true;wall.receiveShadow=true;scene.add(wall);course.push(wall);world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(data.positions),new Uint32Array(data.indices)).setFriction(.08).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min).setRestitution(.08).setCollisionGroups(RAIL_COLLISION_GROUPS))}
 const mainRailGaps=[...(SPLIT_LAYOUT?[{side:SPLIT_LAYOUT.gapSide,start:SPLIT_LAYOUT.entrySample-SPLIT_LAYOUT.gapRadius,end:SPLIT_LAYOUT.entrySample+SPLIT_LAYOUT.gapRadius},{side:SPLIT_LAYOUT.gapSide,start:SPLIT_LAYOUT.mergeSample-SPLIT_LAYOUT.gapRadius,end:SPLIT_LAYOUT.mergeSample+SPLIT_LAYOUT.gapRadius}]:[]),...STUNT_RAIL_GAPS];addRails(roadData.samples,mainRailGaps);addRails(finishRunoffSamples);for(const branch of BRANCH_ROADS)addRails(branch.surfaceSamples);
-function edgeRibbon(side,inset=.8){const positions=[],colors=[],indices=[],stripeSamples=Math.max(1,Math.round(5*ROAD_STEPS_PER_SEGMENT/22));for(let i=0;i<roadData.samples.length;i++){const sample=roadData.samples[i],edge=sample[side],toward={x:sample.x-edge.x,y:sample.y-edge.y,z:sample.z-edge.z},length=Math.hypot(toward.x,toward.y,toward.z)||1,inner={x:edge.x+toward.x/length*inset,y:edge.y+toward.y/length*inset+.035,z:edge.z+toward.z/length*inset};positions.push(edge.x,edge.y+.04,edge.z,inner.x,inner.y,inner.z);const alternate=Math.floor(i/stripeSamples)%2===0,c=alternate?new THREE.Color(0xf4f8fa):new THREE.Color(0x0dcbe2);for(let j=0;j<2;j++)colors.push(c.r,c.g,c.b);if(i&&!SURFACE_GAPS.some(gap=>i>gap.start&&i<=gap.end)){const a=(i-1)*2,b=i*2;indices.push(a,b,a+1,b,b+1,a+1)}}const geometry=new THREE.BufferGeometry();geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));geometry.setIndex(indices);geometry.computeVertexNormals();return geometry}
-const curbMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.48,metalness:.08});for(const side of["left","right"]){const curb=new THREE.Mesh(edgeRibbon(side),curbMaterial);curb.receiveShadow=true;scene.add(curb)}
+// A single continuous curb per side follows the deck normal through inversions.
+function edgeRibbon(side,inset=1.12){
+  const positions=[],colors=[],indices=[];
+  let distance=0;
+  const paint=[new THREE.Color(0xf5f4df),new THREE.Color(
+    ACTIVE_TRACK_ID==="skyline-gauntlet"||activeTrack().tier===3?0xff3984:ACTIVE_TRACK_ID==="harbor-run"?0xff8131:0xffbc32
+  )];
+  let previous;
+  for(let i=0;i<ROAD_SAMPLES.length;i++){
+    const sample=ROAD_SAMPLES[i],before=ROAD_SAMPLES[Math.max(0,i-1)],after=ROAD_SAMPLES[Math.min(ROAD_SAMPLES.length-1,i+1)];
+    const forward=new THREE.Vector3().subVectors(after,before);
+    const up=new THREE.Vector3().subVectors(sample.left,sample.right).cross(forward).normalize();
+    const outer=new THREE.Vector3().copy(sample[side]).addScaledVector(up,.065);
+    const inner=outer.clone().addScaledVector(new THREE.Vector3().subVectors(sample,sample[side]).normalize(),inset);
+    if(i){
+      const last=ROAD_SAMPLES[i-1];
+      distance+=Math.hypot(sample.x-last.x,sample.y-last.y,sample.z-last.z);
+      if(!SURFACE_GAPS.some(gap=>i>gap.start&&i<=gap.end)){
+        const a=positions.length/3,c=paint[Math.floor(distance/6.4)%2];
+        for(const point of [...previous,outer,inner]){
+          positions.push(point.x,point.y,point.z);
+          colors.push(c.r,c.g,c.b);
+        }
+        indices.push(a,a+2,a+1,a+2,a+3,a+1);
+      }
+    }
+    previous=[outer,inner];
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  return geometry
+}
+const curbMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,side:THREE.DoubleSide,metalness:.08});for(const side of["left","right"]){const curb=new THREE.Mesh(edgeRibbon(side),curbMaterial);curb.receiveShadow=true;scene.add(curb)}
 for(const spec of buildSupportSpecs(roadData.samples)){const pier=new THREE.Mesh(new THREE.CylinderGeometry(.72,1.55,spec.pierHeight,8),materials.stadium);pier.position.set(spec.x,spec.pierY,spec.z);pier.castShadow=true;pier.receiveShadow=true;scene.add(pier);const cap=new THREE.Mesh(new THREE.BoxGeometry(5,spec.capHeight,2.2),materials.bank);cap.position.set(spec.x,spec.capY,spec.z);cap.quaternion.set(spec.rotation.x,spec.rotation.y,spec.rotation.z,spec.rotation.w);cap.castShadow=true;scene.add(cap)}
 const obstacleMaterial=new THREE.MeshStandardMaterial({color:0xe8d8b5,roughness:.72,metalness:.08}),islandMaterial=new THREE.MeshStandardMaterial({color:0x29343a,roughness:.48,metalness:.3}),islandEdgeMaterial=new THREE.MeshStandardMaterial({color:0xffc43d,emissive:0x382400,emissiveIntensity:.45,roughness:.34,metalness:.22});for(const obstacle of INTENTIONAL_OBSTACLES){const isIsland=obstacle.profile==="island",mesh=new THREE.Mesh(new THREE.CylinderGeometry(obstacle.radius,obstacle.radius*1.12,obstacle.height,isIsland?24:12),isIsland?islandMaterial:obstacleMaterial);mesh.position.set(obstacle.x,obstacle.y,obstacle.z);mesh.quaternion.set(obstacle.rotation.x,obstacle.rotation.y,obstacle.rotation.z,obstacle.rotation.w);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);if(isIsland){const rim=new THREE.Mesh(new THREE.TorusGeometry(obstacle.radius*1.04,.13,6,28),islandEdgeMaterial);rim.rotation.x=Math.PI/2;rim.position.y=-obstacle.height/2+.13;mesh.add(rim);for(const localX of[-.55,.55]){const bollard=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.72,10),islandEdgeMaterial);bollard.position.set(localX,obstacle.height/2+.36,0);mesh.add(bollard)}}course.push(mesh);world.createCollider(RAPIER.ColliderDesc.cylinder(obstacle.height/2,obstacle.radius).setTranslation(obstacle.x,obstacle.y,obstacle.z).setRotation(obstacle.rotation).setFriction(.18).setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min).setRestitution(.06))}
 function splitCue(sample,color){const geometry=new THREE.PlaneGeometry(5,2);geometry.rotateX(-Math.PI/2);const material=new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.75,roughness:.5,side:THREE.DoubleSide}),mesh=new THREE.Mesh(geometry,material),pose=roadPoseNear(sample,.1);mesh.position.set(pose.x,pose.y,pose.z);mesh.quaternion.set(pose.rotation.x,pose.rotation.y,pose.rotation.z,pose.rotation.w);scene.add(mesh)}if(SPLIT_LAYOUT&&BRANCH_ROADS.length){splitCue(ROAD_SAMPLES[SPLIT_LAYOUT.entrySample+18],0x55efff);splitCue(BRANCH_ROADS[0].samples[14],0xffc43d)}
@@ -158,9 +192,8 @@ function grandstand(x,z,rotation,length=92,accent=0){const group=new THREE.Group
 function fitAsset(asset,{x,y,z,width,height,depth,rotation=0,castShadow=true}){const model=asset.clone(true),box=new THREE.Box3().setFromObject(model),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),scale=Math.min(width/Math.max(size.x,.001),height/Math.max(size.y,.001),depth/Math.max(size.z,.001)),group=new THREE.Group();model.scale.setScalar(scale);model.position.copy(center).multiplyScalar(-scale);model.traverse(object=>{if(object.isMesh){object.castShadow=castShadow;object.receiveShadow=true}});group.add(model);group.position.set(x,y+height/2,z);group.rotation.y=rotation;scene.add(group);return group}
 function addTrackGantry(sample){const pose=roadPoseNear(sample,.04),group=new THREE.Group(),layout=gantryLayout(sample.width),half=layout.half,height=layout.height,frameMat=new THREE.MeshStandardMaterial({color:0x26343b,metalness:.7,roughness:.28}),trimMat=new THREE.MeshStandardMaterial({color:0x55eaff,emissive:0x163b44,emissiveIntensity:.65,metalness:.45,roughness:.25});for(const side of[-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(layout.postWidth,height,layout.postWidth),frameMat);post.position.set(0,height/2,side*half);post.castShadow=true;group.add(post);const trim=new THREE.Mesh(new THREE.BoxGeometry(.68,.22,.68),trimMat);trim.position.set(.02,height*.72,side*half);group.add(trim)}const beam=new THREE.Mesh(new THREE.BoxGeometry(.68,.72,half*2+.62),frameMat);beam.position.y=height;beam.castShadow=true;group.add(beam);const lightBar=new THREE.Mesh(new THREE.BoxGeometry(.72,.15,sample.width*.72),trimMat);lightBar.position.set(-.37,height-.14,0);group.add(lightBar);group.position.set(sample.x,sample.y,sample.z);group.quaternion.set(pose.rotation.x,pose.rotation.y,pose.rotation.z,pose.rotation.w);scene.add(group);return{half,height}}
 const racingModels=largeVenue&&INTENTIONAL_OBSTACLES.length?await loadOptionalAssets(assetLoader,["barrierRed","barrierWhite"]):{},detailedBarrier=largeVenue?(!activeTrack().definition&&qualityProfile.id==="high"?await assetLoader.loadAsync("./assets/polyhaven/concrete-road-barrier/concrete_road_barrier_1k.gltf").then(result=>result.scene).catch(()=>makeBarrierLOD(THREE,"medium")):makeBarrierLOD(THREE,qualityProfile.id)):null;VENUE.stands.forEach((stand,index)=>{grandstand(stand.x,stand.z,stand.rotation,stand.length,index)});if(largeVenue){const start=ROAD_SAMPLES[START_SPAWN_SAMPLE_INDEX],paddockPose=roadPoseNear(start);addPaddockArchitecture(THREE,scene,start,paddockPose.rotation,{garageColor,garageNormal,garageArm});if(detailedBarrier)for(const offset of[-7,0]){const sample=ROAD_SAMPLES[Math.max(0,START_SPAWN_SAMPLE_INDEX+offset)],edge=sample.right,dx=edge.x-sample.x,dy=edge.y-sample.y,dz=edge.z-sample.z,length=Math.hypot(dx,dy,dz)||1,pose=roadPoseNear(sample),barrier=fitAsset(detailedBarrier,{x:edge.x+dx/length*1.5,y:edge.y+.06,z:edge.z+dz/length*1.5,width:4.4,height:1.1,depth:.9,castShadow:detailedStartBarrierCastsShadow(ACTIVE_TRACK_ID)});barrier.quaternion.set(pose.rotation.x,pose.rotation.y,pose.rotation.z,pose.rotation.w)}if(INTENTIONAL_OBSTACLES.length){const paddock=ROAD_SAMPLES[INTENTIONAL_OBSTACLES[0].sampleIndex];addTrackGantry(paddock)}for(const [index,obstacle] of INTENTIONAL_OBSTACLES.entries()){if(obstacle.profile==="island")continue;const asset=racingModels[index%2?"barrierWhite":"barrierRed"];if(asset){const marker=fitAsset(asset,{x:obstacle.x,y:obstacle.y-obstacle.height/2+.15,z:obstacle.z,width:5,height:1.05,depth:.8});marker.quaternion.set(obstacle.rotation.x,obstacle.rotation.y,obstacle.rotation.z,obstacle.rotation.w)}else addBox({x:obstacle.x,y:obstacle.y-obstacle.height/2+.55,z:obstacle.z,hx:2.5,hy:.5,hz:.4,ry:Math.atan2(obstacle.rotation.y,obstacle.rotation.w)*2,material:index%2?materials.runoff:materials.edge,collider:false})}}
-const basinMat=materials.grass,basinGeometry=new THREE.CircleGeometry(VENUE.basinRadius,largeVenue?96:64),basinUV=basinGeometry.attributes.uv;for(let index=0;index<basinUV.count;index++)basinUV.setXY(index,basinUV.getX(index)*VENUE.basinRadius/VENUE.halfX,basinUV.getY(index)*VENUE.basinRadius/VENUE.halfZ);const basin=new THREE.Mesh(basinGeometry,basinMat);basin.rotation.x=-Math.PI/2;basin.scale.set(1.08,.86,1);basin.position.set(VENUE.centerX,.38,VENUE.centerZ);basin.receiveShadow=true;if(ACTIVE_TRACK_ID!=="alpine-sprint"&&ACTIVE_TRACK_ID!=="skyline-gauntlet")scene.add(basin);
 let alpineDistrict=null;if(!largeVenue){const start=ROAD_SAMPLES[START_SPAWN_SAMPLE_INDEX],paddockPose=roadPoseNear(start),heroSample={...start,width:start.width+46};addPaddockArchitecture(THREE,scene,heroSample,paddockPose.rotation,{garageColor,garageNormal,garageArm});alpineDistrict=addAlpineStartDistrict(THREE,scene,start,paddockPose.rotation,qualityProfile.id)}
-addVenueTerrain(THREE,scene,VENUE,ROAD_SAMPLES,ACTIVE_TRACK_ID,qualityProfile.id,{color:grassColor,normal:grassNormal,roughness:alpineNatural?null:grassRoughness});
+const ground=addVenueTerrain(THREE,scene,VENUE,ROAD_SAMPLES,ACTIVE_TRACK_ID,qualityProfile.id,{color:grassColor,normal:grassNormal,roughness:alpineNatural?null:grassRoughness});
 if(ACTIVE_TRACK_ID!=="harbor-run"&&!activeTrack().definition)addStadiumFill(THREE,scene,VENUE,ROAD_SAMPLES,qualityProfile.id,{concreteColor,concreteNormal,concreteArm});
 let reservoirLayout=null;if(SURFACE_GAPS.length&&reservoirTrackEnabled(ACTIVE_TRACK_ID)){const gap=SURFACE_GAPS[0],start=ROAD_SAMPLES[gap.start],end=ROAD_SAMPLES[gap.end];reservoirLayout=addReservoirArchitecture(THREE,scene,start,end,.35,{concreteColor,concreteNormal,concreteArm}).layout}
 if(ACTIVE_TRACK_ID!=="harbor-run")await addLandscapeDetails(THREE,scene,assetLoader,ROAD_SAMPLES,qualityProfile.id,{color:grassColor,normal:grassNormal,roughness:grassRoughness},ACTIVE_TRACK_ID);
@@ -256,7 +289,7 @@ let number=1;
 try{number=Number(localStorage.getItem("apex-run:number"))||1}catch{}
 detailCar(THREE,car,wheelMeshes,selectedGarage.cosmetic.palette,privateRace?1+Number(paramsGrid.get("seat")):clamp(number,1,99));
 const rangeUpdate=sceneryRange(THREE,scene,qualityProfile.id);
-const scenery=dress(THREE,scene,ROAD_SAMPLES,activeTrack().definition?activeTrack():null,ACTIVE_TRACK_ID,car,qualityProfile.id,SURFACE_GAPS);
+const scenery=dress(THREE,scene,ROAD_SAMPLES,activeTrack().definition?activeTrack():null,ACTIVE_TRACK_ID,car,qualityProfile.id,SURFACE_GAPS,ground.geometry);
 const controls=inputs(keys,()=>restart(),()=>recover(),()=>{if(["racing","countdown"].includes(race.state))openSettings()},startAudio);
 controls.option("Recover at gate",()=>{if(race.state==="paused"){closeSettings();if(race.state==="racing")practice.active?retryCurrentSector():recover()}});
 controls.option("Camera · pursuit",b=>{cameraMode=(cameraMode+1)%3;b.textContent="Camera · "+["pursuit","wide","nose"][cameraMode];cameraReady=false});
