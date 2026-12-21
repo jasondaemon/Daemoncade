@@ -1,6 +1,6 @@
 import { inventory } from "./encounters.js?v=8";
-import { levels, routes, course, region, remix, gear } from "./kingdom.js?v=8";
-import { run, score, countRelics, snapshot } from "./wilds.js?v=9";
+import { levels, routes, priorGate, course, region, remix, gear } from "./kingdom.js?v=10";
+import { run, score, countRelics, snapshot } from "./wilds.js?v=10";
 const nat = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
 export const outfits = [
   ["Marigold", 0xffad35, 0],
@@ -25,6 +25,7 @@ export function passport(data) {
     const old = data?.saves?.[i];
     if (!old || i > frontier || nat(old.part) >= routes(i).length) return null;
     return {
+      layout: old.layout === 2 ? 2 : 1,
       tasks: nat(old.tasks) & 31,
       out: Array.isArray(old.out) ? old.out : [],
       task: old.task === true,
@@ -66,7 +67,11 @@ export function enter(b, j) {
   const { mode, i, part, seed } = j,
     story = mode === "adventure";
   const world = story ? region(i) : mode === "arcade" ? part : (seed + part) % 5;
-  const line = story ? routes(i)[part] : remix(seed + part * 571, world);
+  const line = story
+    ? j.layout === 1
+      ? priorGate(i, part)
+      : routes(i)[part]
+    : remix(seed + part * 571, world);
   const hunt = story ? part === routes(i).length - 1 && (i % 4 === 3 || i === 20) : mode !== "rush";
   const trail = course(
     world,
@@ -76,6 +81,7 @@ export function enter(b, j) {
     story ? i : world * 4 + (part % 4),
     story ? b.frontier : 20,
     story,
+    j.layout === 1,
   );
   trail.coat = outfits[b.outfit][1];
   const s = run(mode, j, world, trail);
@@ -93,6 +99,7 @@ export function enter(b, j) {
 export function saveFlag(b, j, s) {
   if (j.mode !== "adventure") return;
   b.saves[j.i] = {
+    layout: j.layout === 1 ? 1 : 2,
     part: j.part,
     mask: j.mask,
     points: j.points,
@@ -121,6 +128,7 @@ export function settle(b, j, s) {
   j.task = false;
   j.out = [];
   j.part++;
+  j.layout = 2;
   delete j.camp;
   delete j.found;
   if (mode === "adventure") {

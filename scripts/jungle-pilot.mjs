@@ -19,7 +19,33 @@ export function steer(s) {
     const go = s.raft ? -Math.cos(phase) > 0.82 : phase > 5.7 && phase < 6;
     return { dir: go ? 1 : 0, press: go, jump: go };
   }
+  for (const p of s.trail.props) {
+    if (p.kind !== "shutter" || p.x - s.x > 2.6 || p.x - s.x < 1.1) continue;
+    const phase = (s.t + p.x * 0.31) % p.period;
+    if (phase > p.open - 0.67) return { dir: 0 };
+  }
   const jumps = {
+    A: [22],
+    B: [9, 16, 23, 29],
+    C: [16],
+    D: [6, 25],
+    E: [29],
+    F: [28],
+    G: [8, 15, 22, 29],
+    H: [27],
+    I: [8, 15, 22, 29],
+    J: s.trail.chapter >= 3 ? [8, 26] : [17],
+    K: [7, 16, 25],
+    L: [18, 25],
+    M: [9, 16, 28],
+    N: [8, 20],
+    O: [14, 20],
+    P: [9, 20, 27],
+    Q: [9, 27],
+    R: s.trail.chapter >= 3 ? [] : [15],
+    S: [8, 15, 22],
+    T: [16, 27],
+    U: [8, 15, 21],
     n: [11, 19, 27],
     j: [12, 20, 27],
     y: [12, 20, 27],
@@ -44,6 +70,6 @@ export function steer(s) {
     b: [19],
   };
   const press = s.standing && jumps[c]?.some((n) => x >= n && x < n + 0.3);
-  const jump = s.swing ? s.x < s.anchor + 3.15 : !!(press || (!s.standing && c !== "u"));
+  const jump = s.swing ? s.x < s.anchor + 3.15 : !!(press || (!s.standing && c !== "u" && c !== "E"));
   return { dir: 1, press, jump, action: true };
 }

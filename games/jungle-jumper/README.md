@@ -5,6 +5,22 @@ to restore daylight. Each of the first five regions has four trails. Every
 fourth trail ends with a guardian escape. The final trail combines all five
 regions' techniques.
 
+## Trail progression
+
+The 106 Adventure gates range from three to seven crossings. Each trail
+introduces a new sequence. Later gates mix earlier techniques and change
+the rhythm. On the railway, for example, the early duck, jump, duck
+sequence reverses to jump, duck, jump. Amber stone breaks sooner, slide
+windows shorten and guardians gain speed deeper in the kingdom.
+
+Dive beneath the turquoise arrows at river sluices. At a piston, wait
+close to the lamp and run when it turns green. Amber signals that the
+gate is about to close.
+
+Saves from the previous layout finish their current gate on the old route.
+Beyond that arch the new routes take over. Restarting a trail uses the new
+layout from the beginning.
+
 ## Choose a run
 
 - **Adventure** saves at flags and arches and allows unlimited retries.

@@ -1,5 +1,5 @@
 import { restore, update, protectedHit, collect } from "./encounters.js?v=8";
-import { interaction, prepare, collision, reset, climb, drift } from "./crossings.js?v=9";
+import { interaction, prepare, collision, reset, climb, drift } from "./crossings.js?v=10";
 // World units are metres. Rendering, controls and audio never advance the course.
 import { trails, floorAt } from "./trails.js?v=8";
 export { camps } from "./trails.js?v=8";
@@ -162,7 +162,7 @@ export function tick(s, keys) {
         (kind === "wind" || kind === "windShelf") && s.x > b - 2 && s.x < b + 7 && s.y > y - 0.3,
     );
   if (s.gliding) s.vy = Math.max(s.vy, -2.3);
-  const gone = (a) => s.t - (s.cracks.get(a) ?? Infinity) >= 1.12;
+  const gone = (a) => s.t - (s.cracks.get(a) ?? Infinity) >= (s.trail.crumble ?? 1.12);
   s.y += s.vy * dt;
   const before = s.x;
   if (s.raft) {
@@ -267,7 +267,7 @@ export function tick(s, keys) {
     s.wall = shrine - 8;
     s.events.push("escape");
   }
-  if (s.escape) s.wall += Math.max(4.15, Math.min(6.6, s.x - s.wall - 1.55)) * dt;
+  if (s.escape) s.wall += Math.max(s.trail.pursuitSpeed ?? 4.15, Math.min(6.6, s.x - s.wall - 1.55)) * dt;
   if (
     s.y < (s.swim ? -4 : !kingdom && !s.level && s.x >= 48 && s.x < 78 ? -7.1 : -2.3) ||
     (s.escape && s.x < s.wall) ||

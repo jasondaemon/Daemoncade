@@ -1,5 +1,5 @@
 import { trails } from "./trails.js?v=8";
-import { score, snapshot } from "./wilds.js?v=9";
+import { score, snapshot } from "./wilds.js?v=10";
 
 const nat = (x) => (Number.isSafeInteger(x) && x >= 0 ? x : 0);
 export function journal(data, legacy) {

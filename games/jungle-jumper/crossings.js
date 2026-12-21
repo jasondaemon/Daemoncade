@@ -60,7 +60,7 @@ export function prepare(s, keys) {
     s.events.push("bloom");
   }
   if (action === "throw") shoot(s);
-  if (action === "slide" && !s.slide) s.slide = 1.42;
+  if (action === "slide" && !s.slide) s.slide = s.trail.slideDuration ?? 1.42;
   if (keys.press && s.slide && !s.trail.props.some((p) => p.kind === "bar" && Math.abs(s.x - p.x) < 0.72))
     s.slide = 0;
   if (action === "dive") s.dive = 1.4;
@@ -83,11 +83,23 @@ export function prepare(s, keys) {
     s.events.push("spring");
   }
 }
+// The lamp goes amber before the teeth descend. Both the hit box and the
+// visible piston travel on the simulation clock, including reduced-motion play.
+export function piston(p, t) {
+  const phase = (t + p.x * 0.31) % p.period;
+  return {
+    lift: 4.6 * Math.max(0, Math.min(1, phase / 0.25, (p.open + 0.25 - phase) / 0.25)),
+    safe: phase >= 0.25 && phase < p.open - 0.5,
+    closing: phase >= p.open - 0.5 && phase < p.open,
+  };
+}
 export function collision(s) {
   for (const p of s.trail.props) {
     if (s.out.has(p.x) || Math.abs(s.x - p.x) > 7) continue;
     const [dx, y] = offset(p, s),
       d = Math.abs(s.x - p.x - dx);
+    if (p.kind === "sluice" && d < 0.77 && s.y > -1.95) return true;
+    if (p.kind === "shutter" && d < 0.86 && s.y + (s.slide ? 0.85 : 1.65) > piston(p, s.t).lift) return true;
     if (p.kind === "beetle" && d < 0.7 && s.y < y + 0.4) {
       if (s.vy < 0 && s.y > y - 0.18) {
         subdue(s, p);
@@ -132,7 +144,12 @@ export function pursuit(s, x) {
     low = 0,
     high = 0;
   for (const [a, b, y, k] of s.trail.ground) {
-    if (k === "shelf" || k === "windShelf" || s.t - (s.cracks.get(a) ?? Infinity) > 1.12) continue;
+    if (
+      k === "shelf" ||
+      k === "windShelf" ||
+      s.t - (s.cracks.get(a) ?? Infinity) >= (s.trail.crumble ?? 1.12)
+    )
+      continue;
     if (x >= a && x <= b) return { y, pitch: 0 };
     if (b < x && b > left) {
       left = b;

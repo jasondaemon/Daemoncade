@@ -1,6 +1,6 @@
-import { offset, drift, pursuit } from "./crossings.js?v=9";
+import { offset, drift, pursuit, piston } from "./crossings.js?v=10";
 import * as T from "../vendor/three/three.module.min.js";
-import { snakeX } from "./wilds.js?v=9";
+import { snakeX } from "./wilds.js?v=10";
 import { floorAt } from "./trails.js?v=8";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),
@@ -173,7 +173,7 @@ export function forest(canvas, redraw) {
 
 function makeWorld(renderer, camera, trail, level) {
   const { ground, bridge, items, camps, snakes, vine: VINE, bloom: gap, finish, shrine } = trail;
-  const [sky, haze, light, turf, cliff, foamColor, wave] = [
+  let [sky, haze, light, turf, cliff, foamColor, wave] = [
     [0xffefbb, 0x9de5cf, 0xffe7a6, 0x80bd24, 0x573240, 0xc7fff8, 0x06939b],
     [0xffdfac, 0xffb598, 0xffdbb5, 0x8bd866, 0x54315a, 0xffedef, 0x0a87a3],
     [0x0b1431, 0x204679, 0xbabaff, 0x56c9bd, 0x242347, 0xa78dc3, 0x453452],
@@ -181,10 +181,35 @@ function makeWorld(renderer, camera, trail, level) {
     [0x401533, 0xa53b38, 0xffb65c, 0xe89640, 0x302033, 0xffdc43, 0xd3350a],
     [0xffbf70, 0xdb8a65, 0xffe5a8, 0xffc749, 0x215d5e, 0xffeea5, 0x533761],
   ][level];
+  // Sky, distance haze, rim of the playable terrain and stone beneath it.
+  if (trail.campaign)
+    [sky, haze, turf, cliff] = [
+      [0xffefbb, 0x9de5cf, 0x80bd24, 0x573240],
+      [0xcdfbff, 0x68c6d7, 0x53cd91, 0x374655],
+      [0x392453, 0x5e5385, 0xc0cf44, 0x4e2943],
+      [0xfbb654, 0xd67759, 0x91ab38, 0x492439],
+      [0x80e6dc, 0x6ed4cb, 0x86d85b, 0x235864],
+      [0xffc895, 0xef8c75, 0xe3be56, 0x673947],
+      [0x182d50, 0x226967, 0x8dca5e, 0x25384d],
+      [0x565079, 0x7590ba, 0x68c9b5, 0x433758],
+      [0x15152f, 0x514d99, 0xffc450, 0x322343],
+      [0x140f23, 0x995e53, 0xd78e55, 0x392336],
+      [0x132440, 0x255e9f, 0x68ddea, 0x243957],
+      [0x311432, 0xb43c75, 0xfda89c, 0x542843],
+      [0xc4efff, 0x9bd2ff, 0xbade78, 0x5a6488],
+      [0xffcfcc, 0xd0a0e9, 0xfac58d, 0x664c7a],
+      [0x133457, 0x477da9, 0x90d3cd, 0x2d3f62],
+      [0x552c68, 0xf37f65, 0xffc351, 0x503c61],
+      [0x3d1232, 0xb73826, 0xe89b38, 0x35222b],
+      [0x240f2d, 0x784496, 0xb1cfc9, 0x40233a],
+      [0x571e26, 0xe67d25, 0xffce73, 0x4d2732],
+      [0x310d23, 0xd31736, 0xff8958, 0x270e22],
+      [0xffd474, 0xf7985b, 0xffdb78, 0x285966],
+    ][trail.stage];
   const scene = new T.Scene();
   scene.background = color(sky);
-  if (trail.kingdom && trail.stage % 4 === 2) scene.background = color(0x334575);
-  if (trail.kingdom && trail.stage % 4 === 1) scene.background = color(0xf39865);
+  if (trail.kingdom && !trail.campaign && trail.stage % 4 === 2) scene.background = color(0x334575);
+  if (trail.kingdom && !trail.campaign && trail.stage % 4 === 1) scene.background = color(0xf39865);
   scene.fog = new T.FogExp2(haze, level === 0 ? 0.022 : 0.027);
   const sun = new T.DirectionalLight(light, trail.stage % 4 === 2 ? 1.25 : 2.22);
   sun.position.set(-6, 11, 5);
@@ -287,7 +312,17 @@ function makeWorld(renderer, camera, trail, level) {
     farLayer = group(scene),
     far = batch(farLayer),
     back = batch(scene);
-  const falls = level === 0 ? [10, 39, 76, 114, 155] : level === 1 ? [9, 48, 78, 124, 157] : [];
+  const falls =
+    trail.campaign && level < 2
+      ? Array.from(
+          { length: [2, 7, 0, 1, 4, 1, 0, 3][trail.stage] },
+          (_, i) => 8 + trail.chapter * 2 + i * 24,
+        )
+      : level === 0
+        ? [10, 39, 76, 114, 155]
+        : level === 1
+          ? [9, 48, 78, 124, 157]
+          : [];
   for (let x = -25; x < finish + 24; x += 4) {
     const h = 10 + rand() * 19;
     if (level === 5) {
@@ -344,7 +379,7 @@ function makeWorld(renderer, camera, trail, level) {
   // Each region has a recognizable skyline and its own landmarks.
   const wheels = [];
   if (!level && (!trail.kingdom || (!trail.stage && !trail.chapter))) face(back, 6, -3.2, -6, 1.74);
-  if (level === 1)
+  if (level === 1 && (!trail.campaign || [4, 7].includes(trail.stage)))
     for (const x of [8, 76, 156]) {
       for (const sign of [-1, 1]) {
         back(pole, 0x70402c, x + sign * 1.19, 0.62, -4.8, 0.23, 5.85, 0.24, sign * 0.47);
@@ -363,7 +398,7 @@ function makeWorld(renderer, camera, trail, level) {
       mill.done();
       wheels.push(hub);
     }
-  if (level === 2)
+  if (level === 2 && (!trail.campaign || trail.stage < 10))
     for (const x of [6, 29, 60, 91, 120, 158, 183]) {
       // A suspended mine railway with lanterns.
       for (const sign of [-1, 1]) {
@@ -378,7 +413,7 @@ function makeWorld(renderer, camera, trail, level) {
         back(cone, 0x8f543a, x + 2.5 * i, y + 0.33, -5.5, 0.39, 0.36, 0.4);
       }
     }
-  if (level === 3)
+  if (level === 3 && (!trail.campaign || [12, 15].includes(trail.stage)))
     for (const x of [7, 36, 63, 95, 121, 157, 185]) {
       const size = 0.9 + rand() * 0.5;
       back(rock, 0x63758b, x, -1.35, -9, 4.62, 2.58, 3.62);
@@ -393,7 +428,7 @@ function makeWorld(renderer, camera, trail, level) {
       }
       back(cone, 0x993125, x, 1.5 + 4.3 * size, -9, 0.39, 2, 0.39);
     }
-  if (level === 4)
+  if (level === 4 && (!trail.campaign || [16, 19].includes(trail.stage)))
     for (const x of [7, 44, 87, 123, 157, 196, 223]) {
       for (const side of [-1, 1]) {
         for (let i = 0; i < 9; i++) {
@@ -405,6 +440,96 @@ function makeWorld(renderer, camera, trail, level) {
       for (let j = 0; j < 7; j++) back(box, 0x241525, x, 5.6 - j * 0.38, -5, 0.22, 0.42, 0.3);
       back(gem, 0xff6427, x, 2.48, -5, 1.1, 1.52, 0.98, 0, 0, false);
       back(gem, 0xffd63d, x, 2.48, -4.45, 0.6, 1, 0.69, 0, 0, false);
+    }
+  // Distant silhouettes echo the current trail's mechanics. Keep outlines
+  // behind the playable plane and leave the near edge clear for hazards.
+  if (trail.campaign)
+    for (let x = 7 + trail.chapter * 2; x < finish; x += 25 + rand() * 15) {
+      const h = 3 + rand() * 2.6,
+        z = -5.9;
+      switch (trail.stage) {
+        case 2:
+        case 5:
+        case 14: {
+          const market = trail.stage === 5,
+            canopy = market ? 0xc73b51 : trail.stage === 2 ? 0x664570 : 0x556c88;
+          const y = market ? 1 : h - 1.4;
+          for (const side of [-1, 1]) back(box, 0x573243, x + side * 2, y / 2 - 0.75, z, 0.28, y + 5, 0.29);
+          back(box, 0x744039, x, y, z, 5, 0.46, 1.6);
+          if (trail.stage === 14) {
+            for (let j = 0; j < 8; j++)
+              back(box, 0xb36b3e, x, y + 0.23 * j, z, 5 - j * 0.34, 0.28, 1.6, j % 2 ? 0.09 : -0.09);
+            for (const k of [-1, 0, 1]) back(ball, 0xffecb7, x + k, y + 1.9, z, 0.46, 0.74, 0.47);
+          } else {
+            for (let j = -3; j <= 3; j++) {
+              back(box, j % 2 ? canopy : 0xffc26b, x + j * 0.78, y + 2.58, z, 0.78, 0.33, 2.4);
+              back(cone, j % 2 ? canopy : 0xffc26b, x + j * 0.78, y + 2.12, z + 1, 0.46, 0.71, 0.4, Math.PI);
+              back(ball, market ? 0xe26928 : 0xf9bb62, x + j * 0.48, y + 0.54, z, 0.3);
+            }
+          }
+          break;
+        }
+        case 6:
+          for (let j = 0; j < 10; j++) {
+            const r = x + j * 0.45,
+              y = rand() * 3.4;
+            back(pole, 0x376854, r, y / 2 - 1, z, 0.055, y + 2, 0.055);
+            back(rock, 0xab7747, r, y, z, 0.17, 0.55, 0.17);
+          }
+          break;
+        case 10:
+        case 11:
+        case 18:
+          for (let j = -2; j <= 2; j++) {
+            const length = h + 2 - Math.abs(j) * 1.25;
+            back(
+              gem,
+              trail.stage === 18 ? 0xff8022 : trail.stage === 11 ? 0xc755ae : 0x548ceb,
+              x + j * 1.05,
+              0,
+              z,
+              0.92,
+              length,
+              1,
+              -j * 0.16,
+            );
+            back(gem, foamColor, x + j * 1.05, 0, z + 0.3, 0.45, length * 0.68, 0.8, -j * 0.16);
+          }
+          break;
+        case 13:
+          for (const sign of [-1, 1]) {
+            back(box, 0x654453, x + sign * 0.63, h - 1.6, z, 0.065, 2.6, 0.08, sign * 0.29);
+            back(ball, sign === 1 ? 0xe55746 : 0xf2a03d, x + sign * 0.65, h + 1, z, 1.55, 2.35, 1.36);
+          }
+          back(box, 0x804030, x, h - 3, z, 1.66, 0.92, 1);
+          break;
+        case 7:
+        case 17:
+        case 20: {
+          const hub = group(scene, x, h - 1, z),
+            gear = batch(hub);
+          for (let j = 0; j < 16; j++) {
+            const a = (j * Math.PI) / 8;
+            gear(
+              box,
+              trail.stage === 17 ? 0xa77d85 : 0xe8a548,
+              2.6 * Math.cos(a),
+              2.6 * Math.sin(a),
+              0,
+              j % 2 ? 0.5 : 1.04,
+              1.05,
+              0.45,
+              a,
+            );
+            if (j % 4 === 0) gear(box, 0x9b6235, 0, 0, 0, 5, 0.29, 0.32, a / 2);
+          }
+          gear(ball, 0xffb848, 0, 0, 0, 0.87);
+          gear.done();
+          wheels.push(hub);
+          if (trail.stage !== 20) back(box, 0x694336, x, h / 2 - 2, z - 0.6, 1.01, h + 3, 1.1);
+          break;
+        }
+      }
     }
   for (const x of falls) {
     for (let i = 0; i < 9; i++)
@@ -750,8 +875,8 @@ function makeWorld(renderer, camera, trail, level) {
       });
       for (const { platform, a, y } of cracks) {
         const age = s.t - (s.cracks.get(a) ?? s.t);
-        platform.visible = age < 1.55;
-        platform.position.y = y - 36 * Math.max(0, age - 1.12) ** 2;
+        platform.visible = age < (trail.crumble ?? 1.12) + 0.43;
+        platform.position.y = y - 36 * Math.max(0, age - (trail.crumble ?? 1.12)) ** 2;
         platform.rotation.z = age && !reduce ? 0.042 * Math.sin(age * 35) : 0;
       }
       for (const { vane, i, y } of gusts) vane.position.y = y + 0.5 + ((t * 1.7 + i * 0.41) % 1.7);
@@ -920,7 +1045,33 @@ function temple(scene, trail, face) {
   }
   for (const p of props) {
     const { x, kind: k } = p;
-    if (k === "ladder") {
+    if (k === "sluice") {
+      fixed(box, 0x284153, x, 1.5, 0, 1.36, 3.9, 1.5);
+      for (const sign of [-1, 1]) {
+        fixed(box, 0x63fff5, x + sign * 0.23, 0.29, 0.81, 0.67, 0.19, 0.12, sign * 0.67, 0, false);
+        fixed(cone, 0xe4814b, x + sign * 0.38, -0.76, 0, 0.31, 0.68, 0.55, Math.PI);
+      }
+    } else if (k === "shutter") {
+      fixed(box, 0x433849, x, 3, -1.19, 1.7, 6, 0.58);
+      fixed(box, 0x794039, x, 5.3, 0, 2.46, 0.96, 2.3);
+      const m = group(scene, x),
+        ram = batch(m);
+      ram(box, 0x553643, 0, 3, 0, 1.42, 5, 1.8);
+      for (let n = 0; n < 3; n++) {
+        ram(cone, 0xff9c44, n * 0.53 - 0.53, 0.36, 0, 0.34, 0.72, 0.67, Math.PI);
+        ram(box, 0xee643e, 0, 1 + n * 0.8, 0.93, 1.4, 0.23, 0.1, -0.36);
+      }
+      ram.done();
+      const lamp = group(scene, x - 1.43, 2.8, 0.21);
+      fixed(box, 0x241e34, x - 1.43, 2.8, -0.04, 0.8, 0.8, 0.32);
+      for (const color of [0xff5341, 0x53ffd7, 0xffc53e]) {
+        const bulb = group(lamp),
+          light = batch(bulb);
+        light(ball, color, 0, 0, 0, 0.31, 0.31, 0.17, 0, 0, false);
+        light.done();
+      }
+      moving.push({ m, p, lamp });
+    } else if (k === "ladder") {
       const h = p.y - p.base,
         steps = Math.round(h / 0.44);
       for (const side of [-1, 1]) {
@@ -1192,7 +1343,15 @@ function temple(scene, trail, face) {
     }
     for (const { x, m } of vines) m.rotation.z = x === s.anchor ? angle : -1.08;
     for (const { x, m } of gates) m.visible = s.open.has(x);
-    for (const { p, m } of moving) {
+    for (const { p, m, lamp } of moving) {
+      if (p.kind === "shutter") {
+        const { lift, safe, closing } = piston(p, s.t);
+        m.position.y = lift;
+        lamp.children[0].visible = !safe && !closing;
+        lamp.children[2].visible = closing;
+        lamp.children[1].visible = safe;
+        continue;
+      }
       if (p.kind === "ring") {
         m.visible = !s.task;
         m.position.y = p.y;

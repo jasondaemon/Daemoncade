@@ -1,11 +1,11 @@
-import { ladderAt } from "./crossings.js?v=9";
+import { ladderAt, piston } from "./crossings.js?v=10";
 import { missions, prizes, target } from "./encounters.js?v=8";
 function missionLine(i, mask) {
   if (!missions[i]) return "";
   const n = bits(mask);
   return missions[i] + " · " + n + "/5 · " + (n >= 3 ? "★ " + prizes[i] : prizes[i] + " at 3");
 }
-import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=8";
+import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=10";
 import {
   passport,
   seals,
@@ -17,12 +17,12 @@ import {
   goal,
   bits,
   outfits,
-} from "./adventure.js?v=9";
-import { arcadeResult, nextGoal, objective } from "./progress.js?v=9";
+} from "./adventure.js?v=10";
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=10";
 import { trails } from "./trails.js?v=8";
-import { journal, checkpoint, complete, total } from "./journal.js?v=9";
-import { forest } from "./forest.js?v=9";
-import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=9";
+import { journal, checkpoint, complete, total } from "./journal.js?v=10";
+import { forest } from "./forest.js?v=10";
+import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=10";
 import { unlock, mute, chime, percussion } from "./music.js?v=8";
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia("(pointer: coarse) and (hover: none)"),
@@ -752,6 +752,11 @@ function hint() {
     }
     if (trail.props.some((p) => p.left && y === p.y && Math.abs(p.x - x) < 3))
       return "← Jump back to the second ladder";
+    const trap = trail.props.find(
+      (p) => (p.kind === "shutter" || p.kind === "sluice") && p.x - x > 0 && p.x - x < 8,
+    );
+    if (trap?.kind === "sluice") return state.dive ? "Stay low until clear" : "Dive under the teeth!";
+    if (trap) return piston(trap, state.t).safe ? "Gate up · Run!" : "Wait near the gate · Run on green";
     if (state.raft?.[3] === "ferry") return "Ride right · Jump at the far end";
     if (state.standing && trail.ground.some(([a, b, h, k]) => k === "crack" && y === h && x >= a && x <= b))
       return "Crumbling! Jump right →";
@@ -775,10 +780,9 @@ function hint() {
     if (journeyState.mode === "adventure" && x < 6 && journeyState.part === 0)
       return levels[journeyState.i][1];
 
-    if (state.cart) return "Jump the red barriers!";
-
     const a = actionFor(state);
     if (a === "slide") return "Action · Slide under!";
+    if (state.cart) return "Jump the red barriers!";
     if (a === "lever") return "Action · Raise the gate";
     if (a === "dive") return "Action to dive · Jump to surface";
     if (escape) return trail.chase + "! Run right →";
@@ -801,6 +805,27 @@ function hint() {
       k = trail.pattern[Math.floor(x / width)];
     if (pos < 10) {
       const tip = {
+        A: "Take the high path or slide below",
+        B: "Jump up the waterfall ledges",
+        C: "Slide · Jump · Slide",
+        D: "Jump the snakes · Grow the bridge",
+        E: "Dive beneath the sluice",
+        F: "Run onto both lilies · Jump from the ledge",
+        G: "Jump across the reeds",
+        H: "Run on green · Bounce from the edge",
+        I: "Keep jumping up the amber stairs",
+        J: trail.chapter >= 3 ? "Jump · Slide · Jump" : "Slide · Jump · Slide",
+        K: "Jump the rocks and the gap",
+        L: "Bounce onto amber · Keep moving",
+        M: "Climb to the white wind · Hold Jump",
+        N: "Glide to the island · Jump to the vine",
+        O: "Duck the birds · Jump the fence",
+        P: "Glide to amber · Jump again",
+        Q: "Swing to amber · Jump off quickly",
+        R: trail.chapter >= 3 ? "Run on green · Slide under the beam" : "Run on green · Jump the fence",
+        S: "Climb quickly · Run onto the spring",
+        T: "Run on green · Glide to amber",
+        U: "Jump twice · Catch the last vine",
         d: "Release, then hold Jump again",
         q: "Hold Jump to grapple · Chain both rings",
         w: "Jump twice at the striped wall",

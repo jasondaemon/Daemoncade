@@ -98,9 +98,9 @@ try {
   // Start unlocked trails via a throwaway browser profile. Use real simultaneous
   // pointers for movement and the contextual action in each case.
   for (const [stage, verb, target] of [
-    [2, "Slide", 8],
+    [2, "Slide", 13],
     [4, "Dive", 12],
-    [5, "Climb", 6],
+    [5, "Climb", 7.3],
   ]) {
     await page.evaluate(
       (n) =>

@@ -191,3 +191,70 @@ test("High crossing works across ferry phases and the amber landing gives way", 
     assert.ok(!s.raft && !s.climbing && !s.cracks.size);
   }
 });
+
+test("Each trail introduces a passage and no three-crossing sequence repeats", () => {
+  const seen = new Set();
+  let last;
+  for (const [i] of levels.entries()) {
+    const lines = routes(i);
+    const signature = String.fromCharCode(65 + i);
+    assert.ok(
+      lines.some((line) => line.includes(signature)),
+      signature,
+    );
+    for (const [j, line] of lines.entries()) {
+      for (let n = 0; n <= line.length - 3; n++) {
+        const phrase = line.slice(n, n + 3);
+        assert.ok(!seen.has(phrase), phrase);
+        seen.add(phrase);
+      }
+      const t = course(region(i), line, j, false, i);
+      if (last) {
+        assert.ok(t.slideDuration < last.slideDuration);
+        assert.ok(t.crumble < last.crumble);
+        assert.ok(t.pursuitSpeed > last.pursuitSpeed);
+      }
+      last = t;
+    }
+  }
+});
+
+test("An old flag keeps its route and pickups until the next arch", () => {
+  const b = passport({ saves: [{ part: 0, camp: 146, found: [1, 2] }] });
+  const j = journey(b, "adventure"),
+    s = enter(b, j);
+  assert.equal(s.trail.pattern, "pnhvf");
+  assert.equal(s.x, 146);
+  assert.deepEqual([...s.found], [1, 2]);
+  saveFlag(b, j, s);
+  assert.equal(b.saves[0].layout, 1);
+  play(s);
+  assert.equal(settle(b, j, s), "gate");
+  const fresh = enter(b, j);
+  assert.equal(fresh.trail.pattern, routes(0)[1]);
+  saveFlag(b, j, fresh);
+  assert.equal(b.saves[0].layout, 2);
+});
+
+test("A closed piston blocks the runner and a green one permits passage", () => {
+  const t = course(1, "H", 0, false, 7);
+  const p = t.props.find((o) => o.kind === "shutter");
+  for (const [phase, falls] of [
+    [0.6, 0],
+    [p.open + 0.4, 1],
+  ]) {
+    const s = run("adventure", {}, 1, t);
+    s.x = p.x;
+    s.t = phase + 2 * p.period - p.x * 0.31;
+    tick(s, {});
+    assert.equal(s.falls, falls);
+  }
+});
+test("The sluice requires a dive even on the later double barrier", () => {
+  const t = course(1, "E", 4, false, 4);
+  assert.equal(t.props.filter((p) => p.kind === "sluice").length, 2);
+  const s = run("adventure", {}, 1, t);
+  for (let i = 0; i < 4 / STEP && !s.falls; i++) tick(s, { dir: 1 });
+  assert.equal(s.falls, 1);
+  play(run("adventure", {}, 1, t));
+});
