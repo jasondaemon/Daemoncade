@@ -536,7 +536,7 @@ li {
     bottom: max(10px, env(safe-area-inset-bottom));
     z-index: 1;
   }
-  .split:has(textarea:focus) .sheet {
+  .split:has(textarea) .sheet {
     max-width: min(100%, 38dvh);
   }
 }
