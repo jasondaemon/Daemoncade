@@ -1,11 +1,11 @@
-import { challenges, series } from "./tour.js?v=1";
-import { courses } from "./grid.js?v=1";
+import { challenges, series } from "./tour.js?v=2";
+import { courses } from "./grid.js?v=2";
 const params = new URLSearchParams(location.search),
   action = params.get("room"),
   $ = (id) => document.getElementById(id);
 if (action === "host" || action === "join") {
   $("game").hidden = true;
-  const { connect } = await import("./rooms.js?v=2");
+  const { connect } = await import("./rooms.js?v=3");
   connect(action);
 } else if (params.has("track")) {
   await import($("runtime").dataset.entry);

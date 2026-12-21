@@ -1,4 +1,4 @@
-import {events} from "./tour.js?v=1";
+import {events} from "./tour.js?v=2";
 export const DEFAULT_TRACK_ID="alpine-sprint";
 const ALPINE_MEDALS=Object.freeze([{name:"APEX",time:48,color:0x55efff},{name:"GOLD",time:60,color:0xffd454},{name:"SILVER",time:75,color:0xd6e2ec},{name:"BRONZE",time:95,color:0xd58b55},{name:"ROOKIE",time:120,color:0x79d987}]);
 const SUMMIT_MEDALS=Object.freeze([{name:"APEX",time:105,color:0x55efff},{name:"GOLD",time:130,color:0xffd454},{name:"SILVER",time:155,color:0xd6e2ec},{name:"BRONZE",time:180,color:0xd58b55},{name:"ROOKIE",time:210,color:0x79d987}]);

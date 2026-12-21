@@ -1,5 +1,5 @@
 import { openLobby } from "../../arcade/rooms/lobby.mjs?v=apex1";
-import { courses, paints, rank, score, validGrid } from "./grid.js?v=1";
+import { courses, paints, rank, score, validGrid } from "./grid.js?v=2";
 const $ = (id) => document.getElementById(id);
 export function connect(action) {
   let grid,

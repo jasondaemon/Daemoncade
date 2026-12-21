@@ -1,5 +1,5 @@
 // One instanced batch per geometry per district. Coordinates follow the physical road bank.
-export function dress(T, scene, samples, event, id, car, quality) {
+export function dress(T, scene, samples, event, id, car, quality, gaps = []) {
   const color = { boost: 0x56ffa9, grip: 0xffca36, dirt: 0xc17641, ice: 0x7cd6ff, cut: 0xff3765 };
   const skyline = id === "skyline-gauntlet" || event?.tier === 3,
     coast = id === "harbor-run",
@@ -53,16 +53,17 @@ export function dress(T, scene, samples, event, id, car, quality) {
     f.normalize();
     remaining -= len;
     dist += len;
+    if (gaps.some((g) => i > g.start && i < g.end)) continue;
     if (remaining > 0 || len > 6) continue;
     remaining = 3.2;
     const side = vec(a.left).sub(vec(a.right)).normalize(),
       up = side.clone().cross(f).normalize();
-    if (up.y < 0) {
+    if (a.phase !== "loop" && up.y < 0) {
       side.negate();
       up.negate();
     }
     const rot = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(f, up, side));
-    if (event && event.tier > 0 && i > 30 && i < samples.length - 15) {
+    if (!a.phase && !a.jump && event && event.tier > 0 && i > 30 && i < samples.length - 15) {
       const arch = dist % 350 < 4,
         tunnel = event.tier >= 2 && dist % 650 > 390 && dist % 650 < 495;
       if (arch || tunnel) {
@@ -86,6 +87,16 @@ export function dress(T, scene, samples, event, id, car, quality) {
       const v = p.clone().addScaledVector(side, s).addScaledVector(up, h);
       part(cube, v.x, v.y, v.z, d, 0.065, w, c, glow, rot);
     };
+    // Paired amber runway bars mark launch, green bars mark the far deck.
+    const span = gaps.find((g) => i >= g.start - 13 && i <= g.end + 10);
+    if (span) {
+      const takeoff = i <= span.start;
+      for (const sign of [-1, 1]) {
+        strip(sign * (a.width / 2 - 2), 0.11, 1.1, 2.15, takeoff ? 0xff9126 : 0x33ffbf, true);
+        if (Math.abs(i - (takeoff ? span.start : span.end)) < 2)
+          strip(sign * (a.width / 2 + 0.3), 1.85, 0.35, 0.4, takeoff ? 0xff9126 : 0x33ffbf, true);
+      }
+    }
     for (const sign of [-1, 1]) {
       strip(
         sign * (a.width / 2 - 0.8),
@@ -97,7 +108,8 @@ export function dress(T, scene, samples, event, id, car, quality) {
       );
       if (Math.floor(dist) % 24 < 3) strip(sign * (a.width / 2 - 0.15), 0.74, 0.12, 2, accent, true);
     }
-    if (event && Math.abs(p.x - zone) < 18) strip(0, 0.08, a.width - 2, 2, color[event.effect], true);
+    if (event && Math.abs(p.x - zone) < 18 && Math.abs(p.z - event.definition.route[2].z) < 19)
+      strip(0, 0.08, a.width - 2, 2, color[event.effect], true);
     if (dist > next) {
       flush();
       next += 220;
@@ -112,7 +124,7 @@ export function dress(T, scene, samples, event, id, car, quality) {
         ? (u - 0.5) * event.half * 2
         : Math.cos(a) * (coast ? 890 : skyline ? 1270 : id === "summit-circuit" ? 870 : 280);
     const z = event
-      ? (i % 2 ? 1 : -1) * (145 + 40 * Math.cos(i * 2))
+      ? (i % 2 ? 1 : -1) * (event.depth - 48 + 40 * Math.cos(i * 2))
       : Math.sin(a) * (coast ? 650 : skyline ? 785 : id === "summit-circuit" ? 600 : 275);
     if (skyline) {
       const height = 40 + 145 * u;
@@ -280,7 +292,10 @@ export function detailCar(T, car, wheels, paint, number) {
   ctx.fillText("APEX  " + String(number).padStart(2, "0"), 192, 49);
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
-  const aero = new T.Mesh(new T.BoxGeometry(0.12, 0.24, 1.88), new T.MeshBasicMaterial({ map: texture }));
+  const aero = new T.Mesh(
+    new T.BoxGeometry(0.12, 0.24, 1.88),
+    new T.MeshBasicMaterial({ map: texture }),
+  );
   aero.position.set(-2.08, 0.44, 0);
   car.add(aero);
   for (const sign of [-1, 1]) {

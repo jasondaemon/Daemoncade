@@ -23,66 +23,156 @@ const titles = [
   "Redline",
   "Overdrive",
 ];
+// Survey notes: absolute heading of each leg in degrees, with J for a
+// straight gap and L for a loop finale. Heights are metres above the infield.
+const layouts = [
+  ["boost", "Launch straight into a long right", [0, 0, 9, 21, 24, 17], [5, 5, 5, 7, 9, 7, 5]],
+  [
+    "grip",
+    "Climb the kite and dive left",
+    [0, 0, 16, 34, 20, -5, -24, -24],
+    [5, 5, 6, 14, 23, 22, 14, 7, 7],
+  ],
+  ["boost", "First flight over the cut", [0, 0, "J", 0, -16, -27, -27], [6, 6, 6, 6, 6, 10, 13, 13]],
+  ["ice", "Straighten up before the ice", [0, 0, 0, -15, -36, -34, -10, 8, 8]],
+  ["grip", "Stadium horseshoe", [0, 0, 25, 55, 88, 122, 153, 180, 180]],
+  [
+    "boost",
+    "Channel jump and a climbing right",
+    [0, 0, "J", 0, 24, 48, 72, 70, 46, 38],
+    [6, 6, 6, 6, 6, 12, 22, 32, 34, 27, 22],
+  ],
+  ["grip", "Cut back through two banked bends", [0, 0, -31, -60, -66, -35, 0, 32, 59, 76, 76]],
+  [
+    "cut",
+    "Coast downhill into the glass loop",
+    [0, 0, 0, 18, 42, 45, 24, 0, 0, "L"],
+    [26, 26, 22, 12, 6, 6, 7, 8, 8, 8, 8],
+  ],
+  ["dirt", "Find the rhythm through the esses", [0, 0, 16, 36, 16, -16, -36, -16, 16, 36, 36]],
+  ["boost", "Carry speed across twin spans", [0, 0, "J", 0, -21, -42, -42, "J", -42, -18, 0, 0]],
+  [
+    "boost",
+    "Climb high and bank back under power",
+    [0, 0, 34, 66, 95, 128, 164, 196, 210, 190, 160, 146],
+    [5, 5, 6, 10, 18, 29, 37, 38, 32, 21, 12, 7, 7],
+  ],
+  [
+    "grip",
+    "Dive into the quarry and jump out",
+    [0, 0, -35, -72, -107, -107, "J", -107, -74, -36, 0, 0],
+    [35, 35, 34, 24, 12, 7, 7, 7, 7, 12, 20, 26, 26],
+  ],
+  ["ice", "Ice run into a sweeping loop", [0, 0, 0, 18, 54, 82, 56, 16, -18, -32, -32, "L"]],
+  [
+    "boost",
+    "Three waterfalls in succession",
+    [0, 0, "J", 0, 23, 23, "J", 23, 0, 0, "J", 0, 0],
+    [36, 36, 36, 36, 32, 24, 22, 22, 18, 9, 7, 7, 7, 7],
+  ],
+  [
+    "grip",
+    "Descending spiral and vertical finale",
+    [0, 0, 35, 73, 111, 149, 187, 225, 263, 299, 327, 327, "L"],
+    [46, 46, 45, 40, 35, 30, 25, 20, 14, 9, 7, 7, 7, 7],
+  ],
+  [
+    "cut",
+    "Dead throttle into a banked reversal",
+    [0, 0, 0, -27, -71, -115, -157, -191, -191, "J", -191, -155, -120, -120],
+  ],
+  [
+    "grip",
+    "Ride the rim and reverse direction",
+    [0, 0, 44, 88, 132, 176, 176, 141, 99, 55, 11, -33, -64, -64],
+  ],
+  [
+    "ice",
+    "Frozen launch and a double jump",
+    [0, 0, 0, 24, 48, 48, "J", 48, 15, -25, -25, "J", -25, -25],
+  ],
+  ["dirt", "Night slalom to the loop", [0, 0, -22, -48, -18, 22, 48, 18, -22, -48, -20, 15, 15, "L"]],
+  [
+    "boost",
+    "Jump, bank hard left, then invert",
+    [0, 0, "J", 0, -40, -80, -122, -158, -158, "J", -158, -122, -82, -82, "L"],
+  ],
+  [
+    "boost",
+    "Twin gaps, rising switchbacks and a loop",
+    [0, 0, "J", 0, 35, 77, 119, 155, 155, "J", 155, 116, 73, 30, -9, -9, "L"],
+    [6, 6, 6, 6, 10, 19, 29, 35, 35, 35, 35, 30, 22, 14, 8, 7, 7, 7],
+  ],
+];
 export const events = titles.map((name, i) => {
   const tier = Math.floor(i / 5),
-    variant = i % 5,
+    [effect, description, legs, heights] = layouts[i],
     id = "tour-" + (i + 1),
-    count = 5 + tier * 3 + variant;
+    count = legs.length;
   const route = [],
     checkpointPoints = [],
     stageRanges = [],
     humps = {};
-  const length = 110 + tier * 8,
-    amp = i === 0 ? 0 : 14 + 7 * tier + variant * 5;
+  const jumps = [],
+    loop = legs.at(-1) === "L";
+  let x = 0,
+    z = 0,
+    heading = 0;
   for (let k = 0; k <= count; k++) {
-    const t = k / (count || 1),
-      angle = (k - 1) * (0.77 + 0.13 * variant) + tier;
-    const z = k < 2 ? 0 : amp * Math.sin(angle) * (variant % 2 ? 1 : -1);
-    const y = 4 + tier * 2 + (k < 2 ? 0 : (3 + tier * 2) * Math.sin(t * Math.PI * (variant + 1)));
-    route.push({
-      x: (k - count / 2) * length,
-      y,
-      z,
-      width: 25 - 2 * tier + 3 * Math.cos(t * Math.PI * 2),
-      bank: k < 2 ? 0 : -z * 0.0028 * (tier + 1),
-    });
+    const leg = legs[k],
+      next = typeof leg === "number" ? leg : heading;
+    const turn = next - heading,
+      bank = Math.max(-0.38, Math.min(0.38, -turn * 0.009));
+    const width = 26 - tier * 2 + Math.min(6, Math.abs(turn) * 0.15);
+    route.push({ x, z, width, bank, y: heights?.[k] ?? 8 + tier * 2 });
+    if (leg === "J") jumps.push(k);
     if (k > 0 && (k === count || (k % 3 === 0 && k < count - 1))) {
-      stageRanges.push([checkpointPoints.at(-1) || 0, k]);
-      checkpointPoints.push(k);
+      // Leave a full acceleration leg after a standing checkpoint retry.
+      const gate = leg === "J" ? k - 1 : k;
+      stageRanges.push([checkpointPoints.at(-1) || 0, gate]);
+      checkpointPoints.push(gate);
     }
-    if (tier && k % 5 === 3 && k < count - 1) humps[k] = 1 + tier * 1.15;
+    if (k === count) break;
+    heading = next;
+    const metres = leg === "J" ? 192 : leg === "L" ? 288 : 118 + tier * 6;
+    x += Math.cos((heading * Math.PI) / 180) * metres;
+    z += Math.sin((heading * Math.PI) / 180) * metres;
   }
-  const target = Math.round((count * length) / (35 + tier * 1.7) + 5 + tier * 2);
+  const center = (key) =>
+    (Math.min(...route.map((p) => p[key])) + Math.max(...route.map((p) => p[key]))) / 2;
+  const cx = center("x"),
+    cz = center("z");
+  for (const p of route) {
+    p.x -= cx;
+    p.z -= cz;
+  }
+  const half = (key) => Math.ceil(Math.max(...route.map((p) => Math.abs(p[key]))) + 175);
+  // Rounded up from full-course 69 m/s benchmark runs including launch.
+  const target = [17, 23, 19, 24, 23, 26, 30, 29, 30, 30, 31, 32, 34, 33, 36, 37, 37, 37, 39, 42, 47][i];
   const medals = ["APEX", "GOLD", "SILVER", "BRONZE", "ROOKIE"].map((name, n) => ({
     name,
     time: Math.ceil(target * [1, 1.16, 1.4, 1.75, 2.5][n]),
     color: [0x55efff, 0xffd454, 0xd6e2ec, 0xd58b55, 0x79d987][n],
   }));
-  const effect = ["boost", "grip", "dirt", "ice", "cut"][(variant + tier) % 5];
   return {
     id,
     name,
     tier,
     effect,
     difficulty: series[tier].toUpperCase(),
-    description:
-      ["Build speed", "Bank through crests", "Control the slide", "Thread the gates", "Carry momentum"][
-        tier
-      ] +
-      " · " +
-      effect.toUpperCase() +
-      " section",
-    courseVersion: 1,
-    storage: { pb: "apex-run:" + id + ":pb", replay: "apex-run:" + id + ":ghost" },
-    replayVersion: 10,
+    description: description + " · " + effect.toUpperCase(),
+    courseVersion: 2,
+    storage: { pb: "apex-run:" + id + ":v2:pb", replay: "apex-run:" + id + ":v2:ghost" },
+    replayVersion: 11,
     replayBounds: 2500,
     replayHz: 30,
     replayMaxSeconds: 300,
     checkpointCount: checkpointPoints.length,
     medals,
     status: "playable",
-    definition: { route, checkpointPoints, stageRanges, humps, jumpSegment: 3 },
-    half: (count * length) / 2 + 140,
+    definition: { route, checkpointPoints, stageRanges, humps, jumps, loop, jumpSegment: jumps[0] ?? 3 },
+    half: half("x"),
+    depth: half("z"),
   };
 });
 export function challenges(date = new Date()) {

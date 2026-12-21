@@ -1,5 +1,5 @@
-import {events} from "./tour.js?v=1";
-import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour";
+import {events} from "./tour.js?v=2";
+import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour3";
 import {buildStuntLoop} from "./stunt-loop.js?v=0.6.0-tour";
 
 const ALPINE_ROUTE=Object.freeze([
@@ -32,7 +32,7 @@ const tourEvent=events.find(e=>e.id===ACTIVE_TRACK_ID);
 export const ACTIVE_TRACK_DEFINITION=tourEvent?.definition||TRACK_DEFINITIONS[ACTIVE_TRACK_ID]||TRACK_DEFINITIONS["alpine-sprint"];
 const summit=ACTIVE_TRACK_ID==="summit-circuit";
 const harbor=ACTIVE_TRACK_ID==="harbor-run",skyline=ACTIVE_TRACK_ID==="skyline-gauntlet",largeTrack=summit||harbor||skyline;
-export const VENUE=Object.freeze(tourEvent?{centerX:0,centerZ:0,halfX:tourEvent.half,halfZ:250,stands:[],basinRadius:tourEvent.half}:summit?{centerX:45,centerZ:0,halfX:700,halfZ:450,stands:[{x:0,z:-418,rotation:0,length:130},{x:-508,z:30,rotation:Math.PI/2,length:108},{x:700,z:410,rotation:0,length:116}],basinRadius:680}:harbor?{centerX:15,centerZ:20,halfX:760,halfZ:500,stands:[{x:-500,z:-410,rotation:0,length:110},{x:610,z:170,rotation:-Math.PI/2,length:90}],basinRadius:720}:skyline?{centerX:80,centerZ:-120,halfX:1120,halfZ:650,stands:[{x:-730,z:-385,rotation:0,length:120},{x:-680,z:120,rotation:Math.PI/2,length:96},{x:620,z:-390,rotation:0,length:110}],basinRadius:1080}:{centerX:0,centerZ:-20,halfX:220,halfZ:220,stands:[{x:10,z:-188,rotation:0,length:105},{x:-177,z:35,rotation:Math.PI/2,length:78}],basinRadius:245});
+export const VENUE=Object.freeze(tourEvent?{centerX:0,centerZ:0,halfX:tourEvent.half,halfZ:tourEvent.depth,stands:[],basinRadius:Math.hypot(tourEvent.half,tourEvent.depth)}:summit?{centerX:45,centerZ:0,halfX:700,halfZ:450,stands:[{x:0,z:-418,rotation:0,length:130},{x:-508,z:30,rotation:Math.PI/2,length:108},{x:700,z:410,rotation:0,length:116}],basinRadius:680}:harbor?{centerX:15,centerZ:20,halfX:760,halfZ:500,stands:[{x:-500,z:-410,rotation:0,length:110},{x:610,z:170,rotation:-Math.PI/2,length:90}],basinRadius:720}:skyline?{centerX:80,centerZ:-120,halfX:1120,halfZ:650,stands:[{x:-730,z:-385,rotation:0,length:120},{x:-680,z:120,rotation:Math.PI/2,length:96},{x:620,z:-390,rotation:0,length:110}],basinRadius:1080}:{centerX:0,centerZ:-20,halfX:220,halfZ:220,stands:[{x:10,z:-188,rotation:0,length:105},{x:-177,z:35,rotation:Math.PI/2,length:78}],basinRadius:245});
 export const TRACK_BOXES=Object.freeze([
   // The stadium floor is the only box surface. The authored road and its
   // Rapier collider are generated together by buildRoadMesh below.
@@ -61,7 +61,9 @@ export const JUMP_ZONE=Object.freeze({approach:routeSampleIndex(ACTIVE_TRACK_DEF
 // Summit's reservoir jump is an honest missing section of deck.  All visual,
 // collision, lane and rail builders consume this same interval; there is no
 // invisible bridge.  Alpine remains byte-for-byte continuous.
-export const SURFACE_GAPS=Object.freeze(summit?[Object.freeze({id:"reservoir-jump",start:routeSampleIndex(10,27),end:routeSampleIndex(10,38),side:"both"})]:harbor?[Object.freeze({id:"harbor-channel-jump",start:routeSampleIndex(7,30),end:routeSampleIndex(7,45),side:"both"})]:skyline?[4,10,16].map((segment,index)=>Object.freeze({id:`skyline-jump-${index+1}`,start:routeSampleIndex(segment,32),end:routeSampleIndex(segment,index===2?41:45),side:"both"})):[]);
+export const SURFACE_GAPS=Object.freeze(tourEvent?tourEvent.definition.jumps.map(segment=>({
+  id:"span-"+segment,start:routeSampleIndex(segment,24),end:routeSampleIndex(segment,39),side:"both"
+})):summit?[Object.freeze({id:"reservoir-jump",start:routeSampleIndex(10,27),end:routeSampleIndex(10,38),side:"both"})]:harbor?[Object.freeze({id:"harbor-channel-jump",start:routeSampleIndex(7,30),end:routeSampleIndex(7,45),side:"both"})]:skyline?[4,10,16].map((segment,index)=>Object.freeze({id:`skyline-jump-${index+1}`,start:routeSampleIndex(segment,32),end:routeSampleIndex(segment,index===2?41:45),side:"both"})):[]);
 const gapBetween=(index)=>SURFACE_GAPS.some(gap=>index>gap.start&&index<=gap.end);
 const gapSample=(index)=>SURFACE_GAPS.some(gap=>index>=gap.start&&index<=gap.end);
 const distance3=(a,b)=>Math.hypot(b.x-a.x,(b.y||0)-(a.y||0),b.z-a.z);
@@ -73,12 +75,18 @@ function tangentAt(index,key){
 }
 function hermite(a,b,ma,mb,t){const t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*a+(t3-2*t2+t)*ma+(-2*t3+3*t2)*b+(t3-t2)*mb}
 const smooth5=t=>t**3*(10+t*(-15+6*t));
+// A long run-out avoids launching again from the back of the landing deck.
+function tourRamp(t){
+  if(t<=.06)return 0;
+  if(t<.273)return 120*(t-.06)**2;
+  return 120*.213**2*(1-smooth5(Math.max(0,(t-.48)/.52)));
+}
 function sampleControl(index,t){
   // The crest uses a C2-continuous bump. Zero first and second derivatives at
   // both joins keep the visual ribbon and suspension collider from acquiring
   // the sharp pitch kink produced by the earlier Gaussian profile.
-  const a=ROUTE_PATH[index],b=ROUTE_PATH[index+1],humpScale=ACTIVE_TRACK_DEFINITION.humps[index]||0,jumpStrength=ACTIVE_TRACK_DEFINITION.jumpSegments?.[index]??(harbor?190:260),jumpProfile=t<=.08?0:t<=.27?jumpStrength*(t-.08)**2:t<=.38?jumpStrength*.19**2:t<=.62?jumpStrength*.19**2*(1-.18*smooth5((t-.38)/.24)):t<.8?jumpStrength*.19**2*.82*(1-smooth5((t-.62)/.18)):0,hump=(summit&&index===10)||(harbor&&index===7)||skyline&&index in ACTIVE_TRACK_DEFINITION.jumpSegments?jumpProfile:humpScale*Math.sin(Math.PI*t)**4;
-  return{x:hermite(a.x,b.x,tangentAt(index,"x"),tangentAt(index+1,"x"),t),y:hermite(a.y,b.y,tangentAt(index,"y"),tangentAt(index+1,"y"),t)+hump+.55,z:hermite(a.z,b.z,tangentAt(index,"z"),tangentAt(index+1,"z"),t),width:a.width+(b.width-a.width)*t,bank:a.bank+(b.bank-a.bank)*t}
+  const a=ROUTE_PATH[index],b=ROUTE_PATH[index+1],humpScale=ACTIVE_TRACK_DEFINITION.humps[index]||0,jumpStrength=ACTIVE_TRACK_DEFINITION.jumpSegments?.[index]??(harbor?190:260),jumpProfile=t<=.08?0:t<=.27?jumpStrength*(t-.08)**2:t<=.38?jumpStrength*.19**2:t<=.62?jumpStrength*.19**2*(1-.18*smooth5((t-.38)/.24)):t<.8?jumpStrength*.19**2*.82*(1-smooth5((t-.62)/.18)):0,hump=tourEvent?.definition.jumps.includes(index)?tourRamp(t):(summit&&index===10)||(harbor&&index===7)||skyline&&index in ACTIVE_TRACK_DEFINITION.jumpSegments?jumpProfile:humpScale*Math.sin(Math.PI*t)**4;
+  return{jump:tourEvent?.definition.jumps.includes(index),x:hermite(a.x,b.x,tangentAt(index,"x"),tangentAt(index+1,"x"),t),y:hermite(a.y,b.y,tangentAt(index,"y"),tangentAt(index+1,"y"),t)+hump+.55,z:hermite(a.z,b.z,tangentAt(index,"z"),tangentAt(index+1,"z"),t),width:a.width+(b.width-a.width)*t,bank:a.bank+(b.bank-a.bank)*t}
 }
 function framedConnector(start){
   // Preserve the proven loop exit and the finish position/tangent, but replace
@@ -95,6 +103,12 @@ function framedConnector(start){
 }
 export function buildRoadMesh(stepsPerSegment=ROAD_STEPS_PER_SEGMENT){let samples=[],first=sampleControl(0,0),second=sampleControl(0,1/stepsPerSegment),dx=second.x-first.x,dz=second.z-first.z,length=Math.hypot(dx,dz)||1,fx=dx/length,fz=dz/length;for(let step=START_EXTENSION_SAMPLES;step>0;step--)samples.push({...first,x:first.x-fx*step*3,z:first.z-fz*step*3});for(let segment=0;segment<ROUTE_PATH.length-1;segment++)for(let step=0;step<stepsPerSegment;step++)samples.push(sampleControl(segment,step/stepsPerSegment));samples.push(sampleControl(ROUTE_PATH.length-2,1));for(let i=0;i<samples.length;i++){const before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,length=Math.hypot(dx,dz)||1,rx=-dz/length,rz=dx/length,half=samples[i].width/2,cos=Math.cos(samples[i].bank),sin=Math.sin(samples[i].bank);samples[i].heading=Math.atan2(dz,dx);samples[i].left={x:samples[i].x+rx*half*cos,y:samples[i].y+half*sin,z:samples[i].z+rz*half*cos};samples[i].right={x:samples[i].x-rx*half*cos,y:samples[i].y-half*sin,z:samples[i].z-rz*half*cos}}
   if(summit){const splice=routeSampleIndex(17),entry=samples[splice],before=samples[splice-1],after=samples[splice+1],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:entry.left.x-entry.right.x,y:entry.left.y-entry.right.y,z:entry.left.z-entry.right.z}),up=normalized(cross(lateral,forward)),loop=buildStuntLoop({height:28,width:9.5,entryWidth:entry.width,exitWidth:9.5,approach:220,exit:80,step:.5,separation:10,origin:entry,forward,up}),connector=framedConnector(loop.samples.at(-1));samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(sample=>({...sample,right:{...sample.rightEdge},stunt:"loop"})),...connector.slice(1)];}
+  if(tourEvent?.definition.loop){
+    const splice=routeSampleIndex(ROUTE_PATH.length-2),entry=samples[splice],last=samples.at(-1);
+    const forward=normalized({x:last.x-entry.x,y:0,z:last.z-entry.z});
+    const loop=buildStuntLoop({height:37,width:14,entryWidth:entry.width,exitWidth:20,approach:144,exit:144,step:.5,separation:16,origin:entry,forward});
+    samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(p=>({...p,right:{...p.rightEdge},stunt:"loop"}))];
+  }
   if(skyline){const splice=routeSampleIndex(20),entry=samples[splice],before=samples[splice-1],after=samples[splice+1],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:entry.left.x-entry.right.x,y:entry.left.y-entry.right.y,z:entry.left.z-entry.right.z}),up=normalized(cross(lateral,forward)),loop=buildStuntLoop({height:28,width:10,entryWidth:entry.width,exitWidth:14,approach:220,exit:150,step:.5,separation:10,origin:entry,forward,up});samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(sample=>({...sample,right:{...sample.rightEdge},stunt:"loop"}))];}
   // Keep the road top, underside, and edge-wall vertices separate. The old
   // shared vertices averaged normals across hard corners, making each curved
@@ -172,7 +186,7 @@ export function roadPoseNear(position,lift=1.7){
 // Four meaningful sectors replace the inherited square-track doorway cadence:
 // opening sweeper, crest/landing, elevated return, and the finish descent.
 export const ROUTE_STAGE_RANGES=Object.freeze(ACTIVE_TRACK_DEFINITION.stageRanges.map(range=>Object.freeze([...range])));
-const routeStageSampleIndex=point=>(summit||skyline)&&point===ROUTE_PATH.length-1?ROAD_SAMPLES.length-1:Math.min(ROAD_SAMPLES.length-1,routeSampleIndex(point));
+const routeStageSampleIndex=point=>(summit||skyline||tourEvent?.definition.loop)&&point===ROUTE_PATH.length-1?ROAD_SAMPLES.length-1:Math.min(ROAD_SAMPLES.length-1,routeSampleIndex(point));
 export function routeStage(checkpoint){const range=ROUTE_STAGE_RANGES[Math.max(0,Math.min(checkpoint,ROUTE_STAGE_RANGES.length-1))],start=routeStageSampleIndex(range[0]),end=routeStageSampleIndex(range[1]),points=ROAD_SAMPLES.slice(start,end+1).map(({x,y,z,phase},offset)=>({x,y,z,phase,sampleIndex:start+offset})),gate=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];return points.concat(gate?{x:gate.x,y:gate.y,z:gate.z,sampleIndex:gate.sampleIndex}:[])}
 const stageGeometryCache=new Map();
 function stageGeometry(checkpoint){if(stageGeometryCache.has(checkpoint))return stageGeometryCache.get(checkpoint);const points=routeStage(checkpoint),segments=[];let total=0;for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b.x-a.x,dy=(b.y||0)-(a.y||0),dz=b.z-a.z,length=Math.hypot(dx,dy,dz);if(length<.001)continue;segments.push({a,b,dx,dy,dz,length,start:total});total+=length}const geometry={segments,total};stageGeometryCache.set(checkpoint,geometry);return geometry}

@@ -1,9 +1,9 @@
 import {ACHIEVEMENTS,CAR_CATALOG,achievementUnlocked,carAssetReady,carUnlocked,cosmeticUnlocked,resolveSelection} from "./car-catalog.js?v=0.6.0-tour";
-import {achievementProgress,createGarageState,garageCompatibility,migrateGarage,saveGarage,selectGarageItem} from "./garage-progression.js?v=0.6.0-tour";
+import {achievementProgress,createGarageState,garageCompatibility,migrateGarage,saveGarage,selectGarageItem} from "./garage-progression.js?v=0.6.0-tour3";
 import {GaragePreviewHost} from "./garage-preview-contract.js?v=0.6.0-tour";
 import {createThreeGaragePreview} from "./garage-three-preview.js?v=0.6.0-tour";
 import {createGarageStorage} from "./garage-storage.js?v=0.6.0-tour";
-import {resolveTrack} from "./track-catalog.js?v=0.6.0-tour";
+import {resolveTrack} from "./track-catalog.js?v=0.6.0-tour3";
 import {carryDevelopmentRoster,developmentRosterAccess} from "./development-roster.js?v=0.6.0-tour";
 import * as THREE from "../vendor/three/three.module.min.js";
 import {GLTFLoader} from "../vendor/three/addons/loaders/GLTFLoader.js";

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-const revision="0.6.0-tour",entryRevisions={"game.js":"0.6.0-tour2","garage.js":"0.6.0-tour2","garage-browser-test.js":"0.6.0-tour"},root=new URL("./",import.meta.url),origin=new URL("http://127.0.0.1:4173/games/apex-run/"),protectedModules=new Set([
+const revision="0.6.0-tour",entryRevisions={"game.js":"0.6.0-tour3","garage.js":"0.6.0-tour3","garage-browser-test.js":"0.6.0-tour"},root=new URL("./",import.meta.url),origin=new URL("http://127.0.0.1:4173/games/apex-run/"),protectedModules=new Set([
   "car-catalog.js","car-visual-adapter.js","development-roster.js","garage-preview-contract.js",
   "garage-progression.js","garage-storage.js","garage-three-preview.js","race-outcome.js","track-catalog.js",
 ]);
 const entryModules=["game.js","garage.js","garage-browser-test.js"];
 const graphModules=[...entryModules,...protectedModules];
-const moduleRevisions={"car-visual-adapter.js":"0.6.0-tour","garage-three-preview.js":"0.6.0-tour"};
+const moduleRevisions={"garage-progression.js":"0.6.0-tour3","race-outcome.js":"0.6.0-tour3","track-catalog.js":"0.6.0-tour3","car-visual-adapter.js":"0.6.0-tour","garage-three-preview.js":"0.6.0-tour"};
 function source(name){return fs.readFileSync(new URL(name,root),"utf8")}
 function imports(text){return[...text.matchAll(/from\s+["'](\.\/[^"']+)["']/g)].map(match=>match[1])}
 

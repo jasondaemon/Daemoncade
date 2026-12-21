@@ -423,3 +423,9 @@ em {
     font-size: 9px;
   }
 }
+
+#game #countdown {
+  inset: 56% 0 auto;
+  font: italic 1000 clamp(32px, 8vh, 84px)/1 system-ui;
+  text-shadow: 0 3px 0 #102033, 0 0 14px #041524;
+}

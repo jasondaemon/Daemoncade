@@ -1,15 +1,15 @@
 import fs from "node:fs";
 const id = process.argv[2],
-  max = Number(process.argv[3]) || 39;
+  max = Number(process.argv[3]) || 52;
 globalThis.location = { search: "?track=" + id };
 const {
   CHECKPOINTS,
+  SURFACE_GAPS,
   TRACK_BOXES,
   ROAD_SAMPLES,
   START_SPAWN_SAMPLE_INDEX,
   buildRailColliderMesh,
   buildRoadColliderMesh,
-  buildRoadMesh,
   isOnRoad,
   checkpointAdvance,
   roadPoseNear,
@@ -41,16 +41,16 @@ function setup(start = { x: -2, y: 2.2, z: 0 }, rotation = null) {
       );
     if (surface !== "grass") roadHandles.add(c.handle);
   }
-  const road = buildRoadMesh(),
-    surface = buildRoadColliderMesh(road.samples),
+  const surface = buildRoadColliderMesh(ROAD_SAMPLES),
     roadCollider = world.createCollider(
       RAPIER.ColliderDesc.trimesh(
         new Float32Array(surface.positions),
         new Uint32Array(surface.indices),
+        RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES,
       ).setFriction(1.1),
     );
   roadHandles.add(roadCollider.handle);
-  const rails = buildRailColliderMesh(road.samples);
+  const rails = buildRailColliderMesh(ROAD_SAMPLES, undefined, SURFACE_GAPS);
   world.createCollider(
     RAPIER.ColliderDesc.trimesh(new Float32Array(rails.positions), new Uint32Array(rails.indices))
       .setFriction(0.08)
@@ -69,6 +69,9 @@ function setup(start = { x: -2, y: 2.2, z: 0 }, rotation = null) {
   }
   return { world, ...result, state, roadHandles };
 }
+import * as T from "../vendor/three/three.module.min.js";
+import { stuntDrive } from "./stunt-drive.js";
+const assist = stuntDrive(T, ROAD_SAMPLES, SURFACE_GAPS, false);
 const spawn = roadPoseNear(ROAD_SAMPLES[START_SPAWN_SAMPLE_INDEX]);
 const { world, chassis, vehicle, state, roadHandles } = setup(spawn, spawn.rotation);
 let index = START_SPAWN_SAMPLE_INDEX,
@@ -101,6 +104,12 @@ for (let t = 0; t < 120 * 120; t++) {
   stabilizeChassis(chassis, vehicle, DT);
   vehicle.updateVehicle(DT, RAPIER.QueryFilterFlags.EXCLUDE_DYNAMIC, SUSPENSION_QUERY_GROUPS);
   world.step();
+  assist.step(
+    chassis,
+    input,
+    DT,
+    [0, 1, 2, 3].some((i) => vehicle.wheelIsInContact(i)),
+  );
   if (t % 12 === 0) frames.push([t / 12, p.x, p.y, p.z, q.x, q.y, q.z, q.w].map((n) => +n.toFixed(4)));
   gate = checkpointAdvance(gate, chassis.translation());
   if (gate === CHECKPOINTS.length) {
@@ -111,7 +120,7 @@ for (let t = 0; t < 120 * 120; t++) {
     );
     break;
   }
-  if (dist(ROAD_SAMPLES[index]) > 26 || (t > 550 && speed < 2)) {
+  if (dist(ROAD_SAMPLES[index]) > 26 || (!assist.active && t > 550 && speed < 2)) {
     console.log(id, "failed", index, t / 120);
     break;
   }
