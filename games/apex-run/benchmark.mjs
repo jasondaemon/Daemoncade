@@ -21,7 +21,7 @@ const event = activeTrack();
 if (!event.definition) throw Error("Specify tour-1 through tour-21");
 import RAPIER from "./vendor/rapier-0.17.3.js";
 import {
-  RAIL_COLLISION_GROUPS,
+  railCollider,
   SUSPENSION_QUERY_GROUPS,
   VEHICLE,
   applyLowSpeedSteering,
@@ -53,13 +53,7 @@ function setup(start = { x: -2, y: 2.2, z: 0 }, rotation = null) {
     );
   roadHandles.add(roadCollider.handle);
   const rails = buildRailColliderMesh(ROAD_SAMPLES, undefined, SURFACE_GAPS);
-  world.createCollider(
-    RAPIER.ColliderDesc.trimesh(new Float32Array(rails.positions), new Uint32Array(rails.indices))
-      .setFriction(0.08)
-      .setFrictionCombineRule(RAPIER.CoefficientCombineRule.Min)
-      .setRestitution(0.08)
-      .setCollisionGroups(RAIL_COLLISION_GROUPS),
-  );
+  world.createCollider(railCollider(RAPIER, rails));
   const result = createVehicle(RAPIER, world, start),
     state = { steer: 0, surfaceBlend: 1 };
   if (rotation) result.chassis.setRotation(rotation, true);
