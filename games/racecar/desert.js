@@ -1,6 +1,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
-import {canyonBounds,inCanyon} from './canyon.js?v=39';
+import {canyonBounds,inCanyon} from './canyon.js?v=54';
 
+import {scatter,relief} from './landscape.js?v=54';
 export function desertSites(track) {
   const bluffs=[],trees=[];
   const canyon=canyonBounds(track);
@@ -31,15 +32,18 @@ export function addDesertLandmarks(group,track) {
     const key='limb:6903617';if(!batches.has(key))batches.set(key,{shape:'limb',color:0x695741,items:[]});
     batches.get(key).items.push({x:mid.x,y:mid.y,z:mid.z,sx:radius,sy:direction.length(),sz:radius,quaternion:new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize())});
   };
-  for(const b of bluffs) {
-    // Alternating sandstone shelves create flat-topped buttes and canyon walls.
-    const colors=[0x995737,0xb8784c,0xd59a64,0xa96843,0xe2b47a];
-    for(let layer=0;layer<5;layer++) {
-      const width=b.radius*(1-layer*.105);
-      add('mesa',colors[layer],b.x,layer*b.height/5+b.height/10,b.z,width,b.height/5,width*.72,b.seed*.73);
+  const formations=[[],[],[]];
+  bluffs.forEach((b,i)=>{
+    const w=b.radius,angle=b.seed*.73;
+    formations[i%3].push({x:b.x,z:b.z,w,h:b.height,d:w*.74,angle});
+    // A broken spur and detached chimney, kept within the surveyed footprint.
+    for(const sign of [-1,1]){
+      const size=w*(sign<0?.29:.21);
+      formations[(i+1)%3].push({x:b.x+Math.cos(angle)*w*.6*sign,z:b.z-Math.sin(angle)*w*.6*sign,
+        w:size,h:b.height*(sign<0?.46:1.1),d:size*.83,angle:angle+sign});
     }
-    if(b.seed%3===0)add('spire',0xb8784c,b.x+b.radius*.5,b.height*.42,b.z-b.radius*.3,b.radius*.2,b.height*1.1,b.radius*.2,b.seed);
-  }
+  });
+  formations.forEach((sites,i)=>scatter(group,'Sandstone buttes',relief(false,i*2.1),sites));
   for(const t of trees) {
     const base=new THREE.Vector3(t.x,0,t.z),fork=new THREE.Vector3(t.x+.6*Math.sin(t.seed),t.height*.42,t.z+.5);
     branch(base,fork,.65);
@@ -64,7 +68,7 @@ export function addDesertLandmarks(group,track) {
     }
   }
   for(const {shape,color,items} of batches.values()) {
-    const geometry=shape==='mesa'?new THREE.CylinderGeometry(.82,1,1,7):shape==='joint'||shape==='tuft'?new THREE.IcosahedronGeometry(1,1):shape==='spire'||shape==='blade'?new THREE.ConeGeometry(1,1,shape==='blade'?3:5):shape==='limb'?new THREE.CylinderGeometry(.65,1,1,7):new THREE.BoxGeometry(1,1,1);
+    const geometry=shape==='joint'||shape==='tuft'?new THREE.IcosahedronGeometry(1,1):shape==='blade'?new THREE.ConeGeometry(1,1,3):shape==='limb'?new THREE.CylinderGeometry(.65,1,1,7):new THREE.BoxGeometry(1,1,1);
     const material=new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true});
     const mesh=new THREE.InstancedMesh(geometry,material,items.length);
     items.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.scale.set(p.sx,p.sy,p.sz);dummy.rotation.set(0,p.rotation||0,0);if(p.quaternion)dummy.quaternion.copy(p.quaternion);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);});

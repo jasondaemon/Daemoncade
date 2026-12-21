@@ -1,4 +1,4 @@
-import {canyonBounds,inCanyon} from './canyon.js?v=39';
+import {canyonBounds,inCanyon} from './canyon.js?v=54';
 import {mainlandCoast,beachSites} from './coast.js?v=39';
 export function islandOutline(track) {
  return track.points.filter((_,i)=>i%8===0).map(p=>({x:p.x+Math.sin(p.heading)*65,z:p.y-Math.cos(p.heading)*65}));

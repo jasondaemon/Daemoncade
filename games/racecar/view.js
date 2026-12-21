@@ -1,17 +1,18 @@
+import {sceneryWindow} from './landscape.js?v=54';
 import {climate,landmarks} from './atmosphere.js?v=51';
 import {raceFurniture} from './track-detail.js?v=43';
 import * as THREE from "../vendor/three/three.module.min.js";
 import {detailSurface} from './surfaces.js?v=50';
 import {DrivingEffects} from './driving-effects.js?v=50';
-import {addDistrictScenery} from './district-scenery.js?v=39';
-import { canyonBounds, canyonTerrain, inCanyon } from './canyon.js?v=39';
+import {addDistrictScenery} from './district-scenery.js?v=54';
+import { canyonBounds, canyonTerrain, inCanyon } from './canyon.js?v=54';
 import { configureShadows, followShadowLight } from './lighting.js?v=39';
 import { unwrapHeading } from "./parallax.js?v=39";
 import { createBackdrop, updateBackdrop } from "./backdrop.js?v=39";
 import { ImportedVehicles } from "./imported-vehicles.js?v=50";
-import { addArchitecture } from "./scenery.js?v=39";
+import { addArchitecture } from "./scenery.js?v=54";
 import { followMovingTarget } from './camera-motion.js?v=39';
-import { ENVIRONMENTS, addEnvironment, environmentBackdrop, loadEnvironmentModels, addTerrain } from './environments.js?v=50';
+import { ENVIRONMENTS, addEnvironment, environmentBackdrop, loadEnvironmentModels, addTerrain } from './environments.js?v=54';
 import {
   buildTrack,
   trackPoint,
@@ -454,6 +455,7 @@ export class RoadScene {
     });
     this.static.add(posts, heads, arms);
     this.static.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!o.userData.surface&&o.geometry.type!=='PlaneGeometry'&&o.geometry.type!=='ShapeGeometry'&&!o.material.isMeshBasicMaterial;}});
+    this.updateScenery=sceneryWindow(this.static);
     const pts = this.track.points;
     this.backdropHeading = null;
     this.backdrop = environment?environmentBackdrop(run.route.environment):
@@ -635,6 +637,7 @@ export class RoadScene {
     this.drivingEffects.update(run,player,this.reduced,active);
     this.sun.castShadow=!this.reduced;
     followShadowLight(this.sun,this.look);
+    this.updateScenery(this.camera,this.scene.fog.far);
     this.renderer.render(this.scene, this.camera);
     this.drawMap(run);
   }
