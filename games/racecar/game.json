@@ -1,8 +1,8 @@
 {
   "title": "Racecar",
   "slug": "racecar",
-  "version": "1.2.0-beta.3",
-  "release_stage": "beta",
+  "version": "1.2.0",
+  "release_stage": "stable",
   "order": 24,
   "category": "Racing",
   "source": "DaemonOS",
