@@ -1,10 +1,11 @@
-import {CHECKPOINTS,checkpointAdvance} from "./track-model.js?v=0.6.0-tour7";
+import {CHECKPOINTS,checkpointAdvance} from "./track-model.js?v=0.6.0-tour8";
 
 export function replayCheckpointSplits(replay){
   if(!replay?.frames?.length||!Number.isFinite(replay.hz)||replay.hz<=0)return[];
-  const splits=[];let checkpoint=0;
+  const splits=[];let checkpoint=0,previous;
   for(const frame of replay.frames){
-    const next=checkpointAdvance(checkpoint,{x:frame[1],y:frame[2],z:frame[3]});
+    const position={x:frame[1],y:frame[2],z:frame[3]};
+    const next=checkpointAdvance(checkpoint,position,previous);previous=position;
     if(next!==checkpoint){checkpoint=next;splits.push(frame[0]/replay.hz);if(checkpoint>=CHECKPOINTS.length)break}
   }
   return splits;

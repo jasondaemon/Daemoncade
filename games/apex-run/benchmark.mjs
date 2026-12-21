@@ -110,7 +110,7 @@ for (let t = 0; t < 200 * 120; t++) {
     effect,
   );
   if (t % 12 === 0) frames.push([t / 12, p.x, p.y, p.z, q.x, q.y, q.z, q.w].map((n) => +n.toFixed(4)));
-  gate = checkpointAdvance(gate, chassis.translation());
+  gate = checkpointAdvance(gate, chassis.translation(), p);
   if (gate === CHECKPOINTS.length) {
     console.log(id, "finish", t / 120);
     if (!process.env.MEASURE_ONLY)

@@ -15,7 +15,8 @@ test("Tour launches have run-up after retries and guidance reaches each loop exi
       );
     }
     const stage = model.routeStage(c.length - 1);
-    assert.equal(stage.at(-2).sampleIndex, r.length - 1);
+    assert.equal(stage.at(-2).sampleIndex, c.at(-1).sampleIndex);
+    if (!c.at(-1).ring) assert.equal(c.at(-1).sampleIndex, r.length - 1);
     assert.equal(
       stage.some((p) => p.phase === "loop"),
       event.definition.loop,

@@ -1,5 +1,6 @@
-import {events,loopShape,loopSteps} from "./tour.js?v=7";
-import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour7";
+import {flightArc} from "./stunt-drive.js?v=8";
+import {events,loopShape,loopSteps} from "./tour.js?v=8";
+import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour8";
 import {buildStuntLoop} from "./stunt-loop.js?v=0.6.0-tour";
 
 const ALPINE_ROUTE=Object.freeze([
@@ -202,7 +203,7 @@ export function roadPoseNear(position,lift=1.7){
 // opening sweeper, crest/landing, elevated return, and the finish descent.
 export const ROUTE_STAGE_RANGES=Object.freeze(ACTIVE_TRACK_DEFINITION.stageRanges.map(range=>Object.freeze([...range])));
 const routeStageSampleIndex=point=>(summit||skyline||tourEvent?.definition.loop)&&point===ROUTE_PATH.length-1?ROAD_SAMPLES.length-1:Math.min(ROAD_SAMPLES.length-1,routeSampleIndex(point));
-export function routeStage(checkpoint){const range=ROUTE_STAGE_RANGES[Math.max(0,Math.min(checkpoint,ROUTE_STAGE_RANGES.length-1))],start=routeStageSampleIndex(range[0]),end=routeStageSampleIndex(range[1]),points=ROAD_SAMPLES.slice(start,end+1).map(({x,y,z,phase},offset)=>({x,y,z,phase,sampleIndex:start+offset})),gate=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];return points.concat(gate?{x:gate.x,y:gate.y,z:gate.z,sampleIndex:gate.sampleIndex}:[])}
+export function routeStage(checkpoint){const range=ROUTE_STAGE_RANGES[Math.max(0,Math.min(checkpoint,ROUTE_STAGE_RANGES.length-1))],start=CHECKPOINTS[checkpoint-1]?.ring ? CHECKPOINTS[checkpoint-1].sampleIndex : routeStageSampleIndex(range[0]),end=CHECKPOINTS[checkpoint]?.ring ? CHECKPOINTS[checkpoint].sampleIndex : routeStageSampleIndex(range[1]),points=ROAD_SAMPLES.slice(start,end+1).map(({x,y,z,phase},offset)=>({x,y,z,phase,sampleIndex:start+offset})),gate=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];return points.concat(gate?{x:gate.x,y:gate.y,z:gate.z,sampleIndex:gate.sampleIndex}:[])}
 const stageGeometryCache=new Map();
 function stageGeometry(checkpoint){if(stageGeometryCache.has(checkpoint))return stageGeometryCache.get(checkpoint);const points=routeStage(checkpoint),segments=[];let total=0;for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b.x-a.x,dy=(b.y||0)-(a.y||0),dz=b.z-a.z,length=Math.hypot(dx,dy,dz);if(length<.001)continue;segments.push({a,b,dx,dy,dz,length,start:total});total+=length}const geometry={segments,total};stageGeometryCache.set(checkpoint,geometry);return geometry}
 function pointAt(geometry,along){const wanted=Math.max(0,Math.min(geometry.total,along));for(const segment of geometry.segments)if(wanted<=segment.start+segment.length){const t=(wanted-segment.start)/segment.length;return{x:segment.a.x+segment.dx*t,y:(segment.a.y||0)+segment.dy*t,z:segment.a.z+segment.dz*t}}const last=geometry.segments.at(-1)?.b||{x:0,y:0,z:0};return{x:last.x,y:last.y||0,z:last.z}}
@@ -219,6 +220,10 @@ function routeHeadingAt(geometry,along){const before=pointAt(geometry,along-5),a
 function featureProgress(geometry,predicate){for(const segment of geometry.segments)if(predicate(segment.a,segment.b))return segment.start;return Infinity}
 export function routePreview(checkpoint,position,minimumProgress=0,vehicleHeading=null){
   const geometry=stageGeometry(checkpoint),progress=projectedProgress(geometry,position,minimumProgress),remaining=Math.max(0,geometry.total-progress),next=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];
+  if(next?.ring && remaining<=185) return {
+    kind:"jump", label:next.finish ? "RING FINISH" : "AIM FOR RING",
+    distance:Math.round(remaining/5)*5, progress
+  };
   const loop=featureProgress(geometry,(a,b)=>a.phase==="loop"||b.phase==="loop"),loopExit=featureProgress(geometry,(a,b)=>a.phase==="loop"&&b.phase!=="loop"),jump=Math.min(...SURFACE_GAPS.map(gap=>featureProgress(geometry,(a,b)=>Number.isInteger(a.sampleIndex)&&Number.isInteger(b.sampleIndex)&&a.sampleIndex<=gap.start&&b.sampleIndex>=gap.start)));
   const ledge=featureProgress(geometry,(a,b)=>OPEN_BENDS.some(zone=>a.sampleIndex===zone.start));
   const hazards=[{kind:"ledge",label:"NO RAILS",along:ledge,limit:180,minimum:0},{kind:"jump",label:"JUMP AHEAD",along:jump,limit:150,minimum:8},{kind:"loop",label:"LOOP AHEAD",along:loop,limit:180,minimum:0}].map(feature=>({...feature,distance:feature.along-progress})).filter(feature=>feature.distance>=feature.minimum&&feature.distance<=feature.limit).sort((a,b)=>a.distance-b.distance);
@@ -237,11 +242,40 @@ function checkpointAt(routePoint,finish=false){
   const sampleIndex=finish?ROAD_SAMPLES.length-1:Math.min(ROAD_SAMPLES.length-1,routeSampleIndex(routePoint)),sample=ROAD_SAMPLES[sampleIndex],{forward,lateral,up}=sampleFrame(ROAD_SAMPLES,sampleIndex);
   return Object.freeze({x:sample.x,y:sample.y,z:sample.z,width:sample.width,sampleIndex,forward,lateral,up,rotation:basisQuaternion(forward,up,lateral),finish});
 }
-export const CHECKPOINTS=Object.freeze(ACTIVE_TRACK_DEFINITION.checkpointPoints.map((point,index)=>checkpointAt(point,index===ACTIVE_TRACK_DEFINITION.checkpointPoints.length-1)));
-export const RECOVERY_SPOTS=Object.freeze([roadPoseNear(ROUTE_PATH[0]),...CHECKPOINTS.slice(0,-1).map(checkpoint=>roadPoseNear(checkpoint))].map(Object.freeze));
+// The physical braking deck always extends beyond the last jump.
+export const RUNOFF_ANCHOR = checkpointAt(ROUTE_PATH.length-1, true);
+export const CHECKPOINTS=Object.freeze(ACTIVE_TRACK_DEFINITION.checkpointPoints.map((point,index)=>{
+  const finish = index === ACTIVE_TRACK_DEFINITION.checkpointPoints.length-1;
+  const ring = tourEvent?.definition.rings.find(r => r.gate === index);
+  if (!ring) return checkpointAt(point,finish);
+  const gap = SURFACE_GAPS[tourEvent.definition.jumps.indexOf(ring.leg)];
+  const first = gap.start-23, deck = ROAD_SAMPLES.slice(first, gap.end+45);
+  const arc = flightArc(deck, gap.start-7-first, gap.end+16-first);
+  const i = Math.round((gap.start+gap.end)/2)-first;
+  const path = deck.map((p,j)=>({...p,y:arc[j]}));
+  const {forward,lateral,up}=sampleFrame(path,i);
+  const p=path[i];
+  return Object.freeze({x:p.x,y:p.y+.79,z:p.z,width:ring.radius*2,ring,finish,
+    forward,lateral,up,rotation:basisQuaternion(forward,up,lateral),sampleIndex:first+i,
+    landing:ROAD_SAMPLES[routeSampleIndex(ring.leg+1)]});
+}));
+export const RECOVERY_SPOTS=Object.freeze([roadPoseNear(ROUTE_PATH[0]),...CHECKPOINTS.slice(0,-1).map(checkpoint=>roadPoseNear(checkpoint.landing ?? checkpoint))].map(Object.freeze));
 export function recoverySpotForCheckpoint(checkpoint){return RECOVERY_SPOTS[Math.min(Math.max(0,checkpoint),RECOVERY_SPOTS.length-1)]}
 export function recoveryForward(rotation){return{x:1-2*(rotation.y*rotation.y+rotation.z*rotation.z),z:2*(rotation.x*rotation.z-rotation.w*rotation.y)}}
 export function isOnRoad({x,y,z}){let best=Infinity,width=0,mainIndex=-1;for(const samples of ROAD_SURFACES)for(let index=0;index<samples.length;index++){const sample=samples[index],distance=Math.hypot(x-sample.x,z-sample.z,Number.isFinite(y)?y-sample.y:0);if(distance<best){best=distance;width=sample.width;mainIndex=samples===ROAD_SAMPLES?index:-1}}return best<=width*.58&&(mainIndex<0||!gapSample(mainIndex))}
 export function isUnderRoad({x,y,z},clearance=2.6){if(!Number.isFinite(y))return false;const sample=nearestRoadSample({x,y,z});return Math.hypot(x-sample.x,z-sample.z)<=sample.width*.62&&y<sample.y-clearance}
 export function advanceUnderRoadTime(previous,position,dt){return isUnderRoad(position)?Math.max(0,previous)+(Number.isFinite(dt)&&dt>0?dt:0):0}
-export function checkpointAdvance(current,position){const zone=CHECKPOINTS[current];if(!zone)return current;const dx=position.x-zone.x,dy=(position.y??zone.y+1.5)-(zone.y+1.5),dz=position.z-zone.z,longitudinal=dx*zone.forward.x+dy*zone.forward.y+dz*zone.forward.z,lateral=dx*zone.lateral.x+dy*zone.lateral.y+dz*zone.lateral.z,vertical=dx*zone.up.x+dy*zone.up.y+dz*zone.up.z;return Math.abs(longitudinal)<=6&&Math.abs(lateral)<=zone.width/2+1&&Math.abs(vertical)<=5.5?current+1:current}
+// Score the swept axle centre at the plane. This also works at replay rates.
+export function ringCrossing(zone, before, after) {
+  const dot = (p,v) => (p.x-zone.x)*v.x+(p.y-zone.y)*v.y+(p.z-zone.z)*v.z;
+  const end = dot(after,zone.forward), start = before ? dot(before,zone.forward) : end;
+  if (before ? !(start < 0 && end >= 0) : Math.abs(end)>6) return null;
+  const t = before ? -start/(end-start) : 1;
+  const at = axis => (1-t)*dot(before ?? after,axis)+t*dot(after,axis);
+  const distance = Math.hypot(at(zone.lateral),at(zone.up));
+  if (distance > zone.width*2) return null;
+  return distance <= zone.ring.radius ? "pass" : "miss";
+}
+export function checkpointAdvance(current,position,before){const zone=CHECKPOINTS[current];if(!zone)return current;
+if(zone.ring)return current+Number(ringCrossing(zone,before,position)==="pass");
+const dx=position.x-zone.x,dy=(position.y??zone.y+1.5)-(zone.y+1.5),dz=position.z-zone.z,longitudinal=dx*zone.forward.x+dy*zone.forward.y+dz*zone.forward.z,lateral=dx*zone.lateral.x+dy*zone.lateral.y+dz*zone.lateral.z,vertical=dx*zone.up.x+dy*zone.up.y+dz*zone.up.z;return Math.abs(longitudinal)<=6&&Math.abs(lateral)<=zone.width/2+1&&Math.abs(vertical)<=5.5?current+1:current}

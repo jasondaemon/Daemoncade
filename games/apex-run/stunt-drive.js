@@ -1,3 +1,21 @@
+// Both the guide and the checkpoint use the same smoothed flight path.
+export function flightArc(points, low, high) {
+  const a = points[low], b = points[high];
+  const height = Math.min(12, Math.max(5, Math.hypot(b.x-a.x, b.y-a.y, b.z-a.z) * .095));
+  const y = points.map((p, i) => {
+    if (i <= low || i >= high) return p.y;
+    const t = (i - low) / (high - low);
+    return Math.max(p.y, a.y + (b.y - a.y) * t + 4 * t * (1 - t) * height);
+  });
+  const arc = y.slice();
+  for (let i = low - 3; i <= high + 3; i++) {
+    let sum = 0;
+    for (let j = -3; j <= 3; j++) sum += y[i+j] * (4 - Math.abs(j));
+    arc[i] = Math.max(points[i].y, sum / 16);
+  }
+  return arc;
+}
+
 // Compile distance-indexed lines once. Only the marked stunts get extra grip.
 // The driver carries entry speed and lane position, and can steer across the line.
 export function stuntDrive(T, road, gaps, alpine, takeoff) {
@@ -11,21 +29,8 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
     const low = lip - first,
       high = land - first;
     if (!loop) {
-      // A speed-independent flight envelope. Round off the joins and keep
-      // the whole flight above the convex crest, including banked decks.
-      const a = points[low],
-        b = points[high];
-      const height = clamp(a.distanceTo(b) * 0.095, 5, 12);
-      const y = points.map((p, i) => {
-        if (i <= low || i >= high) return p.y;
-        const t = (i - low) / (high - low);
-        return Math.max(p.y, a.y + (b.y - a.y) * t + 4 * t * (1 - t) * height);
-      });
-      for (let i = low - 3; i <= high + 3; i++) {
-        let sum = 0;
-        for (let j = -3; j <= 3; j++) sum += y[i + j] * (4 - Math.abs(j));
-        points[i].y = Math.max(points[i].y, sum / 16);
-      }
+      const arc = flightArc(points, low, high);
+      for (let i = low - 3; i <= high + 3; i++) points[i].y = arc[i];
     }
     let length = 0;
     const frames = points.map((p, i) => {

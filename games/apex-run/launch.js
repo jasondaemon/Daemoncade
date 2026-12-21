@@ -1,11 +1,11 @@
-import { challenges, series, sprint } from "./tour.js?v=7";
-import { courses } from "./grid.js?v=7";
+import { challenges, series, sprint } from "./tour.js?v=8";
+import { courses } from "./grid.js?v=8";
 const params = new URLSearchParams(location.search),
   action = params.get("room"),
   $ = (id) => document.getElementById(id);
 if (action === "host" || action === "join") {
   $("game").hidden = true;
-  const { connect } = await import("./rooms.js?v=7");
+  const { connect } = await import("./rooms.js?v=8");
   connect(action);
 } else if (params.has("track")) {
   await import($("runtime").dataset.entry);
@@ -42,6 +42,12 @@ if (action === "host" || action === "join") {
       ]
         .filter(([items]) => items.length)
         .map(([items, name]) => items.length + " " + name + (items.length === 1 ? "" : "s"));
+      if (c.definition.rings.length) {
+        const finish = c.definition.rings.some(r => r.gate === c.checkpointCount - 1);
+        const n = c.definition.rings.length - Number(finish);
+        if (n) tags.push(n + (n === 1 ? " air ring" : " air rings"));
+        if (finish) tags.push("ring finish");
+      }
       if (tags.length) a.children[0].textContent += " · " + tags.join(" / ");
     }
     a.children[1].textContent = c.name;

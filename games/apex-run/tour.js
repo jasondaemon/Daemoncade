@@ -1,4 +1,4 @@
-import { fullLayout } from "./grand-tour.js?v=7";
+import { fullLayout } from "./grand-tour.js?v=8";
 import { buildStuntLoop } from "./stunt-loop.js?v=0.6.0-tour";
 export const sprint = new URLSearchParams(globalThis.location?.search).get("sprint") === "1";
 export const loopShape = { height: 37, width: 14, approach: 144, exit: 144, step: 0.5, separation: 16 };
@@ -101,6 +101,11 @@ const layouts = [
     [6, 6, 6, 6, 10, 19, 29, 35, 35, 35, 35, 30, 22, 14, 8, 7, 7, 7],
   ],
 ];
+// Full tour only. Each selected jump moves the following gate into the gap.
+const ringLegs = {
+  "tour-3": [5], "tour-6": [13], "tour-9": [31], "tour-13": [34],
+  "tour-14": [6, 10], "tour-17": [23], "tour-19": [10, 26, 42], "tour-21": [9, 37],
+};
 function design(name, i, short) {
   const tier = Math.floor(i / 5),
     [effect, description, legs, heights, walls = [], exposed = [], lengths = {}] = short ? layouts[i] : fullLayout(i, layouts[i]),
@@ -171,13 +176,19 @@ function design(name, i, short) {
     checkpointPoints.splice(-1, 0, exit);
     stageRanges.splice(-1, 1, [checkpointPoints.at(-3), exit], [exit, count]);
   }
+  const rings = short ? [] : (ringLegs[id] ?? []).map(leg => ({
+    leg, gate: checkpointPoints.findIndex(k => k > leg),
+    radius: 7 - tier * .65,
+  }));
+  const ringFinish = rings.find(r => r.gate === checkpointPoints.length - 1);
+  const version = short ? 2 : rings.length ? 5 : 4;
   const distance = (
     route
-      .slice(1)
+      .slice(1, ringFinish ? ringFinish.leg + 2 : undefined)
       .reduce(
         (sum, p, k) =>
           sum +
-          (loops.includes(k)
+          (k === ringFinish?.leg ? 192 * 32 / 88 : loops.includes(k)
             ? loopSamples.at(-1).distance
             : Math.hypot(p.x - route[k].x, p.y - route[k].y, p.z - route[k].z)),
         0,
@@ -194,7 +205,7 @@ function design(name, i, short) {
   // Rounded up from full-course 69 m/s benchmark runs including launch.
   const target = short
     ? [17, 23, 19, 24, 23, 26, 30, 29, 30, 30, 31, 32, 34, 33, 36, 37, 37, 37, 39, 42, 47][i]
-    : [58, 58, 63, 60, 68, 69, 74, 76, 74, 70, 74, 71, 82, 86, 86, 89, 89, 97, 96, 90, 114][i];
+    : [58, 58, 63, 60, 68, 69, 74, 76, 69, 70, 74, 71, 77, 86, 86, 89, 89, 97, 99, 90, 114][i];
   const medals = ["APEX", "GOLD", "SILVER", "BRONZE", "ROOKIE"].map((name, n) => ({
     name,
     time: Math.ceil(target * [1, 1.16, 1.4, 1.75, 2.5][n]),
@@ -209,12 +220,12 @@ function design(name, i, short) {
     effect,
     difficulty: series[tier].toUpperCase(),
     description: description + " · " + effect.toUpperCase(),
-    courseVersion: short ? 2 : 4,
+    courseVersion: version,
     storage: {
-      pb: "apex-run:" + id + (short ? ":v2:pb" : ":v4:pb"),
-      replay: "apex-run:" + id + (short ? ":v2:ghost" : ":v4:ghost"),
+      pb: "apex-run:" + id + ":v" + version + ":pb",
+      replay: "apex-run:" + id + ":v" + version + ":ghost",
     },
-    replayVersion: short ? 11 : 13,
+    replayVersion: version + 9,
     replayBounds: 2500,
     replayHz: 30,
     replayMaxSeconds: 300,
@@ -231,6 +242,7 @@ function design(name, i, short) {
       loops,
       walls,
       exposed,
+      rings,
       jumpSegment: jumps[0] ?? 3,
     },
     half: half("x"),

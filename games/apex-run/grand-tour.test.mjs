@@ -100,7 +100,7 @@ function checkClearance(event, model) {
     for (let i = leg ? at(leg) : 0; i < at(leg + 1); i += 6)
       points.push({ leg, p: road[i] });
   }
-  for (const p of buildFinishRunoffSamples(CHECKPOINTS.at(-1))) points.push({ leg: last, p });
+  for (const p of buildFinishRunoffSamples(model.RUNOFF_ANCHOR)) points.push({ leg: last, p });
   for (let i = 0; i < points.length; i++) {
     const { leg, p } = points[i];
     for (let j = 0; j < i && points[j].leg < leg - 1; j++) {

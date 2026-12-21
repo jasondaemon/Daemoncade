@@ -16,6 +16,8 @@ Open the game from the Racing category with Alpha enabled, or open the game dire
 
 The 21 full routes have independent records and ghosts from the earlier layouts and the short Sprints. Start with Slipstream for two jumps, a loop and a wall ride. Helix climbs twice around the same tower. Night Shift puts two loops back to back. Overdrive combines five jumps, three loops and three unguarded bends.
 
+Air rings replace selected ground gates. Line up before the ramp and steer in flight to send the center of the car through the opening. Cyan rings award a checkpoint. The gold checkered ring on Sidewinder, Crosswind and Night Shift stops the timer in flight. Missing a ring resets you before the ramp and makes a timed run ineligible for a record. After a successful pass, recovery starts on the landing deck.
+
 From Sidewinder onward, look for red sections on the map and red and white curbs. Ease off before the rail ends and aim through the bend. Gold grip lanes can help you stay on the deck. A fall costs your clean run. Use Sequential practice to repeat the sector.
 
 ## Private rooms
