@@ -1,4 +1,4 @@
-import {CHECKPOINTS,checkpointAdvance} from "./track-model.js?v=0.5.0-alpha191-surface-layering";
+import {CHECKPOINTS,checkpointAdvance} from "./track-model.js?v=0.6.0-tour";
 
 export class RaceController{
   constructor(){this.reset({ready:true})}

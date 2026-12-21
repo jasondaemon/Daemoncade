@@ -1,0 +1,91 @@
+[hidden]{display:none!important}
+button,a,select{touch-action:manipulation}
+#tour,#setup{height:100dvh;overflow:auto;background:linear-gradient(115deg,#09101c 15%,#102933);padding:max(4vw,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(4vw,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left))}
+#tour{display:grid;grid-template-columns:4fr 5fr;gap:5vw;align-items:center;background:linear-gradient(90deg,#030b15b5,#07121ef5 65%),url(grid.webp) center/cover}
+#tour small,#stats,#tabs,#setup label{font:800 12px monospace;letter-spacing:.1em;color:#96edff}
+#tour h1,#setup h1{font:italic 1000 clamp(54px,8.8vw,155px)/.82 system-ui;letter-spacing:-.08em;margin:.25em 0}
+em{color:#ffd452}
+#tour nav{display:flex;gap:4px;flex-wrap:wrap;margin:18px 0}
+#tour a,#tour button,#setup button,#setup select,#quit,#pads button,.driveLink,#retryDrive{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;border:none;border-radius:2px;background:#152b3b;color:white;min-height:44px;padding:10px 15px;font:italic 850 14px system-ui;cursor:pointer}
+#tour a:hover,#tour button:hover,#tabs button[aria-pressed=true],#setup #launch,#pads button:active{background:#ffd452;color:#0b1624}
+#tour #list a{display:grid;grid-template-columns:1fr auto;justify-content:stretch;padding:14px 18px;border-left:4px solid #61e9ff;background:#0a1827eb;margin-bottom:6px}
+#tour #list a:hover{background:#24435b;color:white}
+#list strong,#list span{grid-column:1}
+#list strong{font-size:clamp(17px,2vw,29px)}
+#list span{font:13px system-ui;color:#bbcedc}
+#list b{grid-area:1/2/4/3;color:#ffd452;align-self:center;font:800 13px monospace}
+#setup{max-width:760px;margin:auto}
+#setup label,#setup select{display:block;width:100%;margin:10px 0}
+#setup button{margin:6px 0}
+#stage,#world{position:fixed;inset:0;width:100%;height:100%;border:none}
+#scores,#quit{position:absolute;top:17%;left:max(12px,env(safe-area-inset-left));background:#06111be6;padding:9px;color:#fff;font:700 13px monospace;pointer-events:none}
+#quit{left:auto;right:max(12px,env(safe-area-inset-right));pointer-events:auto;top:45%;font-size:12px}
+#clock{color:#ffda68}
+#board{margin:3px 0 0;line-height:1.45}
+.podium #scores{top:50%;left:50%;transform:translate(-50%,-50%);font-size:clamp(14px,2.5vw,28px);padding:4vw}
+#room-dialog{border-radius:0;border:1px solid #61e9ff;background:#081925}
+#room-dialog button{min-height:44px}
+#room-rules{white-space:pre-line}
+#pads,#turn,.ready #retryDrive,.finished #retryDrive,#garage-link,.private #result-garage-link,.private .driveLink,.private #result-clean,.private .controls{display:none}
+#surface{position:fixed;bottom:18%;left:50%;transform:translateX(-50%);font:italic 1000 19px system-ui;color:#fff;text-shadow:1px 2px 3px #000;pointer-events:none}
+#retryDrive{position:fixed;right:max(16px,env(safe-area-inset-right));top:32%;background:#071622be}
+#start-card,#result,#pause-card{max-height:94dvh;overflow:auto;border-radius:4px;border-top:4px solid #61e9ff}
+.driveLink{margin:6px}
+@media(max-width:910px),(max-height:570px){
+ #tour{display:block;background-attachment:fixed}
+ #tour h1{font-size:48px}
+ #tour nav{margin:10px 0}
+ #tour button,#tour a{padding:8px;font-size:13px}
+ #tour #list a{padding:10px}
+ #scores{top:21%;font-size:10px;max-height:40vh;overflow:auto}
+ #quit{top:46%}
+ #retryDrive{top:30%}
+ .controls,#nav-guide,#run-status{display:none!important}
+ .quick-actions{top:16%;right:max(14px,env(safe-area-inset-right))}
+ .quick-actions button{min-height:44px}
+ .hud{inset:4px max(12px,env(safe-area-inset-right)) auto max(12px,env(safe-area-inset-left));display:flex;justify-content:space-between}
+ .hud>div{padding:5px 12px;min-width:0}
+ .hud strong,.hud .speed strong{font-size:22px}
+ .hud small{display:none}
+ #start-card,#result,#pause-card{width:min(96vw,640px);padding:14px;max-height:94dvh;overflow:auto}
+}
+@media(pointer:coarse){
+ body:not(.ready):not(.finished):has(#pause-card[hidden]) #pads{display:flex;justify-content:space-between;position:fixed;left:max(18px,env(safe-area-inset-left));right:max(18px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));touch-action:none}
+ #pads button{width:clamp(57px,10vw,94px);height:clamp(55px,17vh,92px);padding:0;background:#081728c9;border:2px solid #84e8ff88;touch-action:none}
+ #pads button:last-child{border-color:#ffe080}
+ .controls,#nav-guide{display:none}
+}
+@media(pointer:coarse) and (orientation:portrait){
+ #turn{display:grid;position:fixed;inset:0;z-index:20;place-content:center;background:#081822;color:#ffe184;font-weight:900}
+}
+#tour{background-image:linear-gradient(90deg,#04112035 12%,#06122655 42%,#061526e8 79%),linear-gradient(#00163460,transparent 54%,#00051266),url(grid.webp)}
+.hero{align-self:start;text-shadow:0 3px 13px #061628}
+#tour h1{font-size:clamp(55px,7vw,125px)}
+#tour em{display:block}
+#tour nav button:not([aria-pressed=true]){background:#081728ea}
+#tour nav a{background:#081728ef}
+#tour nav a:hover{background:#ffdb65}
+#tour #list a{transition:transform .12s}
+#list a:focus-visible{outline:3px solid #ffd452}
+#pads button:active,#pads button.held{background:#ffd452;color:#061728}
+#retryDrive,.quick-actions button{min-height:44px}
+#pause-card .driveLink{display:inline-flex}
+.private #pause-card a.driveLink{display:none}
+#pause-card:not([hidden])~#retryDrive,.private #result-garage-link,.private #start-card{display:none}
+@media(pointer:coarse){
+ .start-controls,.reverse-help{display:none}
+ #pause-card .start-controls{display:none}
+ #start-card .start-actions>*{min-height:44px}
+ #start-card{min-width:0}
+}
+@media(max-width:910px),(max-height:570px){
+ #tour em{display:inline}
+ #tour h1{font-size:42px}
+ .hud{padding:0}
+ #retryDrive{top:calc(16% + 48px)}
+ #quit{top:calc(16% + 96px)}
+ #scores{max-height:37vh;overflow-y:auto;pointer-events:auto}
+ #tour{background-image:linear-gradient(#05142666,#071122f2 62%),url(grid.webp)}
+ #start-card>strong,#pause-card strong{margin:5px}
+}
+@media(max-height:460px){.hud>div{padding:4px 10px!important}.hud strong,.hud .speed strong{font-size:19px!important}.checkpoint{display:flex}.hud .label,.hud .speed span{font-size:9px}}

@@ -50,5 +50,5 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
-| <img src="../games/apex-run/icon.webp" width="48" height="48" alt=""> | [Apex Run](../games/apex-run/) | `0.5.0-alpha.37` | — | Attack a gravity-bending 3D stadium course, master momentum, and chase your personal best. |
+| <img src="../games/apex-run/icon.webp" width="48" height="48" alt=""> | [Apex Run](../games/apex-run/) | `0.6.0-alpha.1` | — | Race 25 courses, chase your ghost or compete in private time attacks and three-course cups. |
 | <img src="../games/jungle-jumper/icon.webp" width="48" height="48" alt=""> | [Jungle Jumper](../games/jungle-jumper/) | `0.6.0-alpha.1` | Yes | Swing, dive and glide through 21 trails to restore the sun idol. Race a daily expedition or chase a new Arcade best. |

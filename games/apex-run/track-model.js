@@ -1,5 +1,6 @@
-import {requestedTrackId} from "./track-catalog.js?v=0.5.0-alpha154-summit-descent";
-import {buildStuntLoop} from "./stunt-loop.js?v=0.5.0-alpha154-summit-descent";
+import {events} from "./tour.js?v=1";
+import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour";
+import {buildStuntLoop} from "./stunt-loop.js?v=0.6.0-tour";
 
 const ALPINE_ROUTE=Object.freeze([
   {x:-2,y:0,z:0,width:24,bank:0},{x:62,y:.5,z:0,width:24,bank:0},{x:96,y:2,z:-24,width:25,bank:-.08},{x:96,y:6,z:-72,width:25,bank:-.16},{x:78,y:9,z:-98,width:24,bank:-.1},{x:28,y:10,z:-108,width:23,bank:0},{x:-82,y:7,z:-103,width:24,bank:0},
@@ -27,10 +28,11 @@ const TRACK_DEFINITIONS=Object.freeze({
   "skyline-gauntlet":Object.freeze({route:SKYLINE_ROUTE,checkpointPoints:[3,6,9,12,15,18,20,21],stageRanges:[[0,3],[3,6],[6,9],[9,12],[12,15],[15,18],[18,20],[20,21]],humps:{4:10,10:10,16:10},jumpSegment:4,jumpSegments:{4:205,10:190,16:125}}),
 });
 export const ACTIVE_TRACK_ID=requestedTrackId();
-export const ACTIVE_TRACK_DEFINITION=TRACK_DEFINITIONS[ACTIVE_TRACK_ID]||TRACK_DEFINITIONS["alpine-sprint"];
+const tourEvent=events.find(e=>e.id===ACTIVE_TRACK_ID);
+export const ACTIVE_TRACK_DEFINITION=tourEvent?.definition||TRACK_DEFINITIONS[ACTIVE_TRACK_ID]||TRACK_DEFINITIONS["alpine-sprint"];
 const summit=ACTIVE_TRACK_ID==="summit-circuit";
 const harbor=ACTIVE_TRACK_ID==="harbor-run",skyline=ACTIVE_TRACK_ID==="skyline-gauntlet",largeTrack=summit||harbor||skyline;
-export const VENUE=Object.freeze(summit?{centerX:45,centerZ:0,halfX:700,halfZ:450,stands:[{x:0,z:-418,rotation:0,length:130},{x:-508,z:30,rotation:Math.PI/2,length:108},{x:700,z:410,rotation:0,length:116}],basinRadius:680}:harbor?{centerX:15,centerZ:20,halfX:760,halfZ:500,stands:[{x:-500,z:-410,rotation:0,length:110},{x:610,z:170,rotation:-Math.PI/2,length:90}],basinRadius:720}:skyline?{centerX:80,centerZ:-120,halfX:1120,halfZ:650,stands:[{x:-730,z:-385,rotation:0,length:120},{x:-680,z:120,rotation:Math.PI/2,length:96},{x:620,z:-390,rotation:0,length:110}],basinRadius:1080}:{centerX:0,centerZ:-20,halfX:220,halfZ:220,stands:[{x:10,z:-188,rotation:0,length:105},{x:-177,z:35,rotation:Math.PI/2,length:78}],basinRadius:245});
+export const VENUE=Object.freeze(tourEvent?{centerX:0,centerZ:0,halfX:tourEvent.half,halfZ:250,stands:[],basinRadius:tourEvent.half}:summit?{centerX:45,centerZ:0,halfX:700,halfZ:450,stands:[{x:0,z:-418,rotation:0,length:130},{x:-508,z:30,rotation:Math.PI/2,length:108},{x:700,z:410,rotation:0,length:116}],basinRadius:680}:harbor?{centerX:15,centerZ:20,halfX:760,halfZ:500,stands:[{x:-500,z:-410,rotation:0,length:110},{x:610,z:170,rotation:-Math.PI/2,length:90}],basinRadius:720}:skyline?{centerX:80,centerZ:-120,halfX:1120,halfZ:650,stands:[{x:-730,z:-385,rotation:0,length:120},{x:-680,z:120,rotation:Math.PI/2,length:96},{x:620,z:-390,rotation:0,length:110}],basinRadius:1080}:{centerX:0,centerZ:-20,halfX:220,halfZ:220,stands:[{x:10,z:-188,rotation:0,length:105},{x:-177,z:35,rotation:Math.PI/2,length:78}],basinRadius:245});
 export const TRACK_BOXES=Object.freeze([
   // The stadium floor is the only box surface. The authored road and its
   // Rapier collider are generated together by buildRoadMesh below.

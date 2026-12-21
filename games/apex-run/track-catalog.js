@@ -1,3 +1,4 @@
+import {events} from "./tour.js?v=1";
 export const DEFAULT_TRACK_ID="alpine-sprint";
 const ALPINE_MEDALS=Object.freeze([{name:"APEX",time:48,color:0x55efff},{name:"GOLD",time:60,color:0xffd454},{name:"SILVER",time:75,color:0xd6e2ec},{name:"BRONZE",time:95,color:0xd58b55},{name:"ROOKIE",time:120,color:0x79d987}]);
 const SUMMIT_MEDALS=Object.freeze([{name:"APEX",time:105,color:0x55efff},{name:"GOLD",time:130,color:0xffd454},{name:"SILVER",time:155,color:0xd6e2ec},{name:"BRONZE",time:180,color:0xd58b55},{name:"ROOKIE",time:210,color:0x79d987}]);
@@ -10,8 +11,8 @@ const tracks=[
   {id:"skyline-gauntlet",name:"Skyline Gauntlet",description:"A high-altitude stunt course with three jumps, stacked shelf roads, a corkscrew climb and a physical vertical loop.",difficulty:"EXTREME",courseVersion:1,storage:{pb:"apex-run:track:skyline-gauntlet:pb:v1",replay:"apex-run:track:skyline-gauntlet:replay:v1"},replayVersion:1,replayBounds:1100,replayHz:15,replayMaxSeconds:900,checkpointCount:8,medals:SKYLINE_MEDALS,status:"playable"},
 ];
 export const TRACK_CATALOG=Object.freeze(tracks.map(track=>Object.freeze({...track,storage:Object.freeze({...track.storage}),medals:track.medals})));
-export function resolveTrack(trackId=DEFAULT_TRACK_ID){return TRACK_CATALOG.find(track=>track.id===trackId)||TRACK_CATALOG[0]}
+export function resolveTrack(trackId=DEFAULT_TRACK_ID){return events.find(t=>t.id===trackId)||TRACK_CATALOG.find(track=>track.id===trackId)||TRACK_CATALOG[0]}
 export function trackStorageKeys(trackId=DEFAULT_TRACK_ID){return resolveTrack(trackId).storage}
-export function validTrackId(value){return typeof value==="string"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)&&TRACK_CATALOG.some(track=>track.id===value)}
+export function validTrackId(value){return typeof value==="string"&&/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value)&&[...events,...TRACK_CATALOG].some(track=>track.id===value)}
 export function requestedTrackId(search=globalThis.location?.search||""){try{const value=new URLSearchParams(search).get("track");return validTrackId(value)?value:DEFAULT_TRACK_ID}catch{return DEFAULT_TRACK_ID}}
 export function activeTrack(search){return resolveTrack(requestedTrackId(search))}
