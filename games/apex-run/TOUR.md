@@ -1,6 +1,6 @@
-# Apex Run 0.6 tour alpha
+# Apex Run 1.0.0
 
-Open the game from the Racing category with Alpha enabled, or open the game directory directly. Choose a series and a course. Calendar rotates a course at UTC midnight and a second one each Monday. Those selections share personal bests with the corresponding tour courses. The garage unlocks cosmetics for clean finishes and achievements. All cars share one handling model.
+Open the game from the Racing category, or open the game directory directly. Choose a series and a course. Calendar rotates a course at UTC midnight and a second one each Monday. Those selections share personal bests with the corresponding tour courses. The garage unlocks cosmetics for clean finishes and achievements. All cars share one handling model.
 
 ## Driving
 
@@ -34,7 +34,7 @@ From Sidewinder onward, look for red sections on the map and red and white curbs
 
 ## Private rooms
 
-Choose a car in the garage first. Host or join through the arcade, share the invite and approve guests. Choose one course or a cup of three consecutive courses with one, three or five minutes per race. Pick longer sessions for advanced courses. Drivers share the clock but may restart independently. Opponents appear as non-contact colored silhouettes. Cars fade at close range for visibility. The fastest clean finish per driver counts. Each finisher earns one point plus one per other driver tied or beaten. A DNF earns zero. Total points decide cups with the last race as tiebreaker. Guests choose Rematch before the host starts another match.
+Choose a car in the garage first. Host or join through the arcade, share the invite and approve guests. Choose one course or a cup of three consecutive courses with one, three or five minutes per race. Pick longer sessions for advanced courses. Drivers share the clock but may restart independently. Opponents appear as non-contact cars in their assigned colors. Cars fade at close range for visibility. The fastest clean finish per driver counts. Each finisher earns one point plus one per other driver tied or beaten. A DNF earns zero. Total points decide cups with the last race as tiebreaker. Guests choose Rematch before the host starts another match.
 
 The host controls the clock and standings. The relay associates messages with seats. The host checks pose bounds, checkpoint order and elapsed time but cannot authenticate a client simulation. Use for friendly play only. Keep the host tab open. This version has no public ranking service.
 

@@ -13,6 +13,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | <img src="../games/mindtwins/icon.png" width="48" height="48" alt=""> | [MindTwins](../games/mindtwins/) | `1.0.0` | Yes | Fill in the missing word and try to match exactly one friend. Play on your own phones or pass one around. |
 | <img src="../games/squigglekin/icon.png" width="48" height="48" alt=""> | [Squigglekin](../games/squigglekin/) | `1.0.0` | Yes | Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal. |
 | <img src="../games/the-names-we-own/icon.png" width="48" height="48" alt=""> | [The Names We Own](../games/the-names-we-own/) | `1.0.0` | Yes | A village vanishes from a road sign. Carry letters through eight illustrated chapters, uncover a forged charter and decide who gets home in six possible endings. |
+| <img src="../games/apex-run/icon.webp" width="48" height="48" alt=""> | [Apex Run](../games/apex-run/) | `1.0.0` | — | Race 25 courses, chase your ghost or compete in private time attacks and three-course cups. |
 | <img src="../games/meddle/icon.webp" width="48" height="48" alt=""> | [Meddle](../games/meddle/) | `1.0.0` | Yes | Raise mountains, split valleys and lead a growing civilization against up to three rival gods. Fight for the Crown, conquer four worlds or build freely in Sandbox. |
 | <img src="../games/circuit-rush/icon.webp" width="48" height="48" alt=""> | [Circuit Rush](../games/circuit-rush/) | `1.5.0` | Yes | Race friends across six circuits, spend wrenches on upgrades, or chase your best lap against a ghost. |
 | <img src="../games/neon-breaker/icon-1.0.0.png" width="48" height="48" alt=""> | [Neon Breaker](../games/neon-breaker/) | `1.2.0` | Yes | Break luminous formations, chain combos, and bend each run with modern power-ups in a kinetic brick-breaking tribute. |
@@ -50,5 +51,4 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
-| <img src="../games/apex-run/icon.webp" width="48" height="48" alt=""> | [Apex Run](../games/apex-run/) | `0.6.0-alpha.1` | — | Race 25 courses, chase your ghost or compete in private time attacks and three-course cups. |
 | <img src="../games/jungle-jumper/icon.webp" width="48" height="48" alt=""> | [Jungle Jumper](../games/jungle-jumper/) | `0.6.0-alpha.1` | Yes | Swing, dive and glide through 21 trails to restore the sun idol. Race a daily expedition or chase a new Arcade best. |
