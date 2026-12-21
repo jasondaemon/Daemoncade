@@ -1,8 +1,8 @@
 {
   "title": "MindTwins",
   "slug": "mindtwins",
-  "version": "0.1.0-alpha.1",
-  "release_stage": "alpha",
+  "version": "1.0.0",
+  "release_stage": "stable",
   "order": 31,
   "category": "Party",
   "source": "Daemoncade",

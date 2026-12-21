@@ -326,6 +326,8 @@ configuration. Never apply the dev manifest to production.
 
 ### MindTwins
 
+For the 1.0.0 production rollout, include `"mindtwins":{"versions":["1.0.0"],"maxPlayers":12}` in the relay GAMES map and deploy the relay build with MindTwins in the 12-seat family game list. The lobby requires at least three players. Verify room creation and joining on the public origin alongside the web release.
+
 Run `node tools/rooms/mindtwins.cjs 4` on the dev LAN with Playwright and Chrome.
 This creates a private room and checks invitations, scoring, typo correction,
 host reload, and rematch. Use 12 for a full table with simultaneous reveal.

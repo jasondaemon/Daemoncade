@@ -47,7 +47,7 @@ async function run() {
     };
     const h = await fresh(0);
     await h.goto(base);
-    await h.check("#show-alpha", { force: true });
+    await h.uncheck("#show-alpha", { force: true });
     await h.click("#multiplayer-filter");
     await h.click("[data-slug=mindtwins].game-tile");
     await h.click("#host-room");
