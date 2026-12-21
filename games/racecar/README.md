@@ -1,6 +1,6 @@
-# Racecar — Career release candidate
+# Racecar — Career
 
-1.2.0-beta.3, build 50. Physical-device and human approval remain Stable release gates.
+1.2.0 stable, build 54. See [release checks and deployment notes](RELEASE-CHECKLIST.md).
 
 Race Lab sets gearing, driver number, liveries, rookie steering, weather and
 camera. Press C or use the camera button to cycle chase, wide and hood views.

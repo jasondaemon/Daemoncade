@@ -292,7 +292,7 @@ It uses real clients, reloads both roles and advances the timer near the end
 of each mode. Run `node scripts/test-sinkhole-showdown.mjs` locally against
 port 4174 or set SINKHOLE_BASE_URL to the arcade root without a trailing slash.
 
-## Racecar 1.2 beta
+## Racecar 1.2.0
 
 Protocol 1.2.0 supports 2–8 people on the dev family relay. The host can fill
 empty seats with CPUs up to four or eight total cars. Everyone gets the same

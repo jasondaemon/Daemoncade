@@ -1,4 +1,4 @@
-# Career candidate status
+# Career development history
 
 ## Delivered
 
@@ -149,7 +149,7 @@
 - Typical second-place rewards reach the first car in 5–8 races in a deterministic
   economy test. This is not a substitute for representative human sessions.
 
-## Remaining Stable gates
+## Follow-up checks and ideas
 
 - Physical iOS/Android audio, multitouch, orientation/fullscreen checks.
 - Sustained frame-time and memory testing on midrange mobile hardware.
