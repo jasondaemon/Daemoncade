@@ -384,3 +384,81 @@ p {
     display: none;
   }
 }
+#cover[data-menu="title"] #actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  max-width: 465px;
+}
+#cover[data-menu="title"] button:nth-child(-n + 2) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  grid-column: 1/-1;
+  text-align: left;
+  min-height: 54px;
+  padding: 6px 14px;
+}
+#cover[data-menu="title"] button strong {
+  font-size: clamp(15px, 2.1vw, 20px);
+  font-style: italic;
+}
+#cover[data-menu="title"] button span {
+  text-transform: none;
+  text-align: right;
+  font-size: 13px;
+  line-height: 1.17;
+  font-weight: 700;
+}
+#cover[data-menu="title"] button:nth-child(2) {
+  border-color: #62cfaa;
+  background: #06382ff5;
+}
+#cover[data-menu="title"] h1 {
+  font-size: clamp(44px, min(10vw, 14vh), 130px);
+}
+#cover[data-menu="title"] p {
+  margin: 0.6em 0 1em;
+}
+#stage {
+  color: #fff4c6;
+  font-size: 0.82em;
+  text-transform: uppercase;
+}
+#cover[data-menu="end"] h1 {
+  font-size: min(10vw, 14vh);
+}
+#cover[data-menu="end"] p {
+  line-height: 1.5;
+  max-width: 36ch;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #cover[data-menu="title"] #panel {
+    max-width: 66vw;
+  }
+  #cover[data-menu="title"] #actions {
+    gap: 6px;
+  }
+  #cover[data-menu="title"] button:nth-child(-n + 2) {
+    min-height: 44px;
+    padding: 3px 9px;
+  }
+  #cover[data-menu="title"] button span {
+    font-size: 12px;
+  }
+  #cover[data-menu="title"] p {
+    font-size: 13px;
+    margin: 5px 0 8px;
+  }
+  #cover[data-menu="title"] h1 {
+    font-size: min(13vh, 9vw);
+  }
+  #cover[data-menu="title"] #area {
+    display: none;
+  }
+  #stats {
+    font-size: 13px;
+    gap: 8px;
+    padding: 8px;
+  }
+}

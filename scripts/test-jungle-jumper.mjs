@@ -158,54 +158,74 @@ try {
     };
   });
   await desktop.goto(base);
-  for (let level = 0; level < 5; level++) {
-    const result = await desktop.evaluate((level) => {
-      document.querySelector("#actions button").click();
-      const key = (code, down) => dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code }));
-      const { ground, snakes, bloom, vine } = trailProbe().trail;
-      const jumps =
-        level === 0
-          ? [7.3, 13.2, 19, 30.3, 55, 62.8, 68.8, 72.3, 93.3, 100.2, 107, 112.4, 129.2, 137.2, 145.7, 154.4]
-          : ground
-              .slice(0, -1)
-              .filter(([, b, , kind]) => kind !== "spring" && b !== bloom)
-              .map(([, b, , kind]) => b - (kind === "wind" ? 1.4 : 1))
-              .concat(snakes.map((x) => x - 2.55))
-              .sort((a, b) => a - b);
-      let time = performance.now(),
-        held = false;
-      key("ArrowRight", true);
-      for (let i = 0; i < 1500; i++) {
-        const s = trailProbe();
-        if (s.status !== "play" || s.falls) break;
-        if ((s.standing && held) || (s.swing && s.x > vine + 3)) {
-          key("Space", false);
-          held = false;
-        }
-        if (s.standing && s.x >= jumps[0]) {
-          key("Space", true);
-          held = true;
-          jumps.shift();
-        }
-        if (s.x >= bloom - 3 && !s.awake) {
-          key("KeyE", true);
-          key("KeyE", false);
-        }
-        stepFrames((time += 1000 / 30));
-      }
-      return [
-        trailProbe().status,
-        trailProbe().x,
-        document.getElementById("info").textContent,
-        trailProbe().level,
-      ];
-    }, level);
-    console.log(result);
-    assert.equal(result[0], "won", JSON.stringify(result));
-    assert.equal(result[3], level);
-    assert.match(result[2], /3 \/ 3 relics/);
+  for (const mode of ["arcade", "expedition"]) {
+    for (let level = 0; level < 5; level++) {
+      const result = await desktop.evaluate(
+        ({ level, mode }) => {
+          document.querySelectorAll("#actions button")[level === 0 && mode === "arcade" ? 1 : 0].click();
+          const startLives = trailProbe().lives;
+          const key = (code, down) => dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { code }));
+          const { ground, snakes, bloom, vine } = trailProbe().trail;
+          const jumps =
+            level === 0
+              ? [
+                  7.3, 13.2, 19, 30.3, 55, 62.8, 68.8, 72.3, 93.3, 100.2, 107, 112.4, 129.2, 137.2, 145.7,
+                  154.4,
+                ]
+              : ground
+                  .slice(0, -1)
+                  .filter(([, b, , kind]) => kind !== "spring" && b !== bloom)
+                  .map(([, b, , kind]) => b - (kind === "wind" ? 1.4 : 1))
+                  .concat(snakes.map((x) => x - 2.55))
+                  .sort((a, b) => a - b);
+          let time = performance.now(),
+            held = false;
+          key("ArrowRight", true);
+          for (let i = 0; i < 1500; i++) {
+            const s = trailProbe();
+            if (s.status !== "play" || s.falls) break;
+            if ((s.standing && held) || (s.swing && s.x > vine + 3)) {
+              key("Space", false);
+              held = false;
+            }
+            if (s.standing && s.x >= jumps[0]) {
+              key("Space", true);
+              held = true;
+              jumps.shift();
+            }
+            if (s.x >= bloom - 3 && !s.awake) {
+              key("KeyE", true);
+              key("KeyE", false);
+            }
+            stepFrames((time += 1000 / 30));
+          }
+          return [
+            trailProbe().status,
+            trailProbe().x,
+            document.getElementById("info").textContent,
+            trailProbe().level,
+            trailProbe().mode,
+            startLives,
+            document.querySelector("#actions button").textContent,
+          ];
+        },
+        { level, mode },
+      );
+      console.log(result);
+      assert.equal(result[0], "won", JSON.stringify(result));
+      assert.equal(result[3], level);
+      assert.equal(result[4], mode);
+      if (level < 4) assert.equal(result[6], "Next trail");
+      if (mode === "arcade") assert.equal(result[5], Math.min(3 + level, 5));
+      if (mode === "arcade" && level === 4) assert.match(result[2], /15 \/ 15 relics/);
+      else assert.match(result[2], /3 \/ 3 relics/);
+    }
+    await desktop.reload();
+    if (mode === "arcade") {
+      assert.equal(await desktop.evaluate(() => localStorage.getItem("emerald2.journal")), null);
+      assert.match(await desktop.locator("#actions").innerText(), /best/i);
+    }
   }
-  await desktop.reload();
   assert.match(await desktop.locator("#info").textContent(), /Sun Crown/);
   await desktop.getByText("Trail map", { exact: true }).evaluate((b) => b.click());
   assert.equal(await desktop.locator("#routes button:enabled").count(), 5);

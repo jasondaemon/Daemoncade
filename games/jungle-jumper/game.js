@@ -1,3 +1,4 @@
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=5";
 import { trails } from "./trails.js?v=4";
 import { journal, checkpoint, complete, total } from "./journal.js?v=4";
 import { forest } from "./forest.js?v=4";
@@ -20,6 +21,11 @@ const save = (k, v) => {
   } catch {}
 };
 const book = journal(read("journal"), read("trail"));
+let bank = null;
+const bestRun = () => Number(read("arcadeBest")) || 0;
+function modeLabel() {
+  return state.mode === "expedition" ? "Expedition" : bank ? "Arcade" : "Timed practice";
+}
 let crowned = total(book) === 15;
 function storeCamp() {
   if (state.mode === "expedition") {
@@ -86,9 +92,9 @@ function menu(kind, headline, subtitle, info, buttons) {
       ? "Daemoncade  /  Adventure"
       : kind === "map"
         ? "Expedition journal"
-        : state.mode === "arcade"
-          ? "Arcade"
-          : "Trail 0" + (state.level + 1) + "  /  05";
+        : kind === "help"
+          ? "How to play"
+          : modeLabel() + "  /  Trail " + (state.level + 1) + " of " + trails.length;
   clear();
   cancelAnimationFrame(frame);
   $("hud").hidden = $("pause").hidden = true;
@@ -110,31 +116,43 @@ function menu(kind, headline, subtitle, info, buttons) {
   draw();
 }
 function title() {
+  bank = null;
   state = run();
   state.x = 4.2;
-  const i = book.frontier,
-    done = book.entries.at(-1).best > 0;
+  const i = nextGoal(book),
+    allClear = book.entries.every((e) => e.best),
+    hasSave = book.saves[i]?.camp > 2;
+  const label = allClear ? "Revisit" : i || hasSave ? "Continue" : "Expedition";
   menu(
     "title",
     "Jungle Jumper",
-    done ? "The five trails" : trails[i].name,
-    done
-      ? total(book) === 15
-        ? "Sun Crown earned · All 15 relics restored"
-        : "All five trails restored · " + total(book) + " / 15 relics"
-      : i
-        ? trails[i].description
-        : "Find the 15 relics and unlock the Sun Crown.",
+    trails[i].name,
+    crowned
+      ? "Sun Crown earned · " + book.entries.filter((e) => e.clean).length + " / 5 flawless"
+      : total(book) + " / 15 relics · Find them all to earn the Sun Crown.",
     [
-      [
-        done ? "Replay finale" : i || book.saves[0]?.camp > 2 ? "Continue" : "Expedition",
-        () => resumeTrail(i),
-      ],
+      [label, () => resumeTrail(i)],
+      ["Arcade", startArcade],
       ["Trail map", () => map(i)],
-      ["Arcade", () => start("arcade")],
       ["How to play", help],
     ],
   );
+  const descriptions = [
+    (label === "Expedition" ? "Saved adventure" : "Expedition · " + trails[i].name) + " · Unlimited retries",
+    "3 lives · 5 trails · 110s per trail" + (bestRun() ? " · Best " + bestRun() : ""),
+  ];
+  for (const [n, detail] of descriptions.entries()) {
+    const button = $("actions").children[n],
+      name = document.createElement("strong"),
+      copy = document.createElement("span");
+    name.textContent = button.textContent;
+    copy.textContent = detail;
+    button.replaceChildren(name, copy);
+  }
+}
+function startArcade() {
+  bank = { points: 0, relics: 0, lives: 3 };
+  start("arcade");
 }
 function resumeTrail(i) {
   start("expedition", book.saves[i] || {}, i);
@@ -147,13 +165,19 @@ function map(i) {
     old = book.saves[i];
   const actions = [[old ? "Resume" : r.best ? "Replay" : "Explore", () => resumeTrail(i)]];
   if (old) actions.push(["Restart", () => start("expedition", {}, i)]);
-  if (i > 0) actions.push(["Arcade", () => start("arcade", {}, i)]);
+  actions.push([
+    "Timed practice",
+    () => {
+      bank = null;
+      start("arcade", {}, i);
+    },
+  ]);
   actions.push(["Back", title]);
   menu(
     "map",
     "Trail map",
     total(book) + " / 15 relics · " + book.entries.filter((e) => e.clean).length + " / 5 flawless",
-    trail.description + (r.best ? " Best " + r.best + "." : ""),
+    objective(book, i) + (r.best ? " Best " + r.best + "." : ""),
     actions,
   );
   const list = document.createElement("div");
@@ -187,14 +211,17 @@ function help() {
     "Trail guide",
     state.trail.name,
     touch.matches
-      ? "Move with ◀ ▶. Hold Jump to leap and catch the vine. Release over the far bank. Tap Action by the pink flower to grow a bridge. Flags save your trek. Arcade gives you 3 lives and 110 seconds."
-      : "Move with A/D or ← →. Hold Space to leap and catch the vine. Release over the far bank. Use Action (E, ↓ or gamepad X) by the flower. Esc pauses. Gamepad uses stick, A and X. Flags save your trek. Arcade gives you 3 lives and 110 seconds.",
+      ? "Move with ◀ ▶. Hold Jump to leap and catch the vine. Release over the far bank. Tap Action by the pink flower to grow a bridge. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run."
+      : "Move with A/D or ← →. Hold Space to leap and catch the vine. Release over the far bank. Use Action (E, ↓ or gamepad X) by the flower. Esc pauses. Gamepad uses stick, A and X. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run.",
     [["Back", title]],
   );
 }
 function start(mode, data = {}, level = 0) {
   $("routes")?.remove();
+  if (mode === "expedition") bank = null;
   state = run(mode, data, level);
+  if (bank) state.lives = bank.lives;
+  document.querySelector("canvas").setAttribute("aria-label", modeLabel() + " · " + state.trail.name);
   state.falls = data.falls || 0;
   state.elapsed = data.elapsed || 0;
   until = 0;
@@ -224,8 +251,12 @@ function pause() {
     "pause",
     "Paused",
     state.trail.name,
-    `Score ${score(state)} · ${countRelics(state)} of 3 relics. ` +
-      (state.mode === "arcade" ? "Leaving ends this run." : "Your last flag is saved."),
+    `Score ${score(state) + (bank?.points || 0)} · ${countRelics(state)} of 3 relics. ` +
+      (bank
+        ? state.lives + (state.lives === 1 ? " life" : " lives") + " left. Leaving ends this run."
+        : state.mode === "arcade"
+          ? "One trail only. Your Expedition is safe."
+          : "Last flag saved. " + objective(book, state.level)),
     [
       ["Resume", play],
       ["Leave trail", title],
@@ -233,61 +264,121 @@ function pause() {
   );
 }
 $("pause").onclick = pause;
-function finish() {
-  const won = state.status === "won",
-    n = score(state),
-    mode = state.mode,
-    recordKey = mode + "." + state.level,
-    record = Number(read(recordKey) ?? (!state.level ? read(mode) : 0)) || 0;
-  const i = state.level,
-    final = i === trails.length - 1,
-    campaign = mode === "expedition";
-  if (campaign) {
-    complete(book, state);
-    crowned = total(book) === 15;
-    save("journal", book);
-  }
-  save(recordKey, Math.max(record, n));
+function record(mode, difficulty, value) {
   try {
-    window.GameScores?.record({
-      game: "jungle-jumper",
-      mode,
-      difficulty: state.level ? "trail-" + (i + 1) : "default",
-      value: n,
-    });
+    window.GameScores?.record({ game: "jungle-jumper", mode, difficulty, value });
   } catch {}
-  if (sound) chime(state.status);
+}
+function finish() {
+  const s = state,
+    i = s.level,
+    won = s.status === "won",
+    last = i === trails.length - 1,
+    n = score(s);
+  const summary =
+    countRelics(s) +
+    " / 3 relics · " +
+    Math.floor(s.elapsed) +
+    "s · " +
+    (s.falls ? s.falls + (s.falls === 1 ? " fall" : " falls") : won ? "★ Flawless" : "No falls");
+  const reason = s.lives ? "Time ran out" : "Out of lives";
+  if (sound) chime(s.status);
+  if (bank) {
+    const result = arcadeResult(s, bank),
+      old = bestRun();
+    save("arcadeBest", Math.max(old, result.points));
+    const details = summary + " · +" + n + " pts · Run " + result.points;
+    if (result.next !== null) {
+      const next = result.next;
+      menu(
+        "end",
+        "Trail clear",
+        s.trail.name + " → " + trails[next].name,
+        details + " · " + (result.bonus ? "+1 life! " : "") + result.lives + " ♥ · Timer resets to 110s",
+        [
+          [
+            "Next trail",
+            () => {
+              bank = result;
+              start("arcade", {}, next);
+            },
+          ],
+          [
+            "End run",
+            () => {
+              record("arcade", "five-trails", result.points);
+              title();
+            },
+          ],
+        ],
+      );
+    } else {
+      record("arcade", "five-trails", result.points);
+      menu(
+        "end",
+        won ? "Run complete" : "Game over",
+        won ? "All five trails cleared" : reason + " · " + s.trail.name,
+        result.cleared +
+          " / 5 trails · " +
+          result.relics +
+          " / 15 relics · Score " +
+          result.points +
+          (result.points > old ? " · New best!" : " · Best " + old),
+        [
+          ["Play again", startArcade],
+          ["Title", title],
+        ],
+      );
+    }
+    return;
+  }
   const actions = [
-    ["Play again", () => start(mode, {}, i)],
+    ["Play again", () => start(s.mode, {}, i)],
+    ["Trail map", () => map(i)],
     ["Title", title],
   ];
-  if (campaign) {
-    actions.splice(1, 0, ["Trail map", () => map(i)]);
-    if (!final) actions.unshift(["Next trail", () => resumeTrail(i + 1)]);
+  const id = s.mode + "." + i,
+    old = Number(read(id) ?? (!i ? read(s.mode) : 0)) || 0;
+  save(id, Math.max(old, n));
+  record(s.mode, i ? "trail-" + (i + 1) : "default", n);
+  if (s.mode === "arcade") {
+    menu(
+      "end",
+      won ? "Practice clear" : "Try again",
+      won ? s.trail.name + " complete" : reason,
+      summary + " · Score " + n + " · Best " + Math.max(n, old),
+      actions,
+    );
+    return;
   }
-  const ending = final && campaign;
+  const wasCrowned = crowned;
+  complete(book, s);
+  crowned = total(book) === 15;
+  save("journal", book);
+  const goal = nextGoal(book),
+    mastered = book.entries.every((e) => e.clean && e.relics === 7);
+  const keepGoing = !last && !book.entries.every((e) => e.best);
+  if (keepGoing) actions.unshift(["Next trail", () => resumeTrail(i + 1)]);
+  else if (!mastered) actions.unshift(["Next goal", () => map(goal)]);
+  else actions.unshift(["Arcade", startArcade]);
+  const reward =
+    crowned && !wasCrowned
+      ? "Sun Crown earned!"
+      : mastered
+        ? "All five trails mastered"
+        : last
+          ? "All five trails clear"
+          : s.trail.name + " complete";
+  const target = keepGoing
+    ? "Next · " + trails[i + 1].name
+    : mastered
+      ? "Try all five on three lives."
+      : trails[goal].name + " · " + objective(book, goal);
   menu(
     "end",
-    ending ? "Vault open" : won ? "Trail clear" : "Try again",
-    ending
-      ? total(book) === 15
-        ? "Sun Crown earned"
-        : "All five trails complete"
-      : won
-        ? state.trail.name + " complete"
-        : state.lives
-          ? "Time ran out"
-          : "Out of lives",
-    countRelics(state) +
-      " / 3 relics · " +
-      Math.floor(state.elapsed) +
-      "s · " +
-      (state.falls ? state.falls + " falls" : "★ Flawless") +
-      " · Score " +
-      n +
-      " · Best " +
-      (campaign ? book.entries[i].best : Math.max(n, record)) +
-      (ending ? " The mountain falls quiet. Water flows through the gardens again." : ""),
+    last ? "Vault open" : "Trail clear",
+    reward,
+    summary + " · Score " + n + " · " + total(book) + " / 15 collected. " + target,
     actions,
   );
 }
@@ -295,6 +386,8 @@ function hint() {
   const { x, y, swing, escape, wait, trail, level } = state;
   const { vine, shrine } = trail;
   if (wait) return "Back to the flag";
+  if (bank && state.elapsed < 1.4)
+    return trail.name + (level < trails.length - 1 && state.lives < 5 ? " · 3 relics earn a life" : "");
   if (swing && catchHeld) return "Hold Jump again to control the vine";
   if (swing) return vineTip(state.swingTime, vine).x > vine + 2 ? "Release now!" : "Hold for the far bank";
   if (x > vine - 9 && x < vine) return "Hold jump near the edge to catch the vine";
@@ -322,7 +415,15 @@ function hud() {
   const set = (id, v) => {
     if ($(id).textContent !== v) $(id).textContent = v;
   };
-  set("score", String(score(state)).padStart(5, "0"));
+  set("score", String((bank?.points || 0) + score(state)).padStart(5, "0"));
+  set(
+    "stage",
+    bank
+      ? "Arcade " + (state.level + 1) + "/5"
+      : state.mode === "arcade"
+        ? "Practice"
+        : "Trail " + (state.level + 1) + "/5",
+  );
   set("relics", "◆ " + countRelics(state) + "/3");
   set(
     "clock",

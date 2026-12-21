@@ -3,8 +3,17 @@
 Expedition unlocks each trail in sequence. Use the trail map to resume or
 replay unlocked trails. Each trail has three relics, a best score and a star
 for finishing without falling. Relics count across completions. Returning
-all 15 earns the wearable Sun Crown. Arcade offers three lives and 110
-seconds per attempt on unlocked trails. Arcade scores are separate.
+all 15 earns the wearable Sun Crown. After the finale, the map suggests
+missing relics first, then trails that still need a flawless clear.
+
+Arcade starts at Emerald Wilds with three lives for all five trails. Score
+and lives carry forward. Each trail gets a fresh 110 seconds. Collect all
+three relics before leaving a trail for an extra life on the next one
+(up to five). Running out of time or lives ends the run. Arcade has its
+own best score and leaves Expedition saves alone.
+
+Choose Timed practice on the trail map for a single unlocked trail with
+three lives and 110 seconds. Practice tracks a separate best per trail.
 
 | Trail | Traversal |
 | --- | --- |
