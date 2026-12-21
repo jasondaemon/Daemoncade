@@ -87,6 +87,11 @@ function update() {
 function send(op, x = null) {
   if (blocked || !v) return;
   if (!local) {
+    if (op === "next" && $("next")) {
+      const button = $("next");
+      button.disabled = true;
+      setTimeout(() => { button.disabled = false; }, 1000);
+    }
     net.command([v.serial, op, x]);
     return;
   }
@@ -393,6 +398,12 @@ function show() {
       ),
     );
   else right.append(make("p", "The host will continue."));
+  // Give the flip time to settle. A double tap should never skip a caption.
+  const advance = $("next");
+  if (advance) {
+    advance.disabled = true;
+    setTimeout(() => { advance.disabled = false; }, 350);
+  }
   speak(v.cards[0]);
 }
 function savedCard(art, format, row) {
