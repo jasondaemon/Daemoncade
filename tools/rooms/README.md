@@ -329,3 +329,6 @@ configuration. Never apply the dev manifest to production.
 Run `node tools/rooms/mindtwins.cjs 4` on the dev LAN with Playwright and Chrome.
 This creates a private room and checks invitations, scoring, typo correction,
 host reload, and rematch. Use 12 for a full table with simultaneous reveal.
+Use 3 to check a timed rematch with a guest reload and unanswered seats.
+Run `node tools/rooms/mindtwins-local.cjs http://127.0.0.1:18564/` against
+a local static server for touch and shared-device play.

@@ -418,8 +418,16 @@ dialog::backdrop {
   color: var(--ink);
   min-height: 44px;
 }
-#room-dialog input {
+#room-body #room-invite {
+  background: var(--ink);
+  color: var(--sun);
+}
+#room-dialog #room-name {
+  background: white;
   color: var(--ink);
+}
+#room-body > div {
+  flex-wrap: wrap;
 }
 #room-dialog #room-digits input {
   color: white;

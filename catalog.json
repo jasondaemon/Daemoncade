@@ -15,7 +15,7 @@
       "summary": "Fill in the missing word and try to match exactly one friend. Play on your own phones or pass one around.",
       "accent": "gold",
       "mark": "✦",
-      "icon": "icon.svg",
+      "icon": "icon.png",
       "metric": "score",
       "multiplayer": {
         "online": true,

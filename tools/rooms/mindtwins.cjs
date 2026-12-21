@@ -109,10 +109,20 @@ async function run() {
       await p.tap("#room-rematch");
     }
     await Promise.all(ps.map((p) => p.waitForSelector("#settings", { state: "visible" })));
+    if (n === 3) {
+      stage = "timer";
+      await h.selectOption("#seconds", "15");
+      await h.click("#begin");
+      await answer(h, "cake");
+      await others[1].reload();
+      await others[1].waitForSelector("#word");
+      await h.getByRole("button", { name: "Confirm scores" }).waitFor({ timeout: 24000 });
+      for (const p of ps) await p.getByText("Passed", { exact: true }).waitFor();
+    }
     assert.deepEqual(errors, []);
     console.log(n, "seats passed through rematch");
   } catch (e) {
-    console.error(stage, e.name);
+    console.error(stage, e.name, e.message.split("\n")[0].split("https")[0].slice(0, 85));
     process.exitCode = 1;
   } finally {
     const h = ps[0];
