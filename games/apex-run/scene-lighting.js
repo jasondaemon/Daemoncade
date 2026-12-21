@@ -3,9 +3,7 @@ export function naturalLightingProfile(trackId="summit-circuit"){
   return Object.freeze({exposure:.96,hemisphere:1.45,sun:3,rim:.8});
 }
 
+// Grass is a collision slab only. The terrain mesh supplies the ground skin.
 export function renderTrackBox(trackId,box){
-  // Alpine's authored terrain is the only visible ground skin. The broad
-  // grass box remains the authoritative physical recovery surface, but
-  // rendering its top 2 cm below the terrain produced distant z-fighting.
-  return !(trackId==="alpine-sprint"&&box.surface==="grass");
+  return box.surface!=="grass";
 }

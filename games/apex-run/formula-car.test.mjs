@@ -34,3 +34,28 @@ const styled={};car.traverse(object=>{if(object.isMesh&&object.material?.name)st
 const wheelBounds=[];for(let index=0;index<4;index++){const wheel=makeFormulaWheelVisual(THREE,asset,index),box=new THREE.Box3().setFromObject(wheel.root),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());assert.ok(center.length()<1e-5,`wheel ${index} pivot is not centered: ${center.toArray()}`);assert.ok(size.x>.84&&size.x<.9&&size.y>.84&&size.y<.9&&size.z>.43&&size.z<.47,`wheel ${index} dimensions changed: ${size.toArray()}`);const mesh=wheel.tire.getObjectByProperty("isMesh",true),referenceAxle=new THREE.Vector3(1,0,0);for(const steering of[0,.48,-.48])for(let step=0;step<=16;step++){wheel.steer.rotation.y=steering;wheel.roll.rotation.z=step*Math.PI/8;wheel.root.updateMatrixWorld(true);const axle=referenceAxle.clone().transformDirection(mesh.matrixWorld),expected=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),steering);assert.ok(Math.abs(axle.dot(expected))>.999999,`wheel ${index} axle cones at steer ${steering}, roll step ${step}: ${axle.toArray()}`);const hub=wheel.roll.getWorldPosition(new THREE.Vector3());assert.ok(hub.length()<1e-8,`wheel ${index} hub orbited at roll step ${step}: ${hub.toArray()}`)}wheelBounds.push(size.toArray())}
 const ghost=makeFormulaGhost(THREE,car,WHEEL_OFFSETS,asset);assert.equal(ghost.visible,false);assert.equal(ghost.children.length,car.children.length+4);assert.equal(ghost.getObjectByName("formula-ghost")?.name,"formula-ghost");
 console.log("Apex Run Formula visual invariants passed",{visual:FORMULA_VISUAL,carSize:carSize.toArray(),wheelBounds});
+
+// The showroom loads the static GLB with a floor-level pivot. The live race
+// mounts separate wheel assemblies on Rapier suspension points.
+const {createStaticCarVisual}=await import("./car-visual-adapter.js");
+const {groundPreview}=await import("./garage-three-preview.js");
+const {fitWheelRadius}=await import("./wheel-visual.js");
+const preview=createStaticCarVisual({THREE,sourceScene:asset,palette:colors});
+groundPreview(THREE,preview.root);
+for(const yaw of [-.45,0,Math.PI/2,Math.PI]){
+  preview.root.rotation.y=yaw;
+  const floor=new THREE.Box3().setFromObject(preview.root,true).min.y;
+  assert.ok(Math.abs(floor+.62)<1e-5,"Formula must sit on the showroom floor at every yaw");
+}
+for(let i=0;i<4;i++){
+  const wheel=makeFormulaWheelVisual(THREE,asset,i);
+  const width=()=>new THREE.Box3().setFromObject(wheel.root,true).getSize(new THREE.Vector3()).z;
+  const originalWidth=width();
+  fitWheelRadius(THREE,wheel,.48);
+  assert.ok(Math.abs(width()-originalWidth)<1e-6);
+  for(const roll of [0,.33,1.2,Math.PI]){
+    wheel.roll.rotation.z=roll;
+    const bottom=new THREE.Box3().setFromObject(wheel.root,true).min.y;
+    assert.ok(Math.abs(bottom+.48)<.004,`Tire ${i} misses the contact plane at roll ${roll}`);
+  }
+}

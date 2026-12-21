@@ -1,3 +1,4 @@
+import {prizes} from "./championship.js?v=2";
 export const DEFAULT_CAR_ID="formula-apex";
 export const DEFAULT_COSMETIC_ID="apex-cyan";
 
@@ -116,6 +117,18 @@ const cars=[
   },
 ];
 
+for(const prize of prizes){
+  const paint="#"+prize.color.toString(16).padStart(6,"0");
+  cars.push({
+    id:prize.id,name:prize.name,category:prize.category,cupTarget:prize.wins,
+    description:"Rival Cup edition #"+prize.number+". Win "+(prize.wins===1?"one Rival Cup":prize.wins+" different Rival Cups")+" to unlock.",
+    asset:{status:"ready",url:"field-car.js",raceAdapter:"field",prize,license:"Original model",credit:"Daemoncade"},
+    preview:{kind:"field"},
+    cosmetics:[{id:prize.id+"-works",name:"Works #"+prize.number,description:"Original team colours and racing number.",unlock:null,
+      palette:{primary:paint,secondary:"#101925",accent:"#ffffff"}}]
+  });
+}
+
 export const CAR_CATALOG=Object.freeze(cars.map(car=>Object.freeze({...car,asset:Object.freeze({...car.asset}),preview:Object.freeze({...car.preview}),cosmetics:Object.freeze(car.cosmetics.map(cosmetic=>Object.freeze({...cosmetic,palette:Object.freeze({...cosmetic.palette})})))})));
 
 export const ACHIEVEMENTS=Object.freeze([
@@ -131,12 +144,13 @@ export function achievementById(id){return ACHIEVEMENTS.find(achievement=>achiev
 export function carAssetReady(car){return car?.asset?.status==="ready"&&typeof car.asset.url==="string"&&car.asset.url.length>0}
 export function raceAssetFor(car){
   if(!carAssetReady(car))return null;
+  if(car.asset.raceAdapter==="field")return{adapter:"field",url:car.asset.url,prize:car.asset.prize};
   if(car.asset.raceAdapter==="formula")return{adapter:"formula",url:car.asset.raceUrl||car.asset.url};
   if(car.asset.raceAdapter==="authored-wheels"&&typeof car.asset.raceUrl==="string"&&car.asset.raceUrl.length>0){const result={adapter:"authored-wheels",url:car.asset.raceUrl};if(car.asset.raceProfile)result.profile=car.asset.raceProfile;return result}
   return null;
 }
 export function achievementUnlocked(state,id){return id==null||Boolean(state?.achievements?.[id]?.unlockedAt)}
-export function carUnlocked(state,car,access={}){return carAssetReady(car)&&(access.development===true||achievementUnlocked(state,car.unlock))}
+export function carUnlocked(state,car,access={}){return carAssetReady(car)&&(access.development===true||(car.cupTarget?(access.cupsWon||0)>=car.cupTarget:achievementUnlocked(state,car.unlock)))}
 export function cosmeticUnlocked(state,cosmetic,access={}){return Boolean(cosmetic)&&(access.development===true||achievementUnlocked(state,cosmetic.unlock))}
 export function resolveSelection(state,access={}){
   const fallbackCar=carById(DEFAULT_CAR_ID),requestedCar=carById(state?.selection?.carId),car=carUnlocked(state,requestedCar,access)?requestedCar:fallbackCar;
