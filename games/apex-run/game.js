@@ -20,7 +20,7 @@ import RAPIER from "./vendor/rapier-0.17.3.js?v=0.5.0-alpha25";
 import {FixedStepper,MEDALS,REPLAY_HZ,advanceInvertedStallTime,clamp,commitResult,formatTime,frameGapInvalidates,isOnRoad,medalFor,persistenceNote,readBest,readReplay,reconcileBest,replayForBest,replayFrameAt} from "./simulation.js?v=0.6.0-tour9";
 import {formatSplitDelta,replayCheckpointSplits,splitTone,summarizeSplits} from "./race-feedback.js?v=0.6.0-tour9";
 import {railCollider,SUSPENSION_QUERY_GROUPS,VEHICLE,applyLowSpeedSteering,applySurfaceDrag,createVehicle,driveVehicle,hasSupportingContact,stabilizeChassis} from "./vehicle-model.js?v=0.6.0-tour9";
-import {setWheelVisualPose} from "./wheel-visual.js?v=0.5.0-alpha25";
+import {setWheelVisualPose,fitWheelRadius} from "./wheel-visual.js?v=11";
 import {makeFormulaCar,makeFormulaDisplayLod,makeFormulaWheelVisual} from "./formula-car.js?v=0.5.0-alpha161-race-livery";
 import {ACTIVE_TRACK_ID,TRACK_BOXES,BRANCH_JUNCTIONS,BRANCH_ROADS,CHECKPOINTS,RUNOFF_ANCHOR,INTENTIONAL_OBSTACLES,JUMP_ZONE,RECOVERY_SPOTS,ROAD_PATHS,ROAD_SAMPLES,ROAD_STEPS_PER_SEGMENT,PLAY_AREA,RAIL_PROFILE,SPLIT_LAYOUT,START_SPAWN_SAMPLE_INDEX,OPEN_BENDS,STUNT_RAIL_GAPS,SURFACE_GAPS,VENUE,advanceOutsidePlayTime,advanceUnderRoadTime,buildLaneRibbon,buildRailColliderMesh,buildRoadColliderMesh,buildRoadMesh,buildSupportSpecs,recoverySpotForCheckpoint,roadPoseNear,routePointSampleIndex,routePreview,routeStage,routeTarget} from "./track-model.js?v=0.6.0-tour9";
 import {RaceController} from "./race-controller.js?v=0.6.0-tour9";
@@ -347,7 +347,10 @@ let number=1;
 try{number=Number(localStorage.getItem("apex-run:number"))||1}catch{}
 const raceNumber=privateRace?1+Number(paramsGrid.get("seat")):clamp(Math.round(number),1,99);
 if(selectedVisual)dressBody(THREE,selectedVisual,selectedGarage.cosmetic.palette,raceNumber,selectedRaceAsset.profile);
-else detailCar(THREE,car,wheelMeshes,selectedGarage.cosmetic.palette,raceNumber);
+else {
+  detailCar(THREE,car,wheelMeshes,selectedGarage.cosmetic.palette,raceNumber);
+  wheelMeshes.forEach((wheel,i)=>fitWheelRadius(THREE,wheel,vehicle.wheelRadius(i)));
+}
 const rangeUpdate=sceneryRange(THREE,scene,qualityProfile.id);
 const scenery=dress(THREE,scene,ROAD_SAMPLES,activeTrack().definition?activeTrack():null,ACTIVE_TRACK_ID,car,qualityProfile.id,SURFACE_GAPS,ground.geometry,routePointSampleIndex,OPEN_BENDS);
 const controls=inputs(keys,()=>practice.active?retryCurrentSector():restart(),()=>practice.active?retryCurrentSector():recover(),()=>{if(["racing","countdown"].includes(race.state))openSettings()},startAudio);
