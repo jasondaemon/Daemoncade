@@ -1,6 +1,7 @@
+import { offset, crocDrift } from "./crossings.js?v=6";
 import * as T from "../vendor/three/three.module.min.js";
-import { snakeX } from "./wilds.js?v=4";
-import { floorAt } from "./trails.js?v=4";
+import { snakeX } from "./wilds.js?v=6";
+import { floorAt } from "./trails.js?v=6";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),
   ball = new T.IcosahedronGeometry(1, 1),
@@ -45,13 +46,13 @@ function batch(parent) {
   };
   return add;
 }
-function hero(scene) {
+function hero(scene, coat = 0xffad35) {
   const avatar = group(scene),
     root = group(avatar),
     body = group(root, 0, 0.6),
     a = batch(body);
   // Canvas jacket, harness, field pack and a wide brimmed expedition hat.
-  a(pole, 0xffad35, 0, 0.22, 0, 0.245, 0.49, 0.21);
+  a(pole, coat, 0, 0.22, 0, 0.245, 0.49, 0.21);
   a(pole, 0x452c32, 0, 0.025, 0, 0.257, 0.1, 0.217);
   a(box, 0xffc647, 0.23, 0.02, 0, 0.06, 0.08, 0.15);
   a(box, 0x773e29, -0.24, 0.26, 0, 0.27, 0.42, 0.43);
@@ -94,7 +95,7 @@ function hero(scene) {
     for (const arm of [false, true]) {
       const limb = group(root, 0, arm ? 0.987 : 0.62, side * (arm ? 0.246 : 0.114)),
         l = batch(limb);
-      l(pole, arm ? 0xffae33 : 0x194653, 0, -0.16, 0, 0.106, 0.325, 0.11);
+      l(pole, arm ? coat : 0x194653, 0, -0.16, 0, 0.106, 0.325, 0.11);
       l(ball, arm ? 0xf19a55 : 0x473039, 0.02, -0.37, 0, 0.103, 0.185, 0.106);
       if (!arm) l(box, 0x3a2930, 0.085, -0.528, 0, 0.32, 0.154, 0.205);
       else l(ball, 0x522833, 0.032, -0.512, 0, 0.106, 0.106, 0.115);
@@ -103,6 +104,8 @@ function hero(scene) {
     }
   return (s, t) => {
     crest.visible = !!s.crowned;
+    root.scale.y = s.slide ? 0.46 : 1 - (s.landing || 0) * 1.13;
+    root.rotation.z = s.swim ? -0.77 * s.face : s.slide ? -0.57 * s.face : 0;
     avatar.position.set(s.x, s.y, 0);
     root.rotation.y = s.face === 1 ? -0.25 : Math.PI + 0.25;
     const speed = Math.abs(s.vx) / 5.8,
@@ -111,7 +114,7 @@ function hero(scene) {
     body.rotation.z = -0.13 * speed;
     for (const { limb, arm, side } of limbs)
       limb.rotation.z =
-        s.swing || s.gliding
+        s.swing || s.gliding || s.cling
           ? arm
             ? Math.PI - 0.1 * side
             : side * 0.4
@@ -161,7 +164,7 @@ export function forest(canvas, redraw) {
     if (dt < 0.023) slow = Math.max(0, slow - 1);
     if (world?.trail !== s.trail) {
       world?.release();
-      world = makeWorld(renderer, camera, s.trail, s.level);
+      world = makeWorld(renderer, camera, s.trail, s.trail.world ?? s.level);
     }
     world.draw(s, dt, title, reduce, width);
   };
@@ -175,17 +178,20 @@ function makeWorld(renderer, camera, trail, level) {
     [0x0b1431, 0x204679, 0xbabaff, 0x56c9bd, 0x242347, 0xa78dc3, 0x453452],
     [0xfff4b6, 0xb5e2ff, 0xfff2cc, 0xe0ecad, 0x535675, 0xecfdff, 0x708db7],
     [0x401533, 0xa53b38, 0xffb65c, 0xe89640, 0x302033, 0xffdc43, 0xd3350a],
+    [0xffbf70, 0xdb8a65, 0xffe5a8, 0xffc749, 0x215d5e, 0xffeea5, 0x533761],
   ][level];
   const scene = new T.Scene();
   scene.background = color(sky);
+  if (trail.kingdom && trail.stage % 4 === 2) scene.background = color(0x334575);
+  if (trail.kingdom && trail.stage % 4 === 1) scene.background = color(0xf39865);
   scene.fog = new T.FogExp2(haze, level === 0 ? 0.022 : 0.027);
-  const sun = new T.DirectionalLight(light, 2.22);
+  const sun = new T.DirectionalLight(light, trail.stage % 4 === 2 ? 1.25 : 2.22);
   sun.position.set(-6, 11, 5);
   scene.add(new T.HemisphereLight(0xfff9e3, 0x80a2bb, 1.91), sun);
   let X = 5,
     Y = 2,
     lastX = -40;
-  let seed = 3261 + level * 971;
+  let seed = 3261 + level * 971 + (trail.chapter || 0) * 31 + (trail.stage || 0) * 101;
   function rand() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
@@ -283,6 +289,11 @@ function makeWorld(renderer, camera, trail, level) {
   const falls = level === 0 ? [10, 39, 76, 114, 155] : level === 1 ? [9, 48, 78, 124, 157] : [];
   for (let x = -25; x < finish + 24; x += 4) {
     const h = 10 + rand() * 19;
+    if (level === 5) {
+      far(box, 0x286369, x, h / 4 - 6, -20, 3.3, h / 2, 4);
+      far(cone, 0xffb425, x, h / 2 - 4.5, -20, 2.7, 3, 2.7);
+      continue;
+    }
     if (level === 3) {
       far(cone, 0x557cad, x, h * 0.5 - 9, -28, 8, h, 8);
       far(cone, 0xfaffff, x, h * 0.89 - 9, -28, 1.86, h * 0.23, 1.86);
@@ -331,7 +342,7 @@ function makeWorld(renderer, camera, trail, level) {
   }
   // Each region has a recognizable skyline and its own landmarks.
   const wheels = [];
-  if (!level) face(back, 6, -3.2, -6, 1.74);
+  if (!level && (!trail.kingdom || (!trail.stage && !trail.chapter))) face(back, 6, -3.2, -6, 1.74);
   if (level === 1)
     for (const x of [8, 76, 156]) {
       for (const sign of [-1, 1]) {
@@ -399,7 +410,7 @@ function makeWorld(renderer, camera, trail, level) {
       back(box, i % 2 ? 0x6ddfcf : 0x9feee7, x + i * 0.4, 1, -9, 0.43, 16 + rand(), 0.22);
     back(rock, 0x1c7853, x + 1, 9, -9, 4, 1.1, 2.8);
   }
-  if (!level) {
+  if (!level && !trail.kingdom) {
     // Recessed cavern with luminous mineral seams.
     land(box, 0x0d2537, 63, -5, -2.6, 31, 9, 0.6);
     for (let i = 0; i < 70; i++) {
@@ -411,6 +422,13 @@ function makeWorld(renderer, camera, trail, level) {
   const cracks = [],
     gusts = [];
   for (const [a, b, y, kind] of ground) {
+    if (kind === "croc") continue;
+    if (kind === "shelf" || kind === "windShelf") {
+      for (const x of [a + 0.3, b - 0.3]) land(pole, 0x5f3830, x, y / 2, -1, y * 0.036, y, 0.15);
+      for (let x = a; x < b; x++) land(box, 0xb26935, x + 0.5, y - 0.109, -0.26, 0.96, 0.21, 1.42);
+      land(box, 0xffc646, (a + b) / 2, y - 0.046, 0.46, b - a, 0.094, 0.08);
+      continue;
+    }
     if (kind === "crack") {
       const platform = group(scene, (a + b) / 2, y),
         pieces = batch(platform);
@@ -453,7 +471,7 @@ function makeWorld(renderer, camera, trail, level) {
       }
     }
     const cave = y < 0,
-      thin = !level && a >= 53 && b <= 75 && !cave;
+      thin = kind === "shelf" || kind === "croc" || (!trail.kingdom && !level && a >= 53 && b <= 75 && !cave);
     const depth = thin ? 1.08 : cave ? 4 : 8;
     land(box, cave ? 0x233b53 : cliff, (a + b) / 2, y - depth / 2 - 0.15, 0, b - a, depth, 2.17);
     land(box, cave ? 0x35b9b1 : turf, (a + b) / 2, y - 0.11, 0, b - a, 0.22, 2.38);
@@ -507,7 +525,7 @@ function makeWorld(renderer, camera, trail, level) {
     tuft(back, x, h - 1, -3.9, 1.43);
     if (i % 2) back(box, 0x9e6746, x - 2.28, h - 1.82, -4, 4.73, 0.82, 1);
   }
-  for (const x of [shrine, finish]) {
+  for (const x of shrine > finish ? [finish] : [shrine, finish]) {
     for (const sign of [-1, 1]) land(box, 0x36554a, x + sign * 1.65, 2, -0.9, 0.78, 4, 0.81);
     land(box, 0x94a079, x, 4, -0.9, 4.58, 0.75, 1.3);
     land(gem, 0xffbc25, x, 4, -0.2, 0.5, 0.59, 0.26);
@@ -564,11 +582,16 @@ function makeWorld(renderer, camera, trail, level) {
     w.done();
     return { bird, wing, x, y: floorAt(trail, x) };
   });
-  const animate = hero(scene),
-    loot = items.map(({ x, y, relic }) => {
+  const custom = trail.kingdom ? temple(scene, trail, face) : null;
+  const animate = hero(scene, trail.coat),
+    loot = items.map(({ x, y, relic, cache }) => {
       const m = group(scene, x, y, 0.1),
         a = batch(m);
-      if (relic) {
+      if (cache) {
+        a(box, 0x5f2b30, 0, -0.32, 0, 0.97, 0.65, 0.69);
+        a(box, 0xfbbb22, 0, -0.1, 0, 1.04, 0.12, 0.77);
+        for (const d of [-1, 1]) a(box, 0xfbbb22, 0.33 * d, -0.32, 0.35, 0.11, 0.64, 0.08);
+      } else if (relic) {
         a(gem, 0xffac07, 0, 0, 0, 0.52, 0.68, 0.35);
         a(gem, 0x17ffdf, 0, 0, 0.29, 0.25, 0.36, 0.19, 0, 0, false);
         a(gem, 0x17ffdf, 0, 0, -0.29, 0.25, 0.36, 0.19, 0, 0, false);
@@ -604,6 +627,7 @@ function makeWorld(renderer, camera, trail, level) {
     tuft(limb, VINE + side * 4.91, 6.56, -0.35, 1.48);
   }
   limb.done();
+  rope.visible = !trail.kingdom;
   const bloom = group(scene, gap, 0, 0),
     b = batch(bloom);
   for (const [l, h] of bridge) {
@@ -676,8 +700,8 @@ function makeWorld(renderer, camera, trail, level) {
     },
     draw(s, dt, title, reduce, width) {
       const t = reduce ? 0 : s.t;
-      const tx = title ? -0.8 : s.x + width * 0.124,
-        ty = title ? 2.32 : 2.02 + Math.max(-4.85, Math.min(level ? 4.5 : 1.23, s.y * 0.76));
+      const tx = title ? -0.8 : s.x + width * (s.escape ? 0.038 : 0.124),
+        ty = title ? 2.32 : 2.02 + Math.max(-4.85, Math.min(level || trail.kingdom ? 5.6 : 1.23, s.y * 0.76));
       const snap = Math.abs(s.x - lastX) > 5 || title || dt === 0;
       lastX = s.x;
       X += (tx - X) * (snap ? 1 : 1 - Math.exp(-dt * 8));
@@ -716,7 +740,7 @@ function makeWorld(renderer, camera, trail, level) {
         }
         m.visible = !s.found.has(i);
         m.position.y = items[i].y + 0.094 * Math.sin(t * 3 + i);
-        m.rotation.y = t * 2;
+        m.rotation.y = items[i].cache ? 0 : t * 2;
       });
       spray.visible = !reduce && t >= burst && t - burst < 0.32;
       spray.scale.setScalar(0.1 + (t - burst) * 3);
@@ -729,7 +753,9 @@ function makeWorld(renderer, camera, trail, level) {
       rope.rotation.z =
         -1.08 + (1.08 + 1.08 * Math.sin(arc * 1.72)) * (s.swing ? 1 : Math.min(1, (s.lock || 0) * 1.54));
       flower.rotation.z = t * 0.4;
-      bloom.visible = s.awake;
+      custom?.(s, t, X, rope.rotation.z, reduce);
+      flower.visible = !trail.kingdom;
+      bloom.visible = !trail.kingdom && s.awake;
       bloom.scale.x = reduce || !s.bloomAt ? 1 : Math.min(1, 0.12 + 3.7 * (t - s.bloomAt));
       flower.scale.setScalar(s.awake ? 0.68 : 1 + 0.08 * Math.sin(t * 5));
       plume.visible = s.escape && !reduce;
@@ -738,10 +764,234 @@ function makeWorld(renderer, camera, trail, level) {
           const age = (i * 0.23 + t * 1.4) % 1;
           m.position.set(s.wall + age * 1.77, 1 + (i % 3) - 4 * age * age, 1.2);
         });
-      flood.visible = s.escape;
+      flood.visible = s.escape && (!custom || level === 1);
       flood.position.set(s.wall + 0.29 * Math.sin(t * 6), Math.sin(t * 5) * 0.5, 0);
       sparks.position.set(Math.sin(t * 0.77), 0.64 * Math.sin(t), 0);
       renderer.render(scene, camera);
     },
+  };
+}
+function temple(scene, trail, face) {
+  const fixed = batch(scene),
+    moving = [];
+  const { world, props, stage, chapter, finish } = trail;
+  const gold = 0xffbf32,
+    jade = 0x23e9bc,
+    bark = 0x653541,
+    white = 0xfff1cb;
+  function animal(a, kind) {
+    const pig = kind === "boar",
+      bird = kind === "bird",
+      monkey = kind === "monkey",
+      color = pig ? 0x813625 : bird ? 0xb52a46 : 0x9f5231;
+    a(ball, color, 0, 0, 0, 0.57, 0.41, 0.41);
+    a(ball, color, -0.37, 0.18, 0, 0.39, 0.36, 0.35);
+    a(ball, monkey ? 0xffbe87 : bird ? gold : 0xe59067, -0.63, 0.09, 0, 0.23, 0.16, 0.29);
+    for (const d of [-1, 1]) {
+      a(ball, white, -0.52, 0.26, d * 0.26, 0.105);
+      a(ball, 0x1a1531, -0.575, 0.26, d * 0.32, 0.061);
+      if (bird) {
+        a(gem, 0x1b476f, 0.32, 0.3, d * 0.51, 0.65, 0.21, 0.4, 0.52);
+        a(gem, gold, 0.66, 0.47, d * 0.51, 0.47, 0.12, 0.35, 0.51);
+      } else {
+        a(ball, color, -0.22, 0.47, d * 0.23, 0.14, 0.2, 0.14);
+        a(pole, bark, d * 0.32, -0.34, 0.15, 0.1, 0.34, 0.1);
+        if (pig) a(cone, white, -0.68, 0.14, d * 0.26, 0.085, 0.35, 0.09, 0.28);
+      }
+    }
+    if (monkey)
+      for (let j = 0; j < 8; j++)
+        a(ball, color, 0.51 + Math.sin(j * 0.46) * 0.28, 0.43 - Math.cos(j * 0.46) * 0.43, 0, 0.09);
+  }
+  for (const [start, end, , kind] of trail.ground) {
+    if (kind === "rail")
+      for (const z of [-0.77, 0.77]) {
+        fixed(box, 0x595364, (start + end) / 2, 0.04, z, end - start, 0.12, 0.13);
+        for (let n = start; n < end; n += 1.2) fixed(box, bark, n, 0, z, 0.34, 0.16, 0.58);
+      }
+    if (kind === "croc") {
+      const x = (start + end) / 2;
+      const m = group(scene),
+        croc = batch(m);
+      croc(rock, 0x256049, x, -0.41, 0, 2.87, 0.51, 1.28);
+      croc(box, 0x68a63a, x, -0.1, 0, 4.97, 0.22, 1.96);
+      croc(rock, 0x226044, x, -0.32, 0.94, 2.9, 0.61, 0.46);
+      for (let j = -2; j <= 2; j++) croc(cone, 0xa1c94d, x + j * 0.65, -0.03, 1.22, 0.29, 0.45, 0.3);
+      croc(rock, 0x46984c, end - 0.52, -0.23, 1.29, 0.82, 0.57, 0.42);
+      croc(ball, 0xffda36, end - 0.57, 0.05, 1.62, 0.15);
+      croc(ball, bark, end - 0.52, 0.05, 1.74, 0.076);
+      for (let j = 0; j < 4; j++)
+        croc(cone, white, end - 0.17 + j * 0.18, -0.55, 1.65, 0.074, 0.22, 0.07, Math.PI);
+      croc.done();
+      moving.push({ m, p: { x: start, kind: "croc" } });
+    }
+  }
+  for (const p of props) {
+    const { x, kind: k } = p;
+    if (k === "bar") {
+      for (const z of [-0.92, 0.92]) fixed(box, bark, x, 1.8, z, 0.35, 3.6, 0.31);
+      fixed(box, 0x763c2f, x, 2, 0, 1, 1.65, 2.3);
+      for (let i = 0; i < 3; i++) fixed(box, 0xff9840, x, 1.45 + i * 0.48, 1.18, 1, 0.15, 0.1);
+      for (let i of [-1, 1]) fixed(box, white, x + i * 0.22, 0.86, 1.19, 0.56, 0.11, 0.08, i * 0.63);
+    } else if (k === "falls") {
+      for (let i = 0; i < 10; i++)
+        fixed(box, i % 3 ? 0x3ca9cc : 0xabffff, x + i * 0.41, 3.4, -2.1, 0.45, 14, 0.34);
+      for (let j = 0; j < 8; j++) fixed(rock, white, x + j * 0.58, 0.1, -1.55, 0.59, 0.32, 0.43);
+    } else if (k === "wall") {
+      fixed(box, 0x385471, x, 2, -1, 1.02, 4, 0.8);
+      for (let j = 0; j < 6; j++) fixed(box, gold, x, j * 0.65 + 0.2, -0.56, 0.96, 0.2, 0.15, 0.34);
+    } else if (k === "pool") {
+      fixed(box, 0x0c566b, x + 8.5, -1.97, -1.6, 17, 4, 1);
+      for (let j = 0; j < 23; j++) {
+        fixed(rock, 0x69fcee, x + j * 0.78, -0.1, -0.74, 0.61, 0.16, 0.52);
+        fixed(gem, 0x59c3cc, x + j * 0.74, -3.4, -0.54, 0.27, 0.4 + (j % 4) * 0.23, 0.23, 0.29);
+      }
+    } else if (k === "flower" || k === "lever") {
+      fixed(pole, 0x32743b, x, 0.66, -0.68, 0.087, 1.32, 0.09);
+      if (k === "flower")
+        for (let j = 0; j < 8; j++)
+          fixed(
+            gem,
+            0xff3673,
+            x + 0.5 * Math.cos(j * 0.785),
+            1.3 + 0.5 * Math.sin(j * 0.785),
+            -0.72,
+            0.52,
+            0.22,
+            0.18,
+            j * 0.785,
+          );
+      fixed(ball, gold, x, 1.3, -0.46, 0.39);
+      fixed(box, jade, x + 6, -0.55, -1.68, 8, 0.07, 0.1);
+    } else if (k === "fence") {
+      fixed(box, 0xc02b28, x, 0.37, 0, 0.55, 0.84, 2.25);
+      fixed(box, white, x, 0.41, 1.16, 0.5, 0.16, 0.08, -0.6);
+    } else if (k === "hook") continue;
+    else {
+      const m = group(scene, x, 0, 0.09),
+        a = batch(m);
+      if (k === "cart") {
+        a(box, 0x425d69, 0, 0.36, 0.59, 1.55, 0.65, 0.82);
+        a(box, gold, 0, 0.68, 0.61, 1.69, 0.11, 0.91);
+        for (const d of [-1, 1]) a(ball, bark, d * 0.51, 0.14, 0.97, 0.23, 0.23, 0.12);
+      } else if (k === "stone") {
+        a(rock, 0x604e56, 0, 0, 0, 0.83);
+        for (let j = 0; j < 5; j++)
+          a(
+            box,
+            gold,
+            0.43 * Math.sin(j * 1.257),
+            0.43 * Math.cos(j * 1.257),
+            0.68,
+            0.43,
+            0.12,
+            0.11,
+            -j * 1.257,
+          );
+      } else animal(a, k);
+      a.done();
+      moving.push({ m, p });
+    }
+  }
+  const gates = trail.bridge.map(([x]) => {
+    const m = group(scene, x, 0, 0),
+      a = batch(m);
+    for (let i = 0; i < 12; i++) {
+      a(box, world >= 4 ? 0x935637 : 0x72cd36, ((i + 0.5) * 2) / 3, -0.14, 0, 0.63, 0.29, 2.32);
+      a(box, gold, ((i + 0.5) * 2) / 3, -0.08, 1.15, 0.38, 0.13, 0.1);
+    }
+    a.done();
+    return { x, m };
+  });
+  const vines = trail.ropes.map((x) => {
+    const hook = props.some((p) => p.kind === "hook" && [p.x, p.x + 11].includes(x));
+    const m = group(scene, x, 6.3),
+      a = batch(m);
+    fixed(pole, bark, x, 6.55, -0.52, 0.34, 12, 0.35, 1.57);
+    for (const d of [-1, 1]) fixed(pole, bark, x + d * 5.52, 3.23, -1.32, 0.31, 6.55, 0.41, -d * 0.1);
+    a(pole, hook ? gold : 0x926131, 0, -2.85, 0, 0.073, 5.7, 0.075);
+    for (let i = 1; i < 12; i++)
+      a(gem, hook ? gold : 0x91db2b, i % 2 ? 0.1 : -0.1, -i * 0.4, 0, 0.145, 0.3, 0.15, i % 2 ? 0.9 : -0.9);
+    a(ball, gold, 0, -5.7, 0, 0.22);
+    a.done();
+    return { x, m };
+  });
+  if (world === 5 || (stage % 4 === 3 && chapter === 4)) face(fixed, finish - 6, -2.5, -6, 1.48);
+  for (let x = 32; x < finish; x += 89) {
+    for (let j = 0; j < 4; j++)
+      fixed(box, world === 5 ? 0xe89c38 : 0x366066, x, -1.98 + j * 0.98, -4, 7 - j * 1.24, 0.99, 2);
+    fixed(box, stage >= 4 ? jade : bark, x, 1.45, -2.98, 1.9, 0.1, 0.14);
+  }
+  fixed.done();
+  const boss = group(scene),
+    a = batch(boss);
+  if (world === 0) {
+    for (let j = 0; j < 11; j++)
+      a(ball, j % 2 ? 0x188360 : 0x249954, -2.5 - j * 0.72, 1 + Math.sin(j) * 0.5, 0, 1.28, 1.51, 1);
+    a(rock, 0x38ab60, -1.55, 1.89, 0, 1.84, 1.14, 1.34);
+    a(rock, 0xec4541, -1.4, 1.39, 0.12, 1.81, 0.42, 1.38);
+    a(ball, gold, -1.48, 2.29, 1.16, 0.4);
+    a(gem, 0x142034, -1.43, 2.29, 1.54, 0.11, 0.28, 0.1);
+    for (const x of [-0.49, -1.14]) a(cone, white, x, 1.21, 1.27, 0.14, 0.9, 0.12, Math.PI);
+  } else if (world === 2) {
+    for (let j = 0; j < 4; j++) {
+      const herd = group(boss, -1 - j * 1.65, 0.6, j % 2),
+        h = batch(herd);
+      animal(h, "boar");
+      h.done();
+      herd.rotation.y = Math.PI;
+      herd.scale.setScalar(1.65);
+    }
+  } else if (world === 3) {
+    for (let j = 0; j < 34; j++)
+      a(
+        box,
+        j % 3 ? 0xf8d389 : 0x694643,
+        -1 - (j % 5) * 1.6,
+        j * 0.38 - 3,
+        Math.sin(j),
+        1.45,
+        1.15,
+        1.5,
+        Math.sin(j),
+      );
+  } else if (world >= 4) face(a, -2.75, -2, -1, 1);
+  a.done();
+  const rain = group(scene),
+    mist = batch(rain);
+  for (let j = 0; j < 94; j++)
+    mist(
+      box,
+      world === 4 ? 0xff9846 : 0xa6e3ef,
+      ((j * 7.31) % 27) - 13,
+      ((j * 2.43) % 17) - 5,
+      -1.6,
+      0.032,
+      world === 4 ? 0.14 : 0.43,
+      0.035,
+      -0.24,
+    );
+  mist.done();
+  return (s, t, X, angle, reduce) => {
+    rain.visible = !reduce && (stage % 4 === 2 || world === 4);
+    rain.position.set(X, world === 4 ? (t * 3) % 2 : -((t * 9) % 2), 0);
+    boss.visible = s.escape && world !== 1;
+    boss.position.set(s.wall, 0.17 * Math.sin(t * 12), 0);
+    for (const { x, m } of vines) m.rotation.z = x === s.anchor ? angle : -1.08;
+    for (const { x, m } of gates) m.visible = s.open.has(x);
+    for (const { p, m } of moving) {
+      const [dx, y] = offset(p, s);
+      if (p.kind === "croc") {
+        m.position.x = crocDrift(p.x, s.t);
+        continue;
+      }
+      if (p.kind === "cart") {
+        m.position.x = Math.min(p.x + 26, Math.max(s.x, p.x));
+        continue;
+      }
+      m.position.set(p.x + dx, y, 0.06);
+      if (p.kind === "stone") m.rotation.z = -dx;
+      if (p.kind === "monkey") m.visible = !s.stolen.has(p.x);
+    }
   };
 }

@@ -1,21 +1,23 @@
+import { interaction, prepare, collision, reset, crocDrift } from "./crossings.js?v=6";
 // World units are metres. Rendering, controls and audio never advance the course.
-import { trails, floorAt } from "./trails.js?v=4";
-export { camps } from "./trails.js?v=4";
+import { trails, floorAt } from "./trails.js?v=6";
+export { camps } from "./trails.js?v=6";
 export const STEP = 1 / 120;
 export const vineTip = (t, VINE = 36) => ({
   x: VINE + 5.7 * Math.sin(1.08 * Math.sin(t * 1.72)),
   y: 6.3 - 5.7 * Math.cos(1.08 * Math.sin(t * 1.72)),
 });
 export const snakeX = (x, t) => x + 0.64 * Math.sin(2 * t + x);
-export function run(mode = "expedition", save = {}, level = 0) {
-  const trail = trails[level],
-    { camps, items } = trail;
-  const camp = mode === "expedition" && camps.includes(save.camp) ? save.camp : 2;
+export function run(mode = "expedition", save = {}, level = 0, trail = trails[level]) {
+  const { camps, items } = trail;
+  const camp = (mode === "expedition" || mode === "adventure") && camps.includes(save.camp) ? save.camp : 2;
   const found = new Set(
     items.flatMap((_, i) => (Array.isArray(save.found) && save.found.includes(i) ? [i] : [])),
   );
   return {
     mode,
+    open: new Set(trail.bridge.filter(([a]) => camp > a).map(([a]) => a)),
+    stolen: new Set(),
     level,
     trail,
     cracks: new Map(),
@@ -46,13 +48,15 @@ export function run(mode = "expedition", save = {}, level = 0) {
 export const countRelics = (s) => s.trail.items.filter((a, i) => a.relic && s.found.has(i)).length;
 export const score = (s) =>
   s.found.size * 10 +
+  (s.trail.kingdom ? s.trail.items.reduce((v, a, i) => v + (a.cache && s.found.has(i) ? 490 : 0), 0) : 0) +
   countRelics(s) * 240 +
   (s.status === "won" ? 500 + (s.mode === "arcade" ? Math.ceil(110 - s.elapsed) * 5 : 0) : 0);
 export const snapshot = (s) => ({ camp: s.camp, found: [...s.found] });
 function fall(s) {
+  reset(s);
   s.falls++;
   s.events.push("fall");
-  if (s.mode === "arcade" && --s.lives === 0) {
+  if (["arcade", "daily"].includes(s.mode) && --s.lives === 0) {
     s.status = "lost";
     return;
   }
@@ -67,15 +71,17 @@ function fall(s) {
 }
 // Both the prompt and the input handler consult the same interaction range.
 export function actionFor(s) {
+  if (s.trail.kingdom) return s.wait ? null : interaction(s);
   if (!s.wait && !s.awake && s.x >= s.trail.bloom - 8 && s.x < s.trail.bloom + 5) return "bridge";
   return null;
 }
 export function tick(s, keys) {
   if (s.status !== "play") return;
-  const { ground, bridge, camps, items, snakes, finish, shrine, vine } = s.trail;
+  const { ground, bridge, camps, items, snakes, finish, shrine, kingdom } = s.trail;
+  const vine = s.anchor ?? s.trail.vine;
   const dt = STEP;
   s.elapsed += dt;
-  if (s.mode === "arcade" && s.elapsed >= 110) {
+  if ((s.limit && s.elapsed >= s.limit) || (s.mode === "arcade" && s.elapsed >= 110)) {
     s.status = "lost";
     return;
   }
@@ -95,6 +101,10 @@ export function tick(s, keys) {
     return;
   }
   s.t += dt;
+  if (kingdom) {
+    for (const k of ["slide", "dive", "boost", "kick", "landing"]) s[k] = Math.max(0, (s[k] || 0) - dt);
+    if (!s.swing) prepare(s, keys);
+  }
   s.swingTime = s.swing ? s.swingTime + dt : -Math.PI / 3.44;
   s.lock = Math.max(0, (s.lock || 0) - dt);
   if (s.swing) {
@@ -109,6 +119,12 @@ export function tick(s, keys) {
       s.vy = 10.1;
       s.face = keys.dir < 0 ? -1 : 1;
       s.vx = s.face * 6;
+      if (kingdom) {
+        const momentum = Math.max(0, Math.cos(s.swingTime * 1.72));
+        s.boost = 0.6;
+        s.vx = s.face * (6 + momentum * 3.4);
+        s.vy += momentum;
+      }
       s.grace = 0;
       s.buffer = 0;
       s.events.push("jump");
@@ -117,7 +133,7 @@ export function tick(s, keys) {
   }
   s.buffer = keys.press ? 0.18 : Math.max(0, s.buffer - dt);
   s.grace = s.standing ? 0.115 : Math.max(0, s.grace - dt);
-  if (s.buffer && s.grace) {
+  if (s.buffer && s.grace && !s.swim && !s.slide && !s.kick) {
     s.buffer = s.grace = 0;
     s.vy = 11;
     s.standing = false;
@@ -127,25 +143,33 @@ export function tick(s, keys) {
   s.launch = Math.max(0, (s.launch || 0) - dt);
   if (dir) s.face = dir;
   const amount = (s.standing ? 50 : 30) * dt;
-  s.vx += Math.max(-amount, Math.min(amount, 5.8 * dir - s.vx));
-  if (!s.bouncing && !keys.jump && !s.launch && s.vy > 4.9) s.vy -= 28 * dt;
+  if (!s.kick && !(s.boost && dir === s.face))
+    s.vx += Math.max(-amount, Math.min(amount, (s.cart ? 8.5 : 5.8) * dir - s.vx));
+  if (!s.bouncing && !s.swim && !s.kick && !keys.jump && !s.launch && s.vy > 4.9) s.vy -= 28 * dt;
   const old = s.y;
   s.vy -= 24 * dt;
   s.gliding =
+    (!kingdom || s.trail.skills >= 12) &&
     keys.jump &&
     s.vy < 0 &&
-    ground.some(([, b, y, kind]) => kind === "wind" && s.x > b - 2 && s.x < b + 7 && s.y > y - 0.3);
+    ground.some(
+      ([, b, y, kind]) =>
+        (kind === "wind" || kind === "windShelf") && s.x > b - 2 && s.x < b + 7 && s.y > y - 0.3,
+    );
   if (s.gliding) s.vy = Math.max(s.vy, -2.3);
   const gone = (a) => s.t - (s.cracks.get(a) ?? Infinity) >= 1.12;
   s.y += s.vy * dt;
   const before = s.x;
+  if (s.raft != null) s.x += crocDrift(s.raft, s.t) - crocDrift(s.raft, s.t - dt);
+  s.raft = null;
   s.x = Math.max(0, s.x + s.vx * dt);
   s.standing = false;
   // Solid cliff sides stop walk-throughs. Pull up small misses at the lip.
-  for (const [a, b, y] of ground) {
+  for (const [a, b, y, k] of ground) {
+    if (k === "shelf" || k === "windShelf" || k === "croc") continue;
     if (gone(a) || y <= old + 0.01 || old < y - (!s.level && (a === 53 || a === 64) ? 2.55 : 7)) continue;
     if ((before < a && s.x >= a) || (before > b && s.x <= b)) {
-      if (old >= y - 0.61 && s.vy <= 0) {
+      if (old >= y - (s.trail.skills >= 1 ? 1.32 : 0.61) && s.vy <= 0) {
         s.y = y;
         s.vy = 0;
         s.standing = true;
@@ -159,8 +183,16 @@ export function tick(s, keys) {
     }
   }
   const land = ([a, b, y, kind]) => {
+    const base = a;
+    if (kind === "croc") {
+      const dx = crocDrift(a, s.t);
+      a += dx;
+      b += dx;
+    }
     if (gone(a)) return;
     if (s.x < a - 0.12 || s.x > b + 0.12 || s.vy > 0 || old < y - 0.01 || s.y > y) return;
+    if (kind === "croc") s.raft = base;
+    if (s.vy < -6) s.landing = 0.14;
     s.standing = true;
     s.y = y;
     s.vy = 0;
@@ -178,7 +210,11 @@ export function tick(s, keys) {
     }
   };
   ground.forEach(land);
-  if (s.awake) bridge.forEach(land);
+  if (kingdom)
+    bridge.forEach((b) => {
+      if (s.open.has(b[0])) land(b);
+    });
+  else if (s.awake) bridge.forEach(land);
   // Snap a near miss to the lip when approaching it from above.
   if (!s.standing && s.vy < 0 && dir) {
     for (const [a, b, y] of ground) {
@@ -195,17 +231,25 @@ export function tick(s, keys) {
     }
   }
   // Catch anywhere on the swinging rope, with a forgiving reach near the bank.
-  if (!s.lock && keys.jump && s.x > vine - 6.55 && s.x < vine + 6 && s.y > -0.9) {
-    const p = vineTip(s.swingTime, vine);
-    if (Math.abs(s.x - p.x) < 1.6 && s.y + 2.14 >= p.y) {
-      s.swing = true;
-      s.standing = false;
-      s.vx = 0;
-      s.events.push("grab");
-      return;
+  for (const vine of s.trail.ropes ?? [s.trail.vine])
+    if (
+      (!s.lock || (kingdom && vine !== s.anchor)) &&
+      keys.jump &&
+      s.x > vine - 6.55 &&
+      s.x < vine + 6 &&
+      s.y > -0.9
+    ) {
+      const p = vineTip(s.swingTime, vine);
+      if (Math.abs(s.x - p.x) < 1.6 && s.y + 2.14 >= p.y) {
+        s.anchor = vine;
+        s.swing = true;
+        s.standing = false;
+        s.vx = 0;
+        s.events.push("grab");
+        return;
+      }
     }
-  }
-  if (keys.action && actionFor(s) === "bridge") {
+  if (!kingdom && keys.action && actionFor(s) === "bridge") {
     s.awake = true;
     s.bloomAt = s.t;
     s.events.push("bloom");
@@ -217,7 +261,8 @@ export function tick(s, keys) {
   }
   if (s.escape) s.wall += Math.max(4.15, Math.min(6.6, s.x - s.wall - 1.55)) * dt;
   if (
-    s.y < (!s.level && s.x >= 48 && s.x < 78 ? -7.1 : -2.3) ||
+    (kingdom && collision(s)) ||
+    s.y < (s.swim ? -4 : !kingdom && !s.level && s.x >= 48 && s.x < 78 ? -7.1 : -2.3) ||
     (s.escape && s.x < s.wall) ||
     snakes.some(
       (x) =>
@@ -239,7 +284,7 @@ export function tick(s, keys) {
   items.forEach(({ x, y, relic }, i) => {
     if (!s.found.has(i) && Math.abs(s.x - x) < 0.65 && Math.abs(s.y + 0.7 - y) < 1) {
       s.found.add(i);
-      s.events.push(relic || "seed");
+      s.events.push(items[i].cache ? "cache" : relic || "seed");
     }
   });
   if (s.x >= finish && s.standing) s.status = "won";

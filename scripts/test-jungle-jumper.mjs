@@ -1,3 +1,4 @@
+import { steer } from "./jungle-pilot.mjs";
 import assert from "node:assert/strict";
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || "playwright");
 const base = process.env.JUNGLE_URL || "http://127.0.0.1:4174/games/jungle-jumper/";
@@ -74,6 +75,7 @@ try {
   await page.evaluate(() => localStorage.removeItem("emerald2.journal"));
   await page.evaluate(() => localStorage.setItem("emerald2.trail", JSON.stringify({ camp: 80, found: [] })));
   await page.reload();
+  await page.getByText("Classic", { exact: true }).tap();
   await page.getByText("Continue", { exact: true }).tap();
   const move = await pt("[data-key=right]", 1),
     action = await pt("#action", 2);
@@ -86,10 +88,52 @@ try {
   });
   await send("touchEnd");
   await page.goto(base + "app.html");
+  await page.frameLocator("#app-game").getByText("Classic", { exact: true }).tap();
   await page.frameLocator("#app-game").getByText("Continue", { exact: true }).waitFor();
   console.log(
     "Phone and tablet rotation, touch capture, cancellation, retry and Home Screen wrapper passed.",
   );
+  // Start unlocked trails via a throwaway browser profile. Use real simultaneous
+  // pointers for movement and the contextual action in each case.
+  for (const [stage, verb, target] of [
+    [2, "Slide", 8],
+    [4, "Dive", 12],
+  ]) {
+    await page.evaluate(
+      (n) =>
+        localStorage.setItem(
+          "emerald2.lostKingdom",
+          JSON.stringify({
+            entries: Array.from({ length: n }, () => ({ best: 100 })),
+          }),
+        ),
+      stage,
+    );
+    await page.goto(base);
+
+    await page.getByText("Continue", { exact: true }).tap();
+    const arrow = await pt("[data-key=right]", 1),
+      button = await pt("#action", 2);
+    await send("touchStart", arrow);
+    await page.waitForFunction((v) => document.querySelector("#action").textContent === v, verb);
+    await send("touchStart", arrow, button);
+    await send("touchEnd", button);
+    await page.waitForFunction(
+      (n) => parseFloat(document.getElementById("progress").style.width) > n,
+      target,
+    );
+    await send("touchEnd");
+    await page.locator("#pause").tap();
+    assert.equal(
+      await page.evaluate(
+        (i) => JSON.parse(localStorage.getItem("emerald2.lostKingdom")).saves[i].falls,
+        stage,
+      ),
+      0,
+    );
+  }
+  console.log("Slide and Dive passed with concurrent touch controls.");
+  await page.close();
   const tall = await browser.newPage({ viewport: { width: 800, height: 1060 } });
   tall.on("pageerror", (e) => errors.push(e.message));
   await tall.route("**/jungle-jumper/forest.js*", async (route) => {
@@ -103,7 +147,7 @@ try {
     });
   });
   await tall.goto(base);
-  await tall.getByText("Expedition", { exact: true }).click();
+  await tall.getByText("Adventure", { exact: true }).click();
   await tall.keyboard.down("ArrowRight");
   await tall.waitForFunction(() => parseFloat(document.querySelector("#progress").style.width) > 2);
   await tall.keyboard.up("ArrowRight");
@@ -158,6 +202,7 @@ try {
     };
   });
   await desktop.goto(base);
+  await desktop.getByText("Classic", { exact: true }).click();
   for (const mode of ["arcade", "expedition"]) {
     for (let level = 0; level < 5; level++) {
       const result = await desktop.evaluate(
@@ -221,6 +266,7 @@ try {
       else assert.match(result[2], /3 \/ 3 relics/);
     }
     await desktop.reload();
+    await desktop.getByText("Classic", { exact: true }).click();
     if (mode === "arcade") {
       assert.equal(await desktop.evaluate(() => localStorage.getItem("emerald2.journal")), null);
       assert.match(await desktop.locator("#actions").innerText(), /best/i);
@@ -229,6 +275,74 @@ try {
   assert.match(await desktop.locator("#info").textContent(), /Sun Crown/);
   await desktop.getByText("Trail map", { exact: true }).evaluate((b) => b.click());
   assert.equal(await desktop.locator("#routes button:enabled").count(), 5);
+  // Run the full story on a controlled 30 Hz clock. Keep the actual gate and
+  // end-screen WebGL draws, skipping intermediate repaints in this long test.
+  const runner = await browser.newPage({
+    viewport: { width: 844, height: 390 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  runner.on("pageerror", (e) => errors.push(e.message));
+  await runner.route("**/jungle-jumper/game.js*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body:
+        (await response.text()).replace("render?.(", "if(!dt)render?.(") +
+        "\nwindow.runGate=()=>({state,screen,loop,journeyState,setKey,release,now:last});",
+    });
+  });
+  await runner.addInitScript(() => {
+    window.requestAnimationFrame = () => 1;
+  });
+  await runner.addInitScript({ content: "const width=36; window.steer=" + steer.toString() });
+  await runner.goto(base);
+  const tap = async (name) => runner.getByText(name, { exact: true }).evaluate((el) => el.click());
+  await tap("Adventure");
+  const drive = () =>
+    runner.evaluate(async () => {
+      const { steer } = window;
+      let frames = 0;
+      while (runGate().screen === "play" && frames++ < 12000) {
+        const { state, loop, setKey, release, now } = runGate();
+        const k = steer(state);
+        setKey("testRight", "right");
+        if (k.jump) setKey("testJump", "jump");
+        else release("testJump");
+        setKey("testAction", "action");
+        release("testAction");
+        loop(now + 1000 / 30);
+        if (state.falls) throw Error(state.trail.pattern + " at " + state.x);
+      }
+      const { screen, journeyState: j } = runGate();
+      return [screen, j.part, document.querySelector("#actions button").textContent];
+    });
+  for (let i = 0; i < 21; i++) {
+    const result = await drive();
+    assert.deepEqual(result, ["end", i === 20 ? 6 : 5, i === 20 ? "Next goal" : "Next trail"]);
+    if (i < 20) await tap("Next trail");
+  }
+  await runner.reload();
+  assert.match(await runner.locator("#info").textContent(), /Dawn restored/);
+  for (const name of ["Daily Expedition", "Treasure Rush"]) {
+    await tap("Challenges");
+    await runner
+      .getByText(name + " ·", { exact: false })
+      .last()
+      .evaluate((el) => el.click());
+    const [screen, parts] = await drive();
+    assert.equal(screen, "end");
+    if (name === "Daily Expedition") assert.equal(parts, 2);
+    await tap("Title");
+  }
+  await tap("Arcade");
+  for (let i = 1; i <= 5; i++) {
+    const result = await drive();
+    assert.deepEqual(result, ["end", i, i === 5 ? "Play again" : "Next trail"]);
+    if (i < 5) await tap("Next trail");
+  }
+  await runner.close();
+  console.log("Adventure, Daily Expedition, Treasure Rush and Arcade completed.");
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

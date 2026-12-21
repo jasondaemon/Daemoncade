@@ -1,4 +1,45 @@
-# Jungle Jumper · The Five Trails
+# Jungle Jumper · The Lost Kingdom
+
+Recover the five pieces of a sun idol, then cross the hidden sixth region
+to restore daylight. Each of the first five regions has four trails. Every
+fourth trail ends with a guardian escape. The final trail combines all five
+regions' techniques.
+
+## Choose a run
+
+- **Adventure** saves at flags and arches and allows unlimited retries.
+  Follow the gold, jump before gaps and cross each arch to advance.
+  There is one seal per section, 106 in all. Camp tracks best scores,
+  flawless clears and seals across visits. Finish the trail to bank them.
+- **Arcade** remixes five increasingly long routes. Start with three lives.
+  Each route has its own 110-second clock. Reaching the next route with
+  the seal earns one extra life, capped at five.
+- **Challenges → Daily Expedition** offers two seeded routes per UTC date.
+  Both share 160 seconds and three lives. Retry to beat your local record.
+- **Challenges → Treasure Rush** gives 60 seconds, unlimited falls and
+  randomized terrain. Keep collecting through the arches.
+- **Classic** retains the original Expedition journal, five-trail Arcade,
+  practice scores and Sun Crown. Its progress is independent of Adventure.
+
+All modes are solo. Scores and unlocks are local to the current browser.
+There is no shared leaderboard or room service.
+
+## Field guide
+
+Use Left/Right or A/D, Space to jump and E, X or Down for Action.
+Touch controls and the gamepad use the same commands. Hold Jump for
+distance. Release on the upswing and hold again for the next vine.
+Use Action at flowers and levers or to slide under logs and birds.
+The river charm lets you swim automatically. Dive with Action and jump
+to surface. Ride the blue lily without jumping, run across amber stone
+before it breaks and leap over the red barriers on a cart.
+
+Camp → Gear shows unlocked gear and outfits. Gloves help with short
+landings, boots allow a second jump at striped walls, the mantle glides
+on wind and the grapple connects to gold rings. Return with new gear
+to find 500-point chests. Camp → Gear → Artifacts shows the idol.
+
+## Classic · The Five Trails
 
 Expedition unlocks each trail in sequence. Use the trail map to resume or
 replay unlocked trails. Each trail has three relics, a best score and a star
@@ -45,3 +86,10 @@ a touch-only bridge crossing, interruption, retry, desktop respawns, a
 controlled-clock five-trail expedition and reloading the completed journal.
 Physical phone thermals, edge gestures, installed mode and gamepad hardware
 remain unverified.
+
+The Kingdom tests also traverse the campaign from each checkpoint, restore
+the save between gates and verify all seals. The browser suite checks
+Slide and Dive using touch input. Long playthroughs use an instrumented
+30 Hz clock and automated controls, rendering at gates and result screens
+to limit the cost of software WebGL. This is a reachability check. Use
+hardware playtesting to judge pacing and difficulty.

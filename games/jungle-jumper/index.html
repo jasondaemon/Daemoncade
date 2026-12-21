@@ -9,12 +9,12 @@
       content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data:;connect-src 'none';media-src 'none';object-src 'none';base-uri 'self'"
     />
     <link rel="icon" href="icon.webp" />
-    <title>Jungle Jumper · The Five Trails</title>
+    <title>Jungle Jumper · The Lost Kingdom</title>
     <link rel="stylesheet" href="../shared/play-input.css?v=1" />
-    <link rel="stylesheet" href="wilds.css?v=5" />
+    <link rel="stylesheet" href="wilds.css?v=6" />
     <script defer src="../shared/play-input.js?v=1"></script>
     <script src="../shared/scores.js"></script>
-    <script type="module" src="game.js?v=5"></script>
+    <script type="module" src="game.js?v=6"></script>
   </head>
   <body>
     <main id="world" data-play="world">
@@ -35,6 +35,23 @@
       </div>
     </main>
     <section id="cover">
+      <svg id="idol" viewBox="0 0 200 220" role="img" aria-label="Sun idol" hidden>
+        <g fill="#193934" stroke="#dc9141" stroke-width="3" stroke-linejoin="round">
+          <path d="M19 65L43 37H157L181 65V132L143 188L100 204L57 188L19 132Z"/>
+          <path d="M40 80H160V136L135 171H65L40 136Z" fill="#286151"/>
+          <path d="M36 81L85 90L100 107L115 90L164 81L154 102L113 117H87L46 102Z" fill="#102928"/>
+          <path d="M80 123L100 107L120 123L100 139Z" fill="#feb441"/>
+          <path d="M66 146H134L129 159H71Z" fill="#122c2c"/>
+          <path d="M39 67L22 20L70 41L100 8L130 41L178 20L161 67Z" fill="#925126"/>
+        </g>
+        <g fill="#16342e" stroke="#684d36" stroke-width="2">
+          <path data-piece d="M49 89L83 98L77 108L54 101Z M151 89L117 98L123 108L146 101Z"/>
+          <path data-piece d="M100 20L120 45L100 69L80 45Z"/>
+          <path data-piece d="M17 78L2 95L9 147L30 156L17 122Z M183 78L198 95L191 147L170 156L183 122Z"/>
+          <path data-piece d="M27 28L62 44L74 62H46Z M173 28L138 44L126 62H154Z"/>
+          <path data-piece d="M100 161L124 180L100 212L76 180Z"/>
+        </g>
+      </svg>
       <div id="panel">
         <div id="kicker">Daemoncade &nbsp; / &nbsp; Adventure</div>
         <h1 id="heading">Jungle<br />Jumper</h1>

@@ -462,3 +462,77 @@ p {
     padding: 8px;
   }
 }
+#cover[data-menu="help"] h1 {
+  font-size: min(8vw, 12vh);
+}
+#cover[data-menu="title"] #actions button:nth-child(n + 3) {
+  padding: 0 6px;
+  font-size: clamp(12px, 1.6vw, 15px);
+}
+@media (max-height: 380px) {
+  #cover[data-menu="title"] #kicker {
+    display: none;
+  }
+  #cover[data-menu="title"] h1 {
+    font-size: 11vh;
+    margin: 0 0 0.24em;
+  }
+  #cover[data-menu="title"] #panel {
+    max-width: 75vw;
+  }
+  #cover[data-menu="title"] #actions {
+    gap: 4px;
+  }
+  #cover[data-menu="title"] p {
+    margin: 3px 0 5px;
+  }
+  #cover[data-menu="title"] {
+    padding-block: 5px;
+  }
+}
+#idol {
+  position: absolute;
+  right: 9vw;
+  width: min(27vw, 42vh);
+  top: 50%;
+  transform: translateY(-50%);
+  filter: drop-shadow(0 9px 0 #0a231fa8) drop-shadow(0 0 20px #fbb92a4d);
+  pointer-events: none;
+}
+#idol .inlaid {
+  fill: #ffd544;
+  stroke: #fff6be;
+}
+#idol .inlaid:first-child {
+  fill: #61ffe9;
+}
+#idol .inlaid:last-child {
+  fill: #ff5447;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #idol:not([hidden]) {
+    animation: raise 0.5s ease-out;
+  }
+  @keyframes raise {
+    from {
+      opacity: 0;
+      transform: translateY(-25%) scale(0.68);
+    }
+  }
+}
+@media (max-height: 520px) {
+  #idol {
+    right: 4vw;
+    width: 23vw;
+  }
+  #cover[data-menu="help"] p {
+    font-size: 13px;
+  }
+  #cover[data-menu="help"] button {
+    font-size: 12px;
+  }
+  #hint {
+    max-width: 87%;
+    font-size: 13px;
+  }
+}
