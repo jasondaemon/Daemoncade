@@ -151,7 +151,7 @@ nav button {
 #pad #jump.down {
   background: white;
 }
-#pad #power {
+#pad #action {
   background: #9b2755e0;
 }
 @media (pointer: coarse) and (hover: none) {
@@ -259,5 +259,128 @@ p {
   }
   h1 {
     font-size: min(16vh, 10vw);
+  }
+}
+#cover[data-menu="map"] {
+  background: linear-gradient(90deg, #031e22f5, #031e22ce 42%, transparent 90%);
+}
+#cover[data-menu="map"] #panel {
+  width: min(490px, 65vw);
+  padding-left: 0;
+}
+#cover[data-menu="map"] h1 {
+  font-size: clamp(34px, 8vh, 76px);
+  transform: none;
+  display: flex;
+  gap: 0.24em;
+}
+#cover[data-menu="map"] #area {
+  font-size: 14px;
+  letter-spacing: 0.1em;
+}
+#routes {
+  display: grid;
+  gap: 4px;
+  margin-top: 16px;
+}
+#routes button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: clamp(44px, 7vh, 62px);
+  border: 0;
+  border-left: 4px solid #307865;
+  border-radius: 0;
+  text-align: left;
+  background: #073032eb;
+}
+#routes b {
+  color: #8bebbe;
+}
+#routes small {
+  margin-left: auto;
+  color: #ffc543;
+  letter-spacing: 0.13em;
+}
+#routes button[aria-pressed="true"] {
+  border-color: #ffcb32;
+  background: #12604f;
+  color: #fff;
+}
+#routes button:disabled {
+  cursor: default;
+  opacity: 0.69;
+}
+#routes button:disabled small {
+  color: #cee3d8;
+  letter-spacing: 0;
+}
+#cover[data-menu="map"] p {
+  max-width: none;
+  font-size: 15px;
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #cover[data-menu="map"] {
+    background: #032a27c9;
+  }
+  #cover[data-menu="map"] #panel {
+    display: grid;
+    grid-template-columns: 52% 46%;
+    column-gap: 2%;
+    width: 100%;
+    max-width: 100%;
+  }
+  #cover[data-menu="map"] #kicker,
+  #cover[data-menu="map"] h1 {
+    display: none;
+  }
+  #cover[data-menu="map"] #area {
+    grid-column: 2;
+    margin-top: 44px;
+  }
+  #routes {
+    grid-column: 1;
+    grid-row: 1/4;
+    align-self: center;
+    margin: 0;
+  }
+  #routes button {
+    gap: 6px;
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #cover[data-menu="map"] #actions,
+  #cover[data-menu="map"] p {
+    grid-column: 2;
+  }
+  #cover[data-menu="map"] p {
+    font-size: 13px;
+  }
+  #cover[data-menu="map"] #actions {
+    gap: 5px;
+    align-self: start;
+  }
+}
+#pad #action {
+  font-size: clamp(11px, 1.8vw, 15px);
+  background: #ba285d;
+  border-color: #fff1a1;
+  box-shadow: 0 0 0 4px #f7779552;
+}
+#pad #action:disabled {
+  background: #082e2ec2;
+  color: #dae9d8a6;
+  border-color: #a6c9ac88;
+  box-shadow: none;
+  cursor: default;
+}
+@media (pointer: fine), (hover: hover) {
+  #pad.ready {
+    display: flex;
+    justify-content: flex-end;
+  }
+  #pad.ready div:first-child,
+  #pad.ready #jump {
+    display: none;
   }
 }

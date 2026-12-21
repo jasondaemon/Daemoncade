@@ -1,29 +1,38 @@
-# Jungle Jumper — Emerald Wilds
+# Jungle Jumper · The Five Trails
 
-This solo alpha contains one complete trail. Expedition saves the most recent
-flag and collected items locally. Arcade starts fresh with three lives and
-110 seconds. Both modes finish beyond the flood at the second stone arch.
-Three optional relics reward exploration. Follow the crystal path under
-the canopy for the Tide relic.
+Expedition unlocks each trail in sequence. Use the trail map to resume or
+replay unlocked trails. Each trail has three relics, a best score and a star
+for finishing without falling. Relics count across completions. Returning
+all 15 earns the wearable Sun Crown. Arcade offers three lives and 110
+seconds per attempt on unlocked trails. Arcade scores are separate.
 
-Move with A/D or left/right. Hold Space to jump high and grab the vine.
-Release on the right side of the swing. Use E beside the flower to grow
-a bridge. Escape pauses. Touch uses the on-screen controls in landscape.
-Standard gamepads can use the stick or D-pad, A, X and Start during play.
+| Trail | Traversal |
+| --- | --- |
+| Emerald Wilds | Catch the vine and look below the canopy for the crystal path. |
+| Sunken Gardens | Run across a blue lily without jumping. |
+| Echo Grotto | Jump before the amber shelves crumble. |
+| Cloudspire | Hold Jump from a windy edge to spread the glider. |
+| Ember Vault | Combine the earlier techniques to outrun the lava. |
 
-The fixed-step simulation lives in wilds.js. The scene uses the repository's
-vendored Three.js, procedural models and synthesized sound. No external assets
-or network services are required. WebGL 2 is required.
+Move with A/D or the arrow keys. Hold Space to leap and grab the vine.
+Release near the far bank. At a pink flower, tap or click **Action** to grow
+the bridge. E, X and Down also work. Escape pauses. Touch uses landscape.
+Standard gamepads use the stick or D-pad, A, X and Start during play.
+
+The fixed-step simulation in wilds.js shares trail data with forest.js.
+Graphics use the repository's Three.js and require WebGL 2. Progress is
+stored locally in emerald2.journal. Existing preview checkpoints migrate
+when the first expedition journal is saved.
 
 ## Verification
 
-From the repository root run `node --test games/jungle-jumper/wilds.test.mjs`.
+From the repository root run `node --test games/jungle-jumper/*.test.mjs`.
 Serve with `./scripts/serve.sh 4174`, then run
 `node scripts/test-jungle-jumper.mjs` with Playwright and Chromium available.
 The latter supports JUNGLE_URL, PLAYWRIGHT_MODULE and CHROME_PATH overrides.
 
-Chrome emulation covered 320×568, 390×844, 430×932 and 768×1024 in both
-orientations. The opening scene at 844×390 measured 16.4 ms median and
-18.7 ms p95 across 125 animation intervals on the development machine.
-Six menu returns retained a single canvas. Physical phone thermals, browser
-edge gestures, installed mode and gamepad hardware remain unverified.
+The Chrome suite covers four phone and tablet sizes in both orientations,
+a touch-only bridge crossing, interruption, retry, desktop respawns, a
+controlled-clock five-trail expedition and reloading the completed journal.
+Physical phone thermals, edge gestures, installed mode and gamepad hardware
+remain unverified.

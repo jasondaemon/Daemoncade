@@ -26,7 +26,7 @@ function note(hz, duration, level, type = "sine", end = hz) {
   o.start(t);
   o.stop(t + duration);
 }
-export function percussion(chase) {
+export function percussion(chase, level = 0) {
   if (!ctx || ctx.currentTime < next) return;
   next = ctx.currentTime + (chase ? 0.126 : 0.182);
   if (beat % 4 === 0 || beat % 8 === 5) note(146, 0.19, 0.15, "sine", 48);
@@ -64,10 +64,12 @@ export function percussion(chase) {
     0,
     null,
   ][beat++ % 32];
-  if (n !== null) note(220 * 2 ** (n / 12), 0.34, 0.052, "triangle");
+  if (n !== null) note([220, 247, 165, 294, 196][level] * 2 ** (n / 12), 0.34, 0.052, "triangle");
 }
 export function chime(e) {
   if (e === "fall" || e === "lost") note(240, 0.41, 0.13, "triangle", 51);
+  else if (e === "spring") note(250, 0.36, 0.078, "triangle", 960);
+  else if (e === "crack") note(113, 0.18, 0.06, "triangle", 28);
   else if (e === "jump") note(270, 0.14, 0.06, "sine", 540);
   else if (e === "seed") note(1150, 0.16, 0.063);
   else if (e === "escape") note(115, 0.78, 0.19, "sawtooth", 38);

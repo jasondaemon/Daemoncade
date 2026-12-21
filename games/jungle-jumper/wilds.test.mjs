@@ -28,7 +28,7 @@ for (const cave of [false, true])
           jump = true;
           jumps.shift();
         } else if (s.standing || (s.swing && s.x > 39)) jump = false;
-        tick(s, { dir: 1, jump, press, power: s.x >= 83 && s.x < 83.1 });
+        tick(s, { dir: 1, jump, press, action: s.x >= 83 && s.x < 83.1 });
       }
       assert.equal(s.status, "won", JSON.stringify(snapshot(s)) + " x=" + s.x);
       assert.equal(s.falls, 0);

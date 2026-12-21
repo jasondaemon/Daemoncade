@@ -1,80 +1,35 @@
 // World units are metres. Rendering, controls and audio never advance the course.
-export const STEP = 1 / 120,
-  FINISH = 164,
-  SHRINE = 125,
-  VINE = 36;
-export const camps = [2, 26, 44, 80, 104, 124];
-export const ground = [
-  [-14, 9, 0],
-  [11, 19.5, 0],
-  [21.5, 26, 1],
-  [26, 31, 0],
-  [41, 50, 0],
-  [53, 62, 0],
-  [64, 71, 1],
-  [76, 86, 0],
-  // The lower route passes under the same stretch of trail.
-  [49, 56, -5],
-  [58, 65, -5],
-  [66, 71, -4],
-  [71, 73.8, -2.4],
-  [73.8, 76, -1],
-  [94, 101, 0],
-  [101, 109, 1],
-  [111, 121, 1],
-  [121, 130, 0],
-  [132, 138, 0.3],
-  [141, 147, 0.7],
-  [149, 155, 0],
-  [158, 179, 0],
-];
-export const bridge = [
-  [86, 89, 0],
-  [89, 92, 0],
-  [92, 94, 0],
-];
-export const snakes = [15.7, 57.6, 96, 115];
-export const items = [];
-function trail(y, xs) {
-  for (const x of xs) items.push({ x, y: y + 0.8 });
-}
-trail(0, [5, 6, 7, 12, 13]);
-trail(1, [22, 23, 24]);
-trail(0, [28, 29, 43, 44, 47, 48, 54, 58, 59, 78, 79, 83, 88, 90, 92, 99]);
-trail(-5, [51, 52, 53, 59, 60, 61]);
-trail(-4, [67, 68]);
-trail(1, [67, 68, 69]);
-trail(1, [103, 104, 107, 112, 115]);
-trail(0, [119, 120, 123, 128, 129, 150, 152, 154, 160, 161]);
-trail(0.3, [134, 135]);
-trail(0.7, [143, 144]);
-items.push(
-  { x: 23, y: 3, relic: "Sun" },
-  { x: 62, y: -3.7, relic: "Tide" },
-  { x: 109.9, y: 3.1, relic: "Sky" },
-);
-export const vineTip = (t) => ({
+import { trails, floorAt } from "./trails.js?v=4";
+export { camps } from "./trails.js?v=4";
+export const STEP = 1 / 120;
+export const vineTip = (t, VINE = 36) => ({
   x: VINE + 5.7 * Math.sin(1.08 * Math.sin(t * 1.72)),
   y: 6.3 - 5.7 * Math.cos(1.08 * Math.sin(t * 1.72)),
 });
 export const snakeX = (x, t) => x + 0.64 * Math.sin(2 * t + x);
-export function run(mode = "expedition", save = {}) {
+export function run(mode = "expedition", save = {}, level = 0) {
+  const trail = trails[level],
+    { camps, items } = trail;
   const camp = mode === "expedition" && camps.includes(save.camp) ? save.camp : 2;
   const found = new Set(
     items.flatMap((_, i) => (Array.isArray(save.found) && save.found.includes(i) ? [i] : [])),
   );
   return {
     mode,
+    level,
+    trail,
+    cracks: new Map(),
     camp,
     found,
     x: camp,
-    y: camp === 104 ? 1 : 0,
+    y: floorAt(trail, camp),
     t: 0,
     elapsed: 0,
     vx: 0,
     vy: 0,
     face: 1,
     standing: true,
+    gliding: false,
     grace: 0.1,
     buffer: 0,
     swing: false,
@@ -82,13 +37,13 @@ export function run(mode = "expedition", save = {}) {
     lives: 3,
     falls: 0,
     status: "play",
-    awake: camp >= 104,
+    awake: camp > trail.bloom,
     escape: false,
     wall: 0,
     events: [],
   };
 }
-export const countRelics = (s) => items.filter((a, i) => a.relic && s.found.has(i)).length;
+export const countRelics = (s) => s.trail.items.filter((a, i) => a.relic && s.found.has(i)).length;
 export const score = (s) =>
   s.found.size * 10 +
   countRelics(s) * 240 +
@@ -104,11 +59,20 @@ function fall(s) {
   s.launch = 0;
   s.lock = 0;
   s.wait = 0.58;
+  s.cracks.clear();
+  s.gliding = false;
+  s.bouncing = false;
   s.swing = false;
   s.vx = s.vy = 0;
 }
+// Both the prompt and the input handler consult the same interaction range.
+export function actionFor(s) {
+  if (!s.wait && !s.awake && s.x >= s.trail.bloom - 8 && s.x < s.trail.bloom + 5) return "bridge";
+  return null;
+}
 export function tick(s, keys) {
   if (s.status !== "play") return;
+  const { ground, bridge, camps, items, snakes, finish, shrine, vine } = s.trail;
   const dt = STEP;
   s.elapsed += dt;
   if (s.mode === "arcade" && s.elapsed >= 110) {
@@ -120,7 +84,7 @@ export function tick(s, keys) {
     if (s.wait === 0)
       Object.assign(s, {
         x: s.camp,
-        y: s.camp === 104 ? 1 : 0,
+        y: floorAt(s.trail, s.camp),
         standing: true,
         face: 1,
         grace: 0.1,
@@ -134,7 +98,7 @@ export function tick(s, keys) {
   s.swingTime = s.swing ? s.swingTime + dt : -Math.PI / 3.44;
   s.lock = Math.max(0, (s.lock || 0) - dt);
   if (s.swing) {
-    const p = vineTip(s.swingTime);
+    const p = vineTip(s.swingTime, vine);
     s.x = p.x;
     s.y = p.y - 1.48;
     if (!keys.jump) {
@@ -164,16 +128,22 @@ export function tick(s, keys) {
   if (dir) s.face = dir;
   const amount = (s.standing ? 50 : 30) * dt;
   s.vx += Math.max(-amount, Math.min(amount, 5.8 * dir - s.vx));
-  if (!keys.jump && !s.launch && s.vy > 4.9) s.vy -= 28 * dt;
+  if (!s.bouncing && !keys.jump && !s.launch && s.vy > 4.9) s.vy -= 28 * dt;
   const old = s.y;
   s.vy -= 24 * dt;
+  s.gliding =
+    keys.jump &&
+    s.vy < 0 &&
+    ground.some(([, b, y, kind]) => kind === "wind" && s.x > b - 2 && s.x < b + 7 && s.y > y - 0.3);
+  if (s.gliding) s.vy = Math.max(s.vy, -2.3);
+  const gone = (a) => s.t - (s.cracks.get(a) ?? Infinity) >= 1.12;
   s.y += s.vy * dt;
   const before = s.x;
   s.x = Math.max(0, s.x + s.vx * dt);
   s.standing = false;
   // Solid cliff sides stop walk-throughs. Pull up small misses at the lip.
   for (const [a, b, y] of ground) {
-    if (y <= old + 0.01 || old < y - (a === 53 || a === 64 ? 2.55 : 7)) continue;
+    if (gone(a) || y <= old + 0.01 || old < y - (!s.level && (a === 53 || a === 64) ? 2.55 : 7)) continue;
     if ((before < a && s.x >= a) || (before > b && s.x <= b)) {
       if (old >= y - 0.61 && s.vy <= 0) {
         s.y = y;
@@ -188,17 +158,31 @@ export function tick(s, keys) {
       }
     }
   }
-  const land = ([a, b, y]) => {
+  const land = ([a, b, y, kind]) => {
+    if (gone(a)) return;
     if (s.x < a - 0.12 || s.x > b + 0.12 || s.vy > 0 || old < y - 0.01 || s.y > y) return;
     s.standing = true;
     s.y = y;
     s.vy = 0;
+    s.bouncing = false;
+    if (kind === "crack" && !s.cracks.has(a)) {
+      s.cracks.set(a, s.t);
+      s.events.push("crack");
+    }
+    if (kind === "spring" && s.x >= b - 1.55) {
+      s.vy = 15.9;
+      s.grace = 0;
+      s.standing = false;
+      s.bouncing = true;
+      s.events.push("spring");
+    }
   };
   ground.forEach(land);
   if (s.awake) bridge.forEach(land);
   // Snap a near miss to the lip when approaching it from above.
   if (!s.standing && s.vy < 0 && dir) {
     for (const [a, b, y] of ground) {
+      if (gone(a)) continue;
       const edge = dir > 0 ? a : b,
         gap = (edge - s.x) * dir;
       if (gap > 0.12 && gap < 0.51 && old >= y - 0.08 && s.y <= y) {
@@ -211,8 +195,8 @@ export function tick(s, keys) {
     }
   }
   // Catch anywhere on the swinging rope, with a forgiving reach near the bank.
-  if (!s.lock && keys.jump && s.x > 29.45 && s.x < 42 && s.y > -0.9) {
-    const p = vineTip(s.swingTime);
+  if (!s.lock && keys.jump && s.x > vine - 6.55 && s.x < vine + 6 && s.y > -0.9) {
+    const p = vineTip(s.swingTime, vine);
     if (Math.abs(s.x - p.x) < 1.6 && s.y + 2.14 >= p.y) {
       s.swing = true;
       s.standing = false;
@@ -221,25 +205,25 @@ export function tick(s, keys) {
       return;
     }
   }
-  if (!s.awake && s.x >= 78 && s.x < 91 && keys.power) {
+  if (keys.action && actionFor(s) === "bridge") {
     s.awake = true;
     s.bloomAt = s.t;
     s.events.push("bloom");
   }
-  if (!s.escape && s.x >= SHRINE) {
+  if (!s.escape && s.x >= shrine) {
     s.escape = true;
-    s.wall = 117;
+    s.wall = shrine - 8;
     s.events.push("escape");
   }
   if (s.escape) s.wall += Math.max(4.15, Math.min(6.6, s.x - s.wall - 1.55)) * dt;
   if (
-    s.y < (s.x >= 48 && s.x < 78 ? -7.1 : -2.3) ||
+    s.y < (!s.level && s.x >= 48 && s.x < 78 ? -7.1 : -2.3) ||
     (s.escape && s.x < s.wall) ||
     snakes.some(
       (x) =>
         Math.abs(s.x - snakeX(x, s.t)) < 0.57 &&
-        s.y >= (x === 115 ? 1 : 0) - 0.1 &&
-        s.y < (x === 115 ? 1 : 0) + 0.52,
+        s.y >= floorAt(s.trail, x) - 0.1 &&
+        s.y < floorAt(s.trail, x) + 0.52,
     )
   ) {
     fall(s);
@@ -258,5 +242,5 @@ export function tick(s, keys) {
       s.events.push(relic || "seed");
     }
   });
-  if (s.x >= FINISH && s.standing) s.status = "won";
+  if (s.x >= finish && s.standing) s.status = "won";
 }

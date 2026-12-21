@@ -48,4 +48,4 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
 | <img src="../games/apex-run/icon.webp" width="48" height="48" alt=""> | [Apex Run](../games/apex-run/) | `0.5.0-alpha.37` | — | Attack a gravity-bending 3D stadium course, master momentum, and chase your personal best. |
-| <img src="../games/jungle-jumper/icon.webp" width="48" height="48" alt=""> | [Jungle Jumper](../games/jungle-jumper/) | `0.2.0-alpha.1` | Yes | Swing across a ravine, discover a crystal cave and outrun the flood in Emerald Wilds. |
+| <img src="../games/jungle-jumper/icon.webp" width="48" height="48" alt=""> | [Jungle Jumper](../games/jungle-jumper/) | `0.3.0-alpha.1` | Yes | Explore five jungle trails, glide over mountain passes and recover 15 relics to earn the Sun Crown. |
