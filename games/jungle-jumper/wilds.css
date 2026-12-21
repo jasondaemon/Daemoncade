@@ -536,3 +536,33 @@ p {
     font-size: 13px;
   }
 }
+#pack {
+  color: #ffdf76;
+}
+#task {
+  position: absolute;
+  left: var(--left);
+  top: calc(var(--top) + clamp(40px, 4vw, 53px));
+  background: #06332ce8;
+  padding: 4px 10px;
+  color: #ffe5a3;
+  font-size: clamp(12px, 1.3vw, 16px);
+  border-radius: 5px;
+}
+#pack:empty,
+#task:empty {
+  display: none;
+}
+@media (max-height: 520px) {
+  #task {
+    top: calc(var(--top) + 34px);
+    padding: 2px 7px;
+  }
+  #stats {
+    gap: 6px;
+    padding: 6px;
+  }
+  #hint {
+    top: calc(var(--top) + 58px);
+  }
+}

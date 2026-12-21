@@ -70,6 +70,18 @@ export function percussion(chase, level = 0, chapter = 0) {
   if (n !== null) note([220, 247, 165, 294, 196, 330][level] * 2 ** (n / 12), 0.34, 0.052, "triangle");
 }
 export function chime(e) {
+  if (e === "throw") {
+    note(670, 0.15, 0.05, "triangle", 185);
+    return;
+  }
+  if (e === "hit" || e === "saved") {
+    note(192, 0.17, 0.08, "triangle", 63);
+    return;
+  }
+  if (e === "flutter" || e === "loaded") {
+    note(980, 0.12, 0.035, "sine", 1490);
+    return;
+  }
   if (e === "fall" || e === "lost") note(240, 0.41, 0.13, "triangle", 51);
   else if (e === "theft") note(950, 0.23, 0.05, "triangle", 280);
   else if (e === "grab") note(140, 0.12, 0.06, "triangle", 420);

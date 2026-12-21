@@ -1,3 +1,4 @@
+import { populate } from "./encounters.js?v=7";
 // Each line is a journey between gates. Letters select traversal sequences,
 // not individual tiles. The exits are level so sections can also be remixed.
 export const worlds = [
@@ -18,17 +19,17 @@ export const gear = [
 export const levels = [
   [
     "The sleeping face",
-    "Five pieces once made the sun idol. Follow its gold trail to the first temple.",
+    "Throw seeds at cages to free macaws. Three gold refill one shot.",
     "pahvf hfpsv aptfh vspah hpvfa",
   ],
   [
     "Under the falls",
-    "Take the timber walk above the falls for extra gold.",
+    "Grab a feather. Jump again in midair through the high rings.",
     "fafhp vpfcv dtaph cvhfp atfvd",
   ],
   [
     "Treetop thieves",
-    "A troop of thieves guards the canopy. Slide under their branches.",
+    "Slide under the logs, then throw seeds at the crowned thieves.",
     "mtfvd vdmat hmtvd dvmtf vtdma",
   ],
   ["Coils of jade", "Take the jade eye. When the serpent wakes, run.", "fvdst tpmhv avdth dvfma pahtp"],
@@ -309,7 +310,7 @@ export function course(world, pattern, chapter = 0, chase = false, stage = 0, sk
   ground.push([finish - 4, finish + 12, 0]);
   const shrine = chase ? finish - 64 : finish + 90;
   if (chase) camps.splice(0, camps.length, ...camps.filter((x) => x < shrine));
-  return {
+  const trail = {
     kingdom: true,
     name: worlds[world],
     world,
@@ -330,4 +331,6 @@ export function course(world, pattern, chapter = 0, chase = false, stage = 0, sk
     vine: ropes[0] ?? -100,
     chase: guardian[world],
   };
+  populate(trail, story);
+  return trail;
 }

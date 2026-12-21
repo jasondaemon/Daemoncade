@@ -1,7 +1,7 @@
-import { offset, crocDrift } from "./crossings.js?v=6";
+import { offset, crocDrift, pursuit } from "./crossings.js?v=7";
 import * as T from "../vendor/three/three.module.min.js";
-import { snakeX } from "./wilds.js?v=6";
-import { floorAt } from "./trails.js?v=6";
+import { snakeX } from "./wilds.js?v=7";
+import { floorAt } from "./trails.js?v=7";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),
   ball = new T.IcosahedronGeometry(1, 1),
@@ -584,10 +584,29 @@ function makeWorld(renderer, camera, trail, level) {
   });
   const custom = trail.kingdom ? temple(scene, trail, face) : null;
   const animate = hero(scene, trail.coat),
-    loot = items.map(({ x, y, relic, cache }) => {
+    loot = items.map(({ x, y, relic, cache, power }) => {
       const m = group(scene, x, y, 0.1),
         a = batch(m);
-      if (cache) {
+      if (power === "feather") {
+        for (let i = -3; i <= 3; i++)
+          a(
+            gem,
+            i % 2 ? 0xb65bff : 0xfad9ff,
+            i * 0.083,
+            i * 0.146,
+            0,
+            0.26,
+            0.11,
+            0.16,
+            0.1 + i * 0.12,
+            0,
+            false,
+          );
+        a(pole, 0xffeda5, 0, 0, 0, 0.033, 1.4, 0.033, -0.52);
+      } else if (power === "guard") {
+        a(gem, 0x22e8ea, 0, 0, 0, 0.5, 0.64, 0.36);
+        for (const z of [-0.25, 0.25]) a(box, 0xfff1cb, 0, 0.05, z, 0.43, 0.13, 0.09);
+      } else if (cache) {
         a(box, 0x5f2b30, 0, -0.32, 0, 0.97, 0.65, 0.69);
         a(box, 0xfbbb22, 0, -0.1, 0, 1.04, 0.12, 0.77);
         for (const d of [-1, 1]) a(box, 0xfbbb22, 0.33 * d, -0.32, 0.35, 0.11, 0.64, 0.08);
@@ -606,9 +625,13 @@ function makeWorld(renderer, camera, trail, level) {
     const m = group(scene, x, floorAt(trail, x), 0.1),
       a = batch(m);
     a(rock, 0x912151, 0, 0.153, 0, 0.47, 0.19, 0.29);
-    a(pole, 0xff7232, -0.19, 0.37, 0, 0.124, 0.47, 0.13, 0.43);
-    a(ball, 0xcc1746, -0.35, 0.62, 0, 0.279, 0.21, 0.22);
-    a(ball, 0xfffbab, -0.4, 0.68, 0.19, 0.088, 0.091, 0.058, 0, 0, false);
+    const neck = group(m),
+      n = batch(neck);
+    m.neck = neck;
+    n(pole, 0xff7232, -0.19, 0.37, 0, 0.124, 0.47, 0.13, 0.43);
+    n(ball, 0xcc1746, -0.35, 0.62, 0, 0.279, 0.21, 0.22);
+    n(ball, 0xfffbab, -0.4, 0.68, 0.19, 0.088, 0.091, 0.058, 0, 0, false);
+    n.done();
     a(box, 0xfc4d40, -0.68, 0.578, 0, 0.244, 0.027, 0.05);
     a.done();
     return m;
@@ -740,12 +763,14 @@ function makeWorld(renderer, camera, trail, level) {
         }
         m.visible = !s.found.has(i);
         m.position.y = items[i].y + 0.094 * Math.sin(t * 3 + i);
-        m.rotation.y = items[i].cache ? 0 : t * 2;
+        m.rotation.y = items[i].cache || items[i].power ? 0 : t * 2;
       });
       spray.visible = !reduce && t >= burst && t - burst < 0.32;
       spray.scale.setScalar(0.1 + (t - burst) * 3);
       spray.rotation.z = t * 4;
       enemies.forEach((m, i) => {
+        m.visible = !s.out?.has(snakes[i]);
+        m.neck.rotation.z = 0.34 * Math.sin(t * 6 + i);
         m.position.x = snakeX(snakes[i], s.t);
         m.scale.y = 1 + 0.12 * Math.sin(t * 5);
       });
@@ -779,29 +804,76 @@ function temple(scene, trail, face) {
     jade = 0x23e9bc,
     bark = 0x653541,
     white = 0xfff1cb;
-  function animal(a, kind) {
+  const pack = [];
+  function animal(parent, a, kind) {
     const pig = kind === "boar",
       bird = kind === "bird",
       monkey = kind === "monkey",
-      color = pig ? 0x813625 : bird ? 0xb52a46 : 0x9f5231;
-    a(ball, color, 0, 0, 0, 0.57, 0.41, 0.41);
-    a(ball, color, -0.37, 0.18, 0, 0.39, 0.36, 0.35);
-    a(ball, monkey ? 0xffbe87 : bird ? gold : 0xe59067, -0.63, 0.09, 0, 0.23, 0.16, 0.29);
-    for (const d of [-1, 1]) {
-      a(ball, white, -0.52, 0.26, d * 0.26, 0.105);
-      a(ball, 0x1a1531, -0.575, 0.26, d * 0.32, 0.061);
-      if (bird) {
-        a(gem, 0x1b476f, 0.32, 0.3, d * 0.51, 0.65, 0.21, 0.4, 0.52);
-        a(gem, gold, 0.66, 0.47, d * 0.51, 0.47, 0.12, 0.35, 0.51);
-      } else {
-        a(ball, color, -0.22, 0.47, d * 0.23, 0.14, 0.2, 0.14);
-        a(pole, bark, d * 0.32, -0.34, 0.15, 0.1, 0.34, 0.1);
-        if (pig) a(cone, white, -0.68, 0.14, d * 0.26, 0.085, 0.35, 0.09, 0.28);
-      }
+      beetle = kind === "beetle";
+    const color = pig ? 0x873f2c : bird ? 0xc92651 : beetle ? 0x224259 : 0x9f5231;
+    const limbGroups = [];
+    a(ball, color, 0, 0, 0, 0.56, 0.36, 0.4);
+    if (beetle) {
+      a(rock, 0x158a9c, 0.09, 0.1, 0, 0.55, 0.36, 0.43);
+      for (const n of [-1, 0, 1]) a(box, 0xffca35, n * 0.22, 0.13, 0.395, 0.065, 0.27, 0.06, -0.25);
+      a(cone, white, -0.66, 0.26, 0, 0.12, 0.57, 0.13, 0.59);
     }
+    const head = group(parent, -0.35, 0.13),
+      h = batch(head);
+    h(ball, color, 0, 0, 0, 0.36, 0.32, 0.35);
+    if (!beetle) h(ball, monkey ? 0xffbe87 : bird ? gold : 0xe59067, -0.26, -0.06, 0, 0.24, 0.14, 0.285);
+    for (const d of [-1, 1]) {
+      h(ball, white, -0.16, 0.09, d * 0.265, 0.106);
+      h(ball, 0x141125, -0.21, 0.09, d * 0.33, 0.065);
+      if (!bird && !beetle) h(ball, color, 0.16, 0.28, d * 0.23, 0.14, 0.19, 0.14);
+      if (pig) h(cone, white, -0.31, 0, d * 0.26, 0.085, 0.39, 0.09, 0.28);
+      if (bird) {
+        const wing = group(parent, 0, 0.13, d * 0.23),
+          w = batch(wing);
+        w(gem, 0x1b476f, 0.18, 0, d * 0.48, 0.52, 0.13, 0.64);
+        for (let j = 0; j < 3; j++) w(gem, j === 1 ? gold : 0x149fc6, j * 0.2, 0, d * 0.85, 0.13, 0.08, 0.52);
+        w.done();
+        limbGroups.push({ pivot: wing, d });
+      } else
+        for (const fore of [-1, 1]) {
+          const leg = group(parent, fore * 0.29, -0.14, d * 0.222),
+            l = batch(leg);
+          l(pole, color, 0, -0.135, 0, 0.084, 0.265, 0.096);
+          l(ball, bark, -0.036, -0.29, 0, 0.126, 0.078, 0.096);
+          l.done();
+          limbGroups.push({ pivot: leg, d, fore });
+        }
+    }
+    h.done();
+    const tail = group(parent, 0.44, 0.02),
+      curl = batch(tail);
     if (monkey)
-      for (let j = 0; j < 8; j++)
-        a(ball, color, 0.51 + Math.sin(j * 0.46) * 0.28, 0.43 - Math.cos(j * 0.46) * 0.43, 0, 0.09);
+      for (let i = 0; i < 9; i++)
+        curl(ball, color, Math.sin(i * 0.44) * 0.34, 0.41 - Math.cos(i * 0.44) * 0.41, 0, 0.095);
+    if (pig) curl(pole, bark, 0.11, 0.12, 0, 0.045, 0.32, 0.045, -0.82);
+    curl.done();
+    return (t, air = false) => {
+      const phase = t * (bird ? 15 : beetle ? 23 : monkey ? 5 : 16);
+      head.rotation.z = air ? 0.15 : 0.1 * Math.sin(phase * 2);
+      tail.rotation.z = Math.sin(phase * 0.56) * 0.41;
+      for (const { pivot, d, fore } of limbGroups) {
+        if (bird) pivot.rotation.x = d * (Math.sin(phase) * 1.07 - 0.14);
+        else pivot.rotation.z = air ? 0.94 * fore : Math.sin(phase + d * 1.52) * fore * 0.82;
+      }
+    };
+  }
+  function macaw(m) {
+    const r = batch(m);
+    r(ball, 0xff3f29, 0, 0, 0, 0.34, 0.37, 0.3);
+    r(ball, 0xffc446, 0.24, 0.12, 0.08, 0.19, 0.13, 0.21);
+    r(ball, 0x10232d, 0.12, 0.15, 0.27, 0.063);
+    r(gem, 0x1972ed, -0.32, -0.24, 0, 0.38, 0.11, 0.14, 0.58);
+    r.done();
+    const wing = group(m, 0, 0, 0.23),
+      w = batch(wing);
+    w(gem, 0x21b7fa, -0.21, 0.1, 0, 0.38, 0.16, 0.093);
+    w.done();
+    return (t) => (wing.rotation.z = 0.95 * Math.sin(t * 17));
   }
   for (const [start, end, , kind] of trail.ground) {
     if (kind === "rail")
@@ -888,7 +960,30 @@ function temple(scene, trail, face) {
             0.11,
             -j * 1.257,
           );
-      } else animal(a, k);
+      } else if (k === "ring") {
+        for (let j = 0; j < 20; j++)
+          a(
+            gem,
+            j % 2 ? gold : 0xfff6a3,
+            Math.cos(j * 0.314) * 1.27,
+            Math.sin(j * 0.314) * 1.27,
+            0,
+            0.13,
+            0.26,
+            0.13,
+            j * 0.314,
+            0,
+            false,
+          );
+      } else if (k === "cage") {
+        for (const y of [-0.65, 0.66]) a(box, bark, 0, y, 0, 1.53, 0.14, 0.95);
+        for (let i = -2; i <= 2; i++) a(pole, gold, i * 0.34, 0, 0.42, 0.032, 1.32, 0.032);
+        const pet = group(m);
+        m.pose = macaw(pet);
+      } else {
+        m.pose = animal(m, a, k);
+        if (p.mark) for (let i = -1; i <= 1; i++) a(gem, gold, i * 0.16, 0.59, 0, 0.11, 0.23, 0.12);
+      }
       a.done();
       moving.push({ m, p });
     }
@@ -937,7 +1032,7 @@ function temple(scene, trail, face) {
     for (let j = 0; j < 4; j++) {
       const herd = group(boss, -1 - j * 1.65, 0.6, j % 2),
         h = batch(herd);
-      animal(h, "boar");
+      pack.push({ m: herd, pose: animal(herd, h, "boar") });
       h.done();
       herd.rotation.y = Math.PI;
       herd.scale.setScalar(1.65);
@@ -957,6 +1052,45 @@ function temple(scene, trail, face) {
       );
   } else if (world >= 4) face(a, -2.75, -2, -1, 1);
   a.done();
+  const shot = group(scene),
+    seed = batch(shot);
+  seed(ball, gold, 0, 0, 0, 0.19);
+  seed(gem, white, -0.19, 0, 0, 0.34, 0.074, 0.071);
+  seed.done();
+  const guard = group(scene),
+    shield = batch(guard),
+    pet = group(scene),
+    flap = macaw(pet);
+  for (let i = 0; i < 12; i++)
+    shield(
+      gem,
+      0x47f5fc,
+      Math.cos(i * 0.524) * 1.04,
+      Math.sin(i * 0.524) * 1.04,
+      0,
+      0.055,
+      0.105,
+      0.054,
+      i * 0.524,
+      0,
+      false,
+    );
+  shield.done();
+  const impact = group(scene),
+    flare = batch(impact);
+  for (let i = 0; i < 10; i++)
+    flare(
+      gem,
+      i % 2 ? white : gold,
+      Math.cos(i * 0.628),
+      Math.sin(i * 0.628),
+      0,
+      0.17,
+      0.062,
+      0.09,
+      i * 0.628,
+    );
+  flare.done();
   const rain = group(scene),
     mist = batch(rain);
   for (let j = 0; j < 94; j++)
@@ -976,10 +1110,57 @@ function temple(scene, trail, face) {
     rain.visible = !reduce && (stage % 4 === 2 || world === 4);
     rain.position.set(X, world === 4 ? (t * 3) % 2 : -((t * 9) % 2), 0);
     boss.visible = s.escape && world !== 1;
-    boss.position.set(s.wall, 0.17 * Math.sin(t * 12), 0);
+    boss.position.set(s.wall, world === 2 ? 0 : 0.17 * Math.sin(t * 12), 0);
+    if (s.escape)
+      for (const { m, pose } of pack) {
+        const ground = pursuit(s, s.wall + m.position.x);
+        m.visible = !!ground;
+        if (!ground) continue;
+        m.position.y = ground.y + 0.81;
+        m.rotation.z = -ground.pitch;
+        pose(
+          t + m.position.x,
+          !!ground.pitch ||
+            !s.trail.ground.some(([a, b]) => s.wall + m.position.x >= a && s.wall + m.position.x <= b),
+        );
+      }
+    guard.visible = (s.guard || s.immune > s.t) && !s.wait;
+    guard.position.set(s.x, s.y + 0.89, 0.27);
+    guard.rotation.z = t * 1.9;
+    pet.visible = s.task && trail.mission === 0 && !s.wait;
+    pet.position.set(s.x - s.face * 1.24, s.y + 1.69 + 0.22 * Math.sin(5 * t), 0.13);
+    flap(t);
+    shot.visible = !!s.shot;
+    if (s.shot) {
+      const { x, y, p, t: start, duration } = s.shot;
+      const u = (s.t - start) / duration,
+        [dx, dy] = offset(p, s);
+      shot.position.set(x + (p.x + dx - x) * u, y + ((dy || 0.73) - y) * u + u * (1 - u) * 3, 0.62);
+    }
+    impact.visible = !!s.hit && s.t - s.hit.t < 0.32;
+    if (impact.visible) {
+      impact.position.set(s.hit.x, s.hit.y, 0.62);
+      impact.scale.setScalar(0.24 + 3 * (s.t - s.hit.t));
+    }
     for (const { x, m } of vines) m.rotation.z = x === s.anchor ? angle : -1.08;
     for (const { x, m } of gates) m.visible = s.open.has(x);
     for (const { p, m } of moving) {
+      if (p.kind === "ring") {
+        m.visible = !s.task;
+        m.position.y = p.y;
+        m.rotation.z = t;
+        continue;
+      }
+      m.visible = !s.out.has(p.x);
+      if (!m.visible) continue;
+      const age = s.t - (s.charges.get(p.x) ?? Infinity);
+      const running = age > 0.32 && age < 1.27;
+      if (p.kind === "boar") m.rotation.z = age >= 0 && age < 0.32 ? 0.25 : 0;
+      m.pose?.(p.kind === "boar" && !running ? 0 : t + p.x);
+      if (p.kind === "cage") {
+        m.position.y = 0.77;
+        continue;
+      }
       const [dx, y] = offset(p, s);
       if (p.kind === "croc") {
         m.position.x = crocDrift(p.x, s.t);
@@ -990,7 +1171,9 @@ function temple(scene, trail, face) {
         continue;
       }
       m.position.set(p.x + dx, y, 0.06);
-      if (p.kind === "stone") m.rotation.z = -dx;
+      if (p.kind === "monkey" || p.kind === "beetle")
+        m.rotation.y = Math.cos(s.t * (p.kind === "monkey" ? 2.2 : 2.9)) > 0 ? Math.PI : 0;
+      if (p.kind === "stone") m.rotation.z = -dx / 0.79;
       if (p.kind === "monkey") m.visible = !s.stolen.has(p.x);
     }
   };

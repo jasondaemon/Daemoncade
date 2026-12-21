@@ -1,7 +1,8 @@
-import { interaction, prepare, collision, reset, crocDrift } from "./crossings.js?v=6";
+import { restore, update, protectedHit, collect } from "./encounters.js?v=7";
+import { interaction, prepare, collision, reset, crocDrift } from "./crossings.js?v=7";
 // World units are metres. Rendering, controls and audio never advance the course.
-import { trails, floorAt } from "./trails.js?v=6";
-export { camps } from "./trails.js?v=6";
+import { trails, floorAt } from "./trails.js?v=7";
+export { camps } from "./trails.js?v=7";
 export const STEP = 1 / 120;
 export const vineTip = (t, VINE = 36) => ({
   x: VINE + 5.7 * Math.sin(1.08 * Math.sin(t * 1.72)),
@@ -14,7 +15,7 @@ export function run(mode = "expedition", save = {}, level = 0, trail = trails[le
   const found = new Set(
     items.flatMap((_, i) => (Array.isArray(save.found) && save.found.includes(i) ? [i] : [])),
   );
-  return {
+  const state = {
     mode,
     open: new Set(trail.bridge.filter(([a]) => camp > a).map(([a]) => a)),
     stolen: new Set(),
@@ -44,6 +45,8 @@ export function run(mode = "expedition", save = {}, level = 0, trail = trails[le
     wall: 0,
     events: [],
   };
+  if (trail.kingdom) restore(state, save);
+  return state;
 }
 export const countRelics = (s) => s.trail.items.filter((a, i) => a.relic && s.found.has(i)).length;
 export const score = (s) =>
@@ -104,6 +107,7 @@ export function tick(s, keys) {
   if (kingdom) {
     for (const k of ["slide", "dive", "boost", "kick", "landing"]) s[k] = Math.max(0, (s[k] || 0) - dt);
     if (!s.swing) prepare(s, keys);
+    update(s, keys);
   }
   s.swingTime = s.swing ? s.swingTime + dt : -Math.PI / 3.44;
   s.lock = Math.max(0, (s.lock || 0) - dt);
@@ -261,15 +265,17 @@ export function tick(s, keys) {
   }
   if (s.escape) s.wall += Math.max(4.15, Math.min(6.6, s.x - s.wall - 1.55)) * dt;
   if (
-    (kingdom && collision(s)) ||
     s.y < (s.swim ? -4 : !kingdom && !s.level && s.x >= 48 && s.x < 78 ? -7.1 : -2.3) ||
     (s.escape && s.x < s.wall) ||
-    snakes.some(
-      (x) =>
-        Math.abs(s.x - snakeX(x, s.t)) < 0.57 &&
-        s.y >= floorAt(s.trail, x) - 0.1 &&
-        s.y < floorAt(s.trail, x) + 0.52,
-    )
+    (((kingdom && collision(s)) ||
+      snakes.some(
+        (x) =>
+          (!kingdom || !s.out.has(x)) &&
+          Math.abs(s.x - snakeX(x, s.t)) < 0.57 &&
+          s.y >= floorAt(s.trail, x) - 0.1 &&
+          s.y < floorAt(s.trail, x) + 0.52,
+      )) &&
+      (!kingdom || !protectedHit(s)))
   ) {
     fall(s);
     return;
@@ -284,6 +290,7 @@ export function tick(s, keys) {
   items.forEach(({ x, y, relic }, i) => {
     if (!s.found.has(i) && Math.abs(s.x - x) < 0.65 && Math.abs(s.y + 0.7 - y) < 1) {
       s.found.add(i);
+      if (kingdom) collect(s, items[i]);
       s.events.push(items[i].cache ? "cache" : relic || "seed");
     }
   });

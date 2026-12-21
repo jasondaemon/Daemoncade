@@ -39,6 +39,23 @@ landings, boots allow a second jump at striped walls, the mantle glides
 on wind and the grapple connects to gold rings. Return with new gear
 to find 500-point chests. Camp → Gear → Artifacts shows the idol.
 
+## Optional challenges in Emerald Wilds
+
+Use Action to throw a seed at the nearest target ahead. Three gold replace
+one shot, up to five. The cyan guard blocks one contact hit. A purple
+feather gives a second Jump in midair until the next arch. Press Jump again
+near the apex. Bounce on beetles to gain height without spending a shot.
+
+Each of the first three Adventure trails offers a task in each of its five
+sections. Complete three distinct sections of a task and finish the trail
+to earn a permanent Adventure benefit. Camp tracks credit across clears.
+
+| Trail | Task | Reward |
+| --- | --- | --- |
+| The sleeping face | Throw at cages to free macaws | Start each trail shielded |
+| Under the falls | Reach the five sky rings | Keep the double jump |
+| Treetop thieves | Hit crowned monkeys after the slide | Start with five shots |
+
 ## Classic · The Five Trails
 
 Expedition unlocks each trail in sequence. Use the trail map to resume or

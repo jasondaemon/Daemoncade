@@ -1,4 +1,10 @@
-import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=6";
+import { missions, prizes, target } from "./encounters.js?v=7";
+function missionLine(i, mask) {
+  if (!missions[i]) return "";
+  const n = bits(mask);
+  return missions[i] + " · " + n + "/5 · " + (n >= 3 ? "★ " + prizes[i] : prizes[i] + " at 3");
+}
+import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=7";
 import {
   passport,
   seals,
@@ -10,13 +16,13 @@ import {
   goal,
   bits,
   outfits,
-} from "./adventure.js?v=6";
-import { arcadeResult, nextGoal, objective } from "./progress.js?v=6";
-import { trails } from "./trails.js?v=6";
-import { journal, checkpoint, complete, total } from "./journal.js?v=6";
-import { forest } from "./forest.js?v=6";
-import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=6";
-import { unlock, mute, chime, percussion } from "./music.js?v=6";
+} from "./adventure.js?v=7";
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=7";
+import { trails } from "./trails.js?v=7";
+import { journal, checkpoint, complete, total } from "./journal.js?v=7";
+import { forest } from "./forest.js?v=7";
+import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=7";
+import { unlock, mute, chime, percussion } from "./music.js?v=7";
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia("(pointer: coarse) and (hover: none)"),
   rotateRequired = matchMedia("(pointer: coarse) and (hover: none) and (orientation: portrait)"),
@@ -201,7 +207,7 @@ function guide() {
     (touch.matches ? "Move with ◀ ▶. Hold Jump" : "Move with A/D or arrows. Hold Space or gamepad A") +
       " to leap and catch vines. Release past the middle, then hold again for the next vine. " +
       (touch.matches ? "Tap Action" : "Action (E, ↓ or gamepad X)") +
-      " slides under branches, dives and activates flowers or levers. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
+      " throws seeds, slides under logs, dives and activates bridges. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
     [["Back", title]],
   );
 }
@@ -232,6 +238,7 @@ function camp(i) {
     worlds[w] + " · " + Math.floor(b.frontier / 4) + "/5 pieces",
     levels[i][1] +
       " " +
+      (missions[i] ? missionLine(i, entry.tasks | (old?.tasks || 0)) + ". " : "") +
       (old ? "Gate " + (old.part + 1) + " saved. " : "") +
       (entry.best ? "Best " + entry.best + " · " + (entry.clean ? "★ Flawless" : "Try a clean run") : ""),
     actions,
@@ -281,6 +288,14 @@ function kit(i) {
       " " +
       (next ? next[0] + " outfit at " + next[2] + " seals. " : "") +
       goals.join(" · ") +
+      " " +
+      [
+        "Macaw guard · Start shielded.",
+        "Cloudstep · Always double jump.",
+        "Golden sling · Start with five seeds.",
+      ]
+        .filter((_, n) => bits(b.entries[n].tasks) >= 3)
+        .join(" ") +
       (b.frontier >= 3 ? " Revisit the falls and wall-kick up to a hidden chest." : ""),
     [
       [
@@ -389,6 +404,7 @@ function resolveGate() {
     const suit = outfits.find((o) => o[2] > outfitsBefore && o[2] <= seals(b));
     const text = [
       j.points + " pts",
+      missionLine(i, b.entries[i].tasks),
       bits(j.mask) + " / " + routes(i).length + " seals",
       j.falls ? j.falls + (j.falls === 1 ? " fall" : " falls") : "★ Flawless",
       upgrade ? upgrade[1] + "! " + upgrade[2] : "",
@@ -722,7 +738,10 @@ function hint() {
   if (wait) return "Back to the flag";
   if (journeyState && !swing && actionFor(state) === "bridge")
     return touch.matches ? "Tap Action to grow the bridge" : "Grow a bridge · Action / E / ↓ / X";
+  if (journeyState && state.elapsed < until && notice.startsWith("★") && !swing && !escape) return notice;
   if (journeyState && !swing) {
+    if (actionFor(state) === "throw" && target(state)?.kind === "cage")
+      return touch.matches ? "Tap Throw to free the macaw" : "E / X · Free the macaw";
     if (
       state.elapsed < 1.6 &&
       journeyState.part === 0 &&
@@ -733,6 +752,7 @@ function hint() {
       return touch.matches ? "Run right · Hold Jump before the gap" : "Run right · Hold Space before the gap";
     if (journeyState.mode === "adventure" && x < 6 && journeyState.part === 0)
       return levels[journeyState.i][1];
+
     if (state.cart) return "Jump the red barriers!";
 
     const a = actionFor(state);
@@ -740,6 +760,20 @@ function hint() {
     if (a === "lever") return "Action · Raise the gate";
     if (a === "dive") return "Action to dive · Jump to surface";
     if (escape) return trail.chase + "! Run right →";
+    if (a === "throw") {
+      const p = target(state),
+        key = touch.matches ? "Throw" : "E / X";
+      if (p.kind === "cage") return key + " · Free the macaw";
+      if (p.mark) return key + " · Stop the crowned thief!";
+      if (p.kind === "beetle")
+        return touch.matches ? "Bounce on the beetle or throw a seed" : "Bounce or throw · " + key;
+      if (p.kind === "boar" && y < 1.3)
+        return touch.matches ? "Boar! Jump or throw" : "Boar! Jump or throw · " + key;
+    }
+    if (trail.mission === 1 && !state.task) {
+      const dist = trail.props.find((p) => p.kind === "ring").x - x;
+      if (dist < 13 && dist > 0) return "Leap high · Tap Jump again for the ring";
+    }
     if (state.elapsed < until) return notice;
     const pos = x % width,
       k = trail.pattern[Math.floor(x / width)];
@@ -824,12 +858,32 @@ function hud() {
         ? "♥ " + state.lives + "  ·  " + Math.ceil(110 - state.elapsed) + "s"
         : "",
   );
+  set(
+    "pack",
+    journeyState ? "● " + state.ammo + (state.guard ? "  ⛨" : "") + (state.feather ? "  ↑↑" : "") : "",
+  );
+  set(
+    "task",
+    journeyState && state.trail.mission >= 0
+      ? (state.task ? "★ " : "") +
+          ["Rescues", "Rings", "Thieves"][journeyState.i] +
+          " " +
+          bits(journeyState.tasks | (state.task ? 1 << journeyState.part : 0)) +
+          "/5"
+      : "",
+  );
   set("hint", hint());
   set(
     "jump",
     state.swing && !catchHeld && state.x > state.anchor + 2 ? "Let go" : state.swing ? "Hold" : "Jump",
   );
-  set("action", { slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] || "Action");
+  set(
+    "action",
+    { throw: "Throw", slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] || "Action",
+  );
+  const actionName = $("action").textContent;
+  if ($("action").getAttribute("aria-label") !== actionName)
+    $("action").setAttribute("aria-label", actionName);
   const ready = !!actionFor(state);
   $("action").disabled = !ready;
   $("pad").classList.toggle("ready", ready);
@@ -852,6 +906,22 @@ function loop(now) {
   }
   for (const e of state.events) {
     if (sound) chime(e);
+    if (["rescue", "thief", "ring", "feather", "guard", "saved", "loaded"].includes(e)) {
+      const msg = {
+        rescue: "Macaw freed · Shield up!",
+        thief: "Thief stopped · Shield up!",
+        ring: "Sky ring · Shield up!",
+        feather: "Feather · Jump twice until the arch",
+        guard: "Shield · Blocks one hit",
+        saved: "Shield broke!",
+        loaded: "Seed ready",
+      };
+      if (e !== "loaded") {
+        notice = "★ " + msg[e];
+        until = state.elapsed + 1.2;
+        storeCamp();
+      }
+    }
     if (e === "cache") {
       notice = "Hidden chest · +500";
       until = state.elapsed + 1.6;
@@ -864,6 +934,10 @@ function loop(now) {
     if (e === "fall") {
       until = 0;
       storeCamp();
+    }
+    if (e === "camp" && state.elapsed < until && notice.startsWith("★")) {
+      storeCamp();
+      continue;
     }
     if (e === "camp" || ["Sun", "Tide", "Sky", "Seal"].includes(e)) {
       storeCamp();

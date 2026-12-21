@@ -81,3 +81,79 @@ test("A real fall and a partially collected section survive a reload", () => {
   assert.deepEqual(restarted.found, s.found);
   assert.equal(restarted.x, s.camp);
 });
+
+import { pursuit, interaction, offset } from "./crossings.js";
+import { collect } from "./encounters.js";
+
+test("Every opening challenge can be finished, with permanent gear on later trails", () => {
+  let book = passport();
+  for (let i = 0; i < 3; i++) {
+    const j = journey(book, "adventure", i);
+    for (let part = 0; part < 5; part++) {
+      const s = enter(book, j);
+      const ring = s.trail.props.find((p) => p.kind === "ring");
+      let held = false;
+      for (let frame = 0; frame < 2100 && s.status === "play" && !s.falls; frame++) {
+        const k = steer(s);
+        if (ring) {
+          const distance = ring.x - s.x;
+          if (distance > 2.6 && distance < 2.9) k.jump = false;
+        }
+        k.press = k.jump && !held;
+        held = k.jump;
+        for (let slice = 0; slice < 4; slice++) {
+          tick(s, k);
+          k.press = k.action = false;
+        }
+      }
+      assert.equal(s.status, "won", s.trail.pattern);
+      assert.ok(s.task, s.trail.pattern);
+      settle(book, j, s);
+    }
+    book = passport(JSON.parse(JSON.stringify(book)));
+    assert.equal(book.entries[i].tasks, 31);
+  }
+  const next = enter(book, journey(book, "adventure", 3));
+  assert.ok(next.guard && next.feather);
+  assert.equal(next.ammo, 5);
+});
+
+test("Rescues, ammunition and a shield survive a flag and a hit consumes protection", () => {
+  const b = passport(),
+    j = journey(b, "adventure"),
+    s = enter(b, j);
+  assert.equal(interaction(s), "throw");
+  tick(s, { action: true });
+  for (let i = 0; i < 40; i++) tick(s, {});
+  assert.equal(s.ammo, 1);
+  assert.ok(s.task && s.guard && s.out.has(7));
+  for (let i = 0; i < 3; i++) collect(s, {});
+  assert.equal(s.ammo, 2);
+  saveFlag(b, j, s);
+  const reload = passport(JSON.parse(JSON.stringify(b)));
+  const r = enter(reload, journey(reload, "adventure"));
+  assert.ok(r.guard && r.task && r.out.has(7));
+  const enemy = r.trail.props.find((p) => p.kind === "beetle");
+  r.x = enemy.x;
+  r.y = enemy.y;
+  tick(r, {});
+  assert.equal(r.falls, 0);
+  assert.equal(r.guard, false);
+});
+test("Stampede follows terraces, jumps small gaps, and leaves view over a ravine", () => {
+  const s = run("adventure", {}, 2, course(2, "apv"));
+  assert.equal(pursuit(s, 13).y, 1);
+  assert.equal(pursuit(s, 21).y, 2);
+  assert.ok(pursuit(s, 10.5).pitch > 0);
+  assert.ok(pursuit(s, 11.5).pitch < 0);
+  assert.equal(pursuit(s, 87), null);
+});
+test("A boar winds up and charges even when the explorer stops", () => {
+  const s = run("adventure", {}, 0, course(0, "t"));
+  const p = s.trail.props.find((q) => q.kind === "boar");
+  s.x = 14.5;
+  tick(s, {});
+  assert.equal(Math.abs(offset(p, s)[0]), 0);
+  for (let i = 0; i < 100; i++) tick(s, {});
+  assert.ok(offset(p, s)[0] < -2);
+});

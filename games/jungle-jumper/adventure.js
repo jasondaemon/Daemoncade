@@ -1,5 +1,6 @@
-import { levels, routes, course, region, remix, gear } from "./kingdom.js?v=6";
-import { run, score, countRelics, snapshot } from "./wilds.js?v=6";
+import { inventory } from "./encounters.js?v=7";
+import { levels, routes, course, region, remix, gear } from "./kingdom.js?v=7";
+import { run, score, countRelics, snapshot } from "./wilds.js?v=7";
 const nat = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
 export const outfits = [
   ["Marigold", 0xffad35, 0],
@@ -12,6 +13,7 @@ export function passport(data) {
   const entries = levels.map((_, i) => {
     const r = data?.entries?.[i];
     return {
+      tasks: nat(r?.tasks) & 31,
       best: nat(r?.best),
       seals: nat(r?.seals) & ((1 << routes(i).length) - 1),
       clean: r?.clean === true,
@@ -23,6 +25,13 @@ export function passport(data) {
     const old = data?.saves?.[i];
     if (!old || i > frontier || nat(old.part) >= routes(i).length) return null;
     return {
+      tasks: nat(old.tasks) & 31,
+      out: Array.isArray(old.out) ? old.out : [],
+      task: old.task === true,
+      guard: old.guard === true,
+      feather: old.feather === true,
+      ammo: old.ammo === undefined ? 2 : Math.min(5, nat(old.ammo)),
+      charge: nat(old.charge) % 3,
       part: nat(old.part),
       points: nat(old.points),
       mask: nat(old.mask) & ((1 << nat(old.part)) - 1),
@@ -51,7 +60,7 @@ export function goal(b) {
 }
 export function journey(book, mode, i = 0, seed = 0, restart = false) {
   const saved = mode === "adventure" && !restart ? book.saves[i] : null;
-  return { i, mode, seed, part: 0, points: 0, mask: 0, falls: 0, elapsed: 0, lives: 3, ...saved };
+  return { i, mode, seed, tasks: 0, part: 0, points: 0, mask: 0, falls: 0, elapsed: 0, lives: 3, ...saved };
 }
 export function enter(b, j) {
   const { mode, i, part, seed } = j,
@@ -70,6 +79,11 @@ export function enter(b, j) {
   );
   trail.coat = outfits[b.outfit][1];
   const s = run(mode, j, world, trail);
+  if (story && part === 0 && !j.camp) {
+    if (b.entries[0].tasks && bits(b.entries[0].tasks) >= 3) s.guard = true;
+    if (bits(b.entries[2].tasks) >= 3) s.ammo = 5;
+  }
+  if (story && bits(b.entries[1].tasks) >= 3) s.feather = true;
   s.lives = j.lives;
   s.falls = j.falls;
   s.elapsed = j.elapsed;
@@ -85,6 +99,8 @@ export function saveFlag(b, j, s) {
     falls: s.falls,
     elapsed: Math.ceil(s.elapsed),
     ...snapshot(s),
+    ...inventory(s),
+    tasks: j.tasks,
   };
 }
 export function settle(b, j, s) {
@@ -97,6 +113,13 @@ export function settle(b, j, s) {
   j.falls = s.falls;
   if (seal) j.mask |= 1 << part;
   if (!win) return "end";
+  if (s.task) j.tasks |= 1 << part;
+  j.guard = s.guard;
+  j.ammo = Math.max(2, s.ammo);
+  j.charge = s.charge;
+  j.feather = false;
+  j.task = false;
+  j.out = [];
   j.part++;
   delete j.camp;
   delete j.found;
@@ -104,6 +127,7 @@ export function settle(b, j, s) {
     if (j.part < routes(i).length) return "gate";
     b.saves[i] = null;
     const r = b.entries[i];
+    r.tasks |= j.tasks;
     r.best = Math.max(r.best, j.points);
     r.clean ||= !j.falls;
     r.seals |= j.mask;

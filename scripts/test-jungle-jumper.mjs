@@ -45,6 +45,8 @@ try {
       ),
     );
   }
+  await page.locator("#action").tap();
+  await page.waitForFunction(() => document.querySelector("#task").textContent.includes("1/5"));
   const client = await page.context().newCDPSession(page);
   const pt = async (selector, id) => {
     const r = await page.locator(selector).boundingBox();

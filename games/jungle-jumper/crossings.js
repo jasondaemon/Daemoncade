@@ -1,20 +1,9 @@
-// Shared world-space positions for animated obstacles and collisions.
-export function offset(p, s) {
-  const range = p.x - s.x;
-  switch (p.kind) {
-    case "bird":
-      return [0, Math.min(4, 1.28 + Math.max(0, range - 2) * 0.6)];
-    case "boar":
-    case "stone":
-      return [-Math.min(4, Math.max(0, 8 - range) * 0.5), p.kind === "stone" ? 0.72 : 0.46];
-    case "monkey":
-      return [0, 1.4 + 0.9 * Math.sin(s.t * 3)];
-    default:
-      return [0, 0];
-  }
-}
+import { offset, shoot, target, subdue } from "./encounters.js?v=7";
+export { offset } from "./encounters.js?v=7";
 export function nearby(s, kind, range = 6) {
-  return s.trail.props.find((p) => p.kind === kind && p.x - s.x <= range && p.x - s.x >= -1.2);
+  return s.trail.props.find(
+    (p) => p.kind === kind && !s.out.has(p.x) && p.x - s.x <= range && p.x - s.x >= -1.2,
+  );
 }
 export function interaction(s) {
   const gate = s.trail.props.find(
@@ -23,11 +12,13 @@ export function interaction(s) {
   if (gate) return gate.kind === "flower" ? "bridge" : "lever";
   if (s.swim) return "dive";
   if (nearby(s, "bar") || nearby(s, "bird")) return "slide";
-  return null;
+  return s.ammo && !s.shot && !s.swing && target(s) ? "throw" : null;
 }
 export function reset(s) {
   s.slide = s.dive = s.boost = s.kick = s.landing = 0;
   s.swim = s.cart = s.cling = false;
+  s.charges?.clear();
+  s.shot = null;
   s.anchor = null;
 }
 export function prepare(s, keys) {
@@ -40,6 +31,7 @@ export function prepare(s, keys) {
     s.open.add(gate.x + 2);
     s.events.push("bloom");
   }
+  if (action === "throw") shoot(s);
   if (action === "slide" && !s.slide) s.slide = 1.42;
   if (keys.press && s.slide && !s.trail.props.some((p) => p.kind === "bar" && Math.abs(s.x - p.x) < 0.72))
     s.slide = 0;
@@ -65,15 +57,27 @@ export function prepare(s, keys) {
 }
 export function collision(s) {
   for (const p of s.trail.props) {
-    if (Math.abs(s.x - p.x) > 6) continue;
+    if (s.out.has(p.x) || Math.abs(s.x - p.x) > 7) continue;
     const [dx, y] = offset(p, s),
       d = Math.abs(s.x - p.x - dx);
-    if (p.kind === "croc") continue;
+    if (p.kind === "beetle" && d < 0.7 && s.y < y + 0.4) {
+      if (s.vy < 0 && s.y > y - 0.18) {
+        subdue(s, p);
+        s.vy = 10;
+        s.bouncing = true;
+        s.standing = false;
+        s.events.push("spring");
+        continue;
+      }
+      return true;
+    }
     if (p.kind === "bar" && d < 0.68 && !s.slide && s.y < 2.8) return true;
     if (p.kind === "bird" && d < 0.65 && !s.slide && s.y < y + 0.25 && s.y + 1.75 > y - 0.2) return true;
     if (p.kind === "monkey" && d < 0.55 && Math.abs(s.y + 0.9 - y) < 1 && !s.stolen.has(p.x)) {
       s.stolen.add(p.x);
-      const i = [...s.found].reverse().find((i) => !s.trail.items[i].relic && !s.trail.items[i].cache);
+      const i = [...s.found]
+        .reverse()
+        .find((i) => !s.trail.items[i].relic && !s.trail.items[i].cache && !s.trail.items[i].power);
       if (i !== undefined) {
         s.found.delete(i);
         s.events.push("theft");
@@ -90,3 +94,36 @@ export function collision(s) {
 }
 
 export const crocDrift = (a, t) => 0.32 * Math.sin(a + t * 1.7);
+
+// Project each runner separately onto surviving ground. At wide ravines
+// the herd drops out of sight and a new runner emerges on the far bank.
+export function pursuit(s, x) {
+  let left = -Infinity,
+    right = Infinity,
+    low = 0,
+    high = 0;
+  for (const [a, b, y, k] of s.trail.ground) {
+    if (k === "shelf" || k === "windShelf" || s.t - (s.cracks.get(a) ?? Infinity) > 1.12) continue;
+    if (x >= a && x <= b) return { y, pitch: 0 };
+    if (b < x && b > left) {
+      left = b;
+      low = y;
+    }
+    if (a > x && a < right) {
+      right = a;
+      high = y;
+    }
+  }
+  for (const a of s.open) if (x >= a && x <= a + 8) return { y: 0, pitch: 0 };
+  const span = right - left,
+    u = (x - left) / span;
+  if (span > 6) {
+    const takeoff = x - left,
+      landing = right - x;
+    if (Math.min(takeoff, landing) > 1.4) return null;
+    return takeoff < landing
+      ? { y: low - 2 * takeoff * takeoff, pitch: -0.91 }
+      : { y: high - 2 * landing * landing, pitch: 0.91 };
+  }
+  return { y: low + (high - low) * u + 0.39 * span * 4 * u * (1 - u), pitch: 0.55 * (1 - 2 * u) };
+}
