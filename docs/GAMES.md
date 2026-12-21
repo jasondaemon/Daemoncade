@@ -8,6 +8,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
+| <img src="../games/hollow-creek/icon.png" width="48" height="48" alt=""> | [Midnight in Hollow Creek](../games/hollow-creek/) | `1.0.0` | Yes | Find the Mafia before they take over Hollow Creek. Secret roles, moonlit mischief and a town meeting full of suspects. Play together or over a call. |
 | <img src="../games/mindtwins/icon.png" width="48" height="48" alt=""> | [MindTwins](../games/mindtwins/) | `1.0.0` | Yes | Fill in the missing word and try to match exactly one friend. Play on your own phones or pass one around. |
 | <img src="../games/squigglekin/icon.png" width="48" height="48" alt=""> | [Squigglekin](../games/squigglekin/) | `1.0.0` | Yes | Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal. |
 | <img src="../games/the-names-we-own/icon.png" width="48" height="48" alt=""> | [The Names We Own](../games/the-names-we-own/) | `1.0.0` | Yes | A village vanishes from a road sign. Carry letters through eight illustrated chapters, uncover a forged charter and decide who gets home in six possible endings. |
@@ -42,7 +43,6 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
-| <img src="../games/hollow-creek/icon.png" width="48" height="48" alt=""> | [Midnight in Hollow Creek](../games/hollow-creek/) | `1.0.0-beta.1` | Yes | Find the Mafia before they take over Hollow Creek. Secret roles, moonlit mischief and a town meeting full of suspects. Play together or over a call. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
 ## Alpha

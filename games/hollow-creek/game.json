@@ -1,8 +1,8 @@
 {
   "title": "Midnight in Hollow Creek",
   "slug": "hollow-creek",
-  "version": "1.0.0-beta.1",
-  "release_stage": "beta",
+  "version": "1.0.0",
+  "release_stage": "stable",
   "order": 32,
   "category": "Party",
   "source": "Daemoncade",
