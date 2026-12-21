@@ -5,7 +5,7 @@ const params = new URLSearchParams(location.search),
   $ = (id) => document.getElementById(id);
 if (action === "host" || action === "join") {
   $("game").hidden = true;
-  const { connect } = await import("./rooms.js?v=5");
+  const { connect } = await import("./rooms.js?v=6");
   connect(action);
 } else if (params.has("track")) {
   await import($("runtime").dataset.entry);

@@ -56,6 +56,9 @@ const url = "https://dev.jasondaemon.net/Daemoncade/games/apex-run/";
       ),
     );
     for (const p of pages) await p.keyboard.down("ArrowUp");
+    await Promise.all(pages.map((p) =>
+      p.frameLocator("#world").locator("#speed").filter({hasText:/^[1-9][0-9][0-9]$/}).waitFor()
+    ));
     await host.waitForFunction(
       () =>
         document.querySelector("#board").textContent.includes(".250s") ||

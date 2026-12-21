@@ -116,10 +116,19 @@ export function connect(action) {
       );
     }
   }
+  // The joiner's first live frame can arrive between timer ticks. Give the
+  // canvas keyboard focus before displaying the clock on that same frame.
+  function launchDriver(car) {
+    if (!car || launched === car) return;
+    screen.focus();
+    car.begin(Math.max(0, grid.left / 1000 - grid.duration));
+    launched = car;
+  }
   function receive(g) {
     if (host || closed || !validGrid(g)) return;
     grid = g;
     if (loaded !== g.heat) load();
+    if (grid.phase === "live") launchDriver(api());
     draw();
   }
   function input(slot, msg) {
@@ -154,11 +163,7 @@ export function connect(action) {
       return;
     }
     if (car && grid.phase === "live") {
-      if (launched !== car) {
-        screen.focus();
-        car.begin(Math.max(0, grid.left / 1000 - grid.duration));
-        launched = car;
-      }
+      launchDriver(car);
       const pose = car.pose();
       if (host) score(grid, me, pose);
       else net.input([grid.heat, pose]);
