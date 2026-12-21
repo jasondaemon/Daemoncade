@@ -187,6 +187,9 @@ function hide() {
   $("secret")?.remove();
   held = null;
 }
+function signals() {
+  return v.suspects.map(([i, t]) => who(i) + " → " + (t < 0 ? "…" : who(t))).join(" · ");
+}
 function peek(e) {
   if (!v?.role || held !== null || blocked || $("card").hidden || document.hidden) return;
   const box = make("div"),
@@ -200,8 +203,11 @@ function peek(e) {
     make("p", jobs[v.role]),
   );
   if (v.team.length) paper.append(make("p", "Crew · " + v.team.map(who).join(", ")));
-  if (!local && v.suspects.length > 1)
-    paper.append(make("p", v.suspects.map(([i, t]) => who(i) + " → " + (t < 0 ? "…" : who(t))).join(" · ")));
+  if (!local && v.suspects.length > 1) {
+    const proposals = make("p", signals());
+    proposals.id = "signals";
+    paper.append(proposals);
+  }
   if (v.notes.length) paper.append(make("p", notes()));
   box.append(paper);
   $("board").append(box);
@@ -277,7 +283,15 @@ function receive(data) {
     $("ledger").close();
   }
   if (blocked) hide();
-  if (!changed && held !== null && !blocked && active()) return;
+  // Keep pointer capture and keyboard focus when a teammate proposes a target.
+  if (!changed && !local && active()) {
+    if ($("signals")) $("signals").textContent = signals();
+    if (v.locked || !v.eligible) {
+      const waiting = scene.querySelector("p");
+      if (waiting && v.phase !== "night") waiting.textContent = v.waiting + " still deciding.";
+    }
+    return;
+  }
   if (!changed && v.phase === "setup" && host() && $("mode")) {
     $("roster").textContent = v.ids.map(who).join(" · ");
     return;

@@ -124,13 +124,21 @@ async function run() {
       await h.waitForSelector(".choices");
       if (round === 1) {
         const target = ps.find((p) => !mafia.includes(p));
-        for (const p of mafia)
-          await p.getByRole("button", { name: people[ps.indexOf(target)], exact: true }).tap();
+        const voter = mafia[0];
         if (mafia.length > 1) {
+          await mafia[1].bringToFront();
           await mafia[1].focus("#card");
           await mafia[1].keyboard.down("Space");
-          assert((await mafia[1].innerText("#secret")).includes("→ " + people[ps.indexOf(target)]));
+          await mafia[1].waitForSelector("#signals");
+        }
+        await voter.getByRole("button", { name: people[ps.indexOf(target)], exact: true }).tap();
+        if (mafia.length > 1) {
+          await mafia[1].waitForFunction(
+            (name) => document.querySelector("#signals")?.textContent.includes("→ " + name),
+            people[ps.indexOf(target)],
+          );
           await mafia[1].keyboard.up("Space");
+          assert(!(await mafia[1].isVisible("#secret")));
         }
       }
       await clickAll("#lock");
