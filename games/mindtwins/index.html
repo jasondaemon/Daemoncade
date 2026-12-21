@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#4c32b1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self' wss://dev.jasondaemon.net wss://arcade.jasondaemon.net; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>MindTwins · Daemoncade</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="../../arcade/rooms/lobby.css" />
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script defer src="../shared/play-input.js?v=1"></script>
+  </head>
+  <body>
+    <header><a id="back" href="../../">‹ Arcade</a><b>MindTwins</b><button id="help">Rules</button></header>
+    <main>
+      <section id="home">
+        <img src="icon.svg" alt="" />
+        <h1>Mind<span>Twins</span></h1>
+        <p>Fill in the blank. Think like <strong>one</strong> other person.</p>
+        <div id="rooms"><a class="go" href="?room=host">Start room</a><a href="?room=join">Join room</a></div>
+        <button id="local">Pass one device</button>
+        <small>3–12 players &nbsp; ✦ &nbsp; 1,570 prompts</small>
+      </section>
+      <p id="status" role="status"></p>
+      <section id="setup" hidden>
+        <small>Before you play</small>
+        <h2>Set the table</h2>
+        <div id="people"></div>
+        <div id="seats"><button id="remove">− Player</button><button id="add">+ Player</button></div>
+        <div id="settings"></div>
+        <p id="warning" role="status"></p>
+        <button class="go" id="begin">Start game</button>
+      </section>
+      <section id="play" hidden>
+        <div id="turn">
+          <div id="round"><span id="number"></span><span id="clock"></span></div>
+          <div id="cue" aria-live="polite"></div>
+          <div id="handoff" hidden>
+            <h2 id="pass"></h2>
+            <button class="go" id="take">My turn</button>
+          </div>
+          <form id="form" hidden>
+            <label for="word" id="ask">What's your word?</label>
+            <div class="line">
+              <input
+                id="word"
+                maxlength="24"
+                required
+                placeholder="One word"
+                autocomplete="off"
+                autocorrect="off"
+                spellcheck="false"
+                enterkeyhint="done"
+              /><button class="go" id="lock">Lock in</button>
+            </div>
+            <p id="error" role="alert"></p>
+          </form>
+          <div id="message" role="status"></div>
+          <div id="matches"></div>
+          <div id="adjust" hidden>
+            <div id="suggest"></div>
+            <details id="editor">
+              <summary>Correct matching</summary>
+              <div class="line">
+                <select id="a" aria-label="First answer"></select
+                ><select id="b" aria-label="Second answer"></select>
+              </div>
+              <div class="line">
+                <button id="merge">Merge</button><button id="reset">Reset groups</button>
+              </div>
+            </details>
+          </div>
+          <div id="awards"></div>
+          <div id="controls"></div>
+        </div>
+        <aside>
+          <h3>Scores <small id="target"></small></h3>
+          <ol id="scores"></ol>
+        </aside>
+      </section>
+    </main>
+    <dialog id="rules">
+      <h2>Find your twin</h2>
+      <p>
+        Type one word before or after the cue. No hints! Try to match exactly one friend. Everyone plays,
+        including the host.
+      </p>
+      <p>
+        <b>4 points</b> each for a pair. After your first pair, earn <b>+1</b> for each new partner. Three or
+        more matching players earn <b>1 each</b>. A solo answer or a pass earns zero.
+      </p>
+      <p>
+        Use at least two letters or digits. Capitals, apostrophes, hyphens and final punctuation don't affect
+        matches. Forgiving mode suggests close spellings. The host decides corrections before scoring.
+      </p>
+      <p>
+        Highest score after reaching the target wins. Tied leaders share the win. The host device processes
+        answers, so play with people you trust.
+      </p>
+      <button id="okay" class="go">Got it</button>
+    </dialog>
+    <dialog id="room-dialog" aria-labelledby="room-title">
+      <small>MINDTWINS</small>
+      <h2 id="room-title">Your room</h2>
+      <p id="room-rules">Invite 3–12 players including yourself. The host keeps this tab open.</p>
+      <div id="room-body"></div>
+      <p id="room-note" role="status"></p>
+      <button id="room-exit">Return to arcade</button>
+    </dialog>
+    <script type="module" src="game.mjs?v=1"></script>
+  </body>
+</html>

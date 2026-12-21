@@ -1,7 +1,7 @@
 // Rejoin credentials stay in this tab's session storage, never in links or
 // the shared profile. Navigating away starts the relay's 60-second grace.
 export const SESSION_KEY = 'daemoncade.active-rooms.v1';
-const slugs = new Set(['meddle','chess','squigglekin','checkers','connect-four','tic-tac-toe','dots-and-boxes','hangman','paddle-duel','spacefighter','canyon-crawler','orbit-run','snake','circuit-rush','sinkhole-city','racecar']);
+const slugs = new Set(['meddle','chess','squigglekin','mindtwins','checkers','connect-four','tic-tac-toe','dots-and-boxes','hangman','paddle-duel','spacefighter','canyon-crawler','orbit-run','snake','circuit-rush','sinkhole-city','racecar']);
 const limit = 2_000_000;
 export function readSessions(storage, now = Date.now()) {
   try {

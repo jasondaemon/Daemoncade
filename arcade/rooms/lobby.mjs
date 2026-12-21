@@ -1,7 +1,7 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
 import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
 import {channel,enabled} from "./channel.mjs?v=resume-1";
-import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=r42";
+import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=r51";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -90,7 +90,7 @@ export function openLobby(action,game){
   function showResults(){
     body.replaceChildren();
     for(const p of party.players)rosterRow(p,p.slot===0?"Hosting":party.votes.has(p.slot)?"Ready":"Waiting");
-    const enough=party.players.length>=2;
+    const enough=party.players.length>=(game.minPlayers??2);
     const ready=button(host()?"Start rematch":optedIn?"Ready for rematch":"Rematch",()=>{
       if(host()){
         if(!canRestart(party))return;
@@ -160,7 +160,7 @@ export function openLobby(action,game){
       if(host())net.send("room.start");
       else net.send("room.ready",{ready:!me.ready});
     });
-    ready.disabled=disconnected||!me||host()&&(players.length<2||players.some(p=>!p.ready||!p.connected));
+    ready.disabled=disconnected||!me||host()&&(players.length<(game.minPlayers??2)||players.some(p=>!p.ready||!p.connected));
     ready.id="room-ready";body.append(ready);
   }
 
@@ -262,7 +262,8 @@ export function openLobby(action,game){
         break;
       case "game.input":{
         if(!started||!host()||!Array.isArray(m.payload))return;
-        if(acceptPartyInput(party,m.slot,m.payload))changed();
+        const voting = !party.finished && game.awaitingRematch?.() ? {...party,finished:true} : party;
+        if(acceptPartyInput(voting,m.slot,m.payload))changed();
         else if(!party.finished&&m.payload.length===3&&m.payload[0]==="move"&&m.payload[1]===party.round)
           game.input(m.slot,m.payload[2]);
         return;

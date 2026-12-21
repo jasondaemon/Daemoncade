@@ -323,3 +323,9 @@ check. Retain four for 1.1.0. The dev change on codex/racecar-eight is gated
 by family mode in development. Use a production-specific change and verify
 eight clients on shared Wi-Fi. Keep existing game limits and trusted proxy
 configuration. Never apply the dev manifest to production.
+
+### MindTwins
+
+Run `node tools/rooms/mindtwins.cjs 4` on the dev LAN with Playwright and Chrome.
+This creates a private room and checks invitations, scoring, typo correction,
+host reload, and rematch. Use 12 for a full table with simultaneous reveal.
