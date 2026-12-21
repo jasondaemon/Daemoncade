@@ -2,6 +2,11 @@
 // validated physics run, so they stay on the same decks through inversions.
 export const rivals = ["Lynx", "Nova", "Bolt"];
 export const paints = [0xff527a, 0x57ffd3, 0xffcc49];
+export const prizes=rivals.map((name,id)=>({
+  name,id:"rival-"+name.toLowerCase(),style:id,color:paints[id],
+  number:[17,35,82][id],wins:[1,3,7][id],
+  category:["SPORT COUPE","RALLY HATCH","PROTOTYPE"][id]
+}));
 export const cups = [
   ["First Flight", 1, 2, 3],
   ["Breakwater", 4, 6, 5],
@@ -43,15 +48,28 @@ export function readCup(cup,storage) {
     return v;
   } catch { return empty; }
 }
+// Older saves retained the last attempt and highest score. With rotating
+// favourites 20+ points guarantees first. An 18-point tie needs actual times.
+export function wonCup(cup,courses,record){
+  if(record.won===true||record.best>=20)return true;
+  return record.times.length===3 && standings(cup,courses,record.times)[0].id===0;
+}
+export function titles(courses,storage){
+  return cups.filter(c=>wonCup(c,courses,readCup(c,storage)));
+}
 export function recordRound(cup,courses,prior,round,time,storage) {
   // Replaying a leg replaces it and clears the later legs in this attempt.
   const times=[...prior.times.slice(0,round),time];
   const order=standings(cup,courses,times);
-  const best=times.length===3?Math.max(prior.best,order.find(r=>!r.id).points):prior.best;
+  const previous=readCup(cup,storage);
+  const best=Math.max(prior.best,previous.best,times.length===3?order.find(r=>!r.id).points:0);
+  const defending=wonCup(cup,courses,previous)||wonCup(cup,courses,prior);
+  const champion=times.length===3 && order[0].id===0;
+  const won=defending||champion;
   let saved=true;
-  try { (storage??localStorage).setItem(key(cup),JSON.stringify({times,best})); }
+  try { (storage??localStorage).setItem(key(cup),JSON.stringify({times,best,won})); }
   catch {saved=false}
-  return {times,best,order,saved};
+  return {times,best,order,saved,won,newTitle:saved&&champion&&!defending};
 }
 
 // Find progress on the reference trajectory within the current sector only.

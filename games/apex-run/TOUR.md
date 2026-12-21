@@ -18,6 +18,8 @@ Seven three-race solo cups cover the full tour. Pick a cup and chase three non-c
 
 Clean finishes score 10, 6, 4 or 2 points. Total elapsed time breaks points ties. A recovery or interrupted run requires a retry to score. The cup list resumes your next race on this browser. Replaying an earlier race replaces that result and clears later rounds in the current attempt. Your best completed score remains. Three wins earn a perfect cup.
 
+Win the overall standings of different cups to collect the three team cars. One title unlocks Lynx #17, three unlock Nova #35 and all seven unlock Bolt #82. Repeating a cup retains the title and only counts once. A perfect score is optional. The cars use the same handling as the Formula. Preview them in the garage and equip them after winning. Your cup records and rewards stay in this browser.
+
 ## Practice and controls
 
 Choose a starting sector before selecting Sequential practice. R retries that sector from its recovery point. Cross the gate to move on. These attempts never enter the standings. Slide your thumb across the steering arrows without lifting. Sticks and tilt use a progressive response, triggers support partial pressure, and braking overrides auto gas. Tap drift to adjust your line or hold for a longer slide. Gears and the rev strip follow speed automatically.

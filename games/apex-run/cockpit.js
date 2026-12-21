@@ -1,4 +1,4 @@
-import {fieldCar} from "./field-car.js?v=1";
+import {fieldCar} from "./field-car.js?v=2";
 import { driverInput } from "./driving.js?v=1";
 export function inputs(keys, reset, recover, pause, audio) {
   const pads = document.querySelector("#pads"),
@@ -169,7 +169,7 @@ export function drivers(T, scene, seat, teams) {
         }
         if (!cars.has(i)) {
           const {root:model,update}=fieldCar(T,{
-            id:i,color:paints[i],team:teams?.[i]?.toUpperCase()||"APEX",number:teams?[17,35,82][i]:i+1
+            id:i,color:paints[i],team:teams?.[i]?.name.toUpperCase()||"APEX",number:teams?.[i]?.number??i+1
           });
           scene.add(model);
           cars.set(i, { model, update, p: new T.Vector3(), q: new T.Quaternion() });

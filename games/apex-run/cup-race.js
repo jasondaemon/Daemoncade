@@ -1,4 +1,4 @@
-import {cups, cupUrl, readCup, recordRound, referenceClock, targets, rivals, paints, pursuit, arrival} from "./championship.js?v=1";
+import {titles, prizes, cups, cupUrl, readCup, recordRound, referenceClock, targets, rivals, paints, pursuit, arrival} from "./championship.js?v=2";
 import {replayFrameAt, formatTime} from "./simulation.js?v=0.6.0-tour9";
 import {replayCheckpointSplits} from "./race-feedback.js?v=0.6.0-tour9";
 
@@ -56,8 +56,8 @@ export function setupCup(params,track,courses,pace){
         board.textContent="Clean finish required. Retry this leg to score.";
         return;
       }
-      const {order,saved,best}=recordRound(cup,courses,prior,round,race.time);
-      prior.best=best;
+      const {order,saved,best,newTitle,won}=recordRound(cup,courses,prior,round,race.time);
+      prior.best=best;prior.won=won;
       const heading=document.createElement("h3");
       const rank=order.findIndex(r=>!r.id)+1;
       heading.textContent=round===2 ? (rank===1 ? "CUP CHAMPION" : "CUP FINISH · P"+rank)+"  /  "+cup.name : title+"  ·  Standings";
@@ -74,6 +74,17 @@ export function setupCup(params,track,courses,pace){
       const note=document.createElement("p");
       note.textContent=!saved?"Cup could not be saved on this device.":round===2?"Best score  "+best+" / 30":"10 · 6 · 4 · 2 pts per leg. Total time breaks ties.";
       board.append(note);
+      if(newTitle){
+        const count=titles(courses).length;
+        const prize=prizes.find(p=>p.wins===count);
+        if(prize){
+          const reward=document.createElement("a");
+          reward.className="driveLink";
+          reward.href="garage.html?prize="+prize.id;
+          reward.textContent=prize.name+" unlocked · View in Garage ›";
+          board.append(reward,document.createElement("br"));
+        }
+      }
       const next=document.createElement("a");
       next.className="driveLink";
       next.href=round===2||!saved?"?cups=1":cupUrl(cup,round+1);

@@ -1,4 +1,4 @@
-import {cups, readCup, cupUrl} from "./championship.js?v=1";
+import {cups, readCup, cupUrl, titles, prizes} from "./championship.js?v=2";
 import { challenges, series, sprint } from "./tour.js?v=8";
 import { courses } from "./grid.js?v=9";
 const params = new URLSearchParams(location.search),
@@ -106,7 +106,7 @@ if (action === "host" || action === "join") {
   if(cupMode){
     $("tabs").hidden=true;
     $("lane-key").textContent="Race three non-contact pace rivals over three courses. Clean finishes earn 10, 6, 4 or 2 points. Total time breaks ties.";
-    let wins=0;
+    const won=titles(courses);let wins=0;
     for (const cup of cups){
       const {times,best}=readCup(cup);
       const round=times.length%3;
@@ -114,12 +114,17 @@ if (action === "host" || action === "join") {
       const a=document.createElement("a");
       a.href=cupUrl(cup,round);
       a.innerHTML="<small></small><strong></strong><span></span><b></b>";
-      a.children[0].textContent="CUP 0"+(cup.id+1)+"  /  "+(best?"BEST "+best+" PTS":"3 RACES");
+      a.children[0].textContent="CUP 0"+(cup.id+1)+"  /  "+(won.includes(cup)?"CHAMPION · ":"")+(best?"BEST "+best+" PTS":"3 RACES");
       a.children[1].textContent=cup.name;
       a.children[2].textContent=cup.legs.map(id=>courses.find(c=>c.id===id).name).join("  ›  ");
       a.children[3].textContent=round?"RESUME "+(round+1)+"/3  ›":best?"REPLAY  ›":"RACE  ›";
       $("list").append(a);
     }
-    $("stats").textContent=wins+" / 7 PERFECT CUPS";
+    const next=prizes.find(p=>p.wins>won.length);
+    $("stats").textContent=won.length+" / 7 CUPS WON · "+wins+" PERFECT";
+    const reward=document.createElement("a");
+    reward.href="garage.html?prize="+(next||prizes.at(-1)).id;
+    reward.textContent=next?"Next car · "+next.name+" at "+next.wins+" cup win"+(next.wins===1?"":"s")+" ›":"All rival cars unlocked ›";
+    $("stats").after(reward);
   } else $("tabs").children[group(Math.max(0, records.indexOf(0)))].click();
 }

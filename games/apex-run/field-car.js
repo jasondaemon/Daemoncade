@@ -180,3 +180,27 @@ export function fieldCar(T,{id,color,team,number,ghost=false}){
   }
   return {root,update};
 }
+
+// A playable rival uses the same shell and livery as its pace car. Steering,
+// roll and suspension come from the player's existing vehicle controller.
+export function prizeCar(T,prize){
+  const {root}=fieldCar(T,{id:prize.style,color:prize.color,team:prize.name.toUpperCase(),number:prize.number});
+  const wheels=[root.children[4],root.children[3],root.children[2],root.children[1]];
+  for(const part of root.children)part.castShadow=part.receiveShadow=true;
+  return {
+    root,
+    setChassisPose(position,rotation){root.position.copy(position);root.quaternion.copy(rotation)},
+    setWheelState(index,{steering=0,rotation=0,hubY=-.4,radius=.425}){
+      const wheel=wheels[index],side=index%2?-1:1;
+      wheel.position.y=hubY;
+      wheel.scale.set(radius/.425,radius/.425,1);
+      wheel.rotation.set(0,steering+(side<0?Math.PI:0),side*rotation,"YXZ");
+    },
+    dispose(){
+      root.children[0].geometry.dispose();
+      wheels[0].geometry.dispose();
+      const mat=root.children[0].material;
+      mat.map.dispose();mat.dispose();
+    }
+  };
+}
