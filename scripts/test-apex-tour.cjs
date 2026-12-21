@@ -23,6 +23,24 @@ const { chromium } = require("playwright"),
         assert.ok(await p.evaluate(() => document.querySelector("#tour").scrollWidth <= innerWidth + 1));
       }
     await p.setViewportSize({ width: 844, height: 390 });
+    // Verify the full course on touch before using the straight opening
+    // sprint to exercise the finish and retry flow with throttle alone.
+    await p.locator("#list a").first().tap();
+    await p.waitForSelector("#loading", { state: "hidden" });
+    assert.ok(!p.url().includes("sprint=1"));
+    await p.tap("#start-race");
+    await p.waitForSelector("#pads");
+    const throttle = await p.locator('[data-key="KeyW"]').boundingBox();
+    const touchSession = await p.context().newCDPSession(p);
+    await touchSession.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: throttle.x + throttle.width / 2, y: throttle.y + throttle.height / 2 }],
+    });
+    await p.waitForFunction(() => Number(document.querySelector("#speed").textContent) > 100);
+    await touchSession.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
+    await p.goto(url);
+    await p.locator("#lengths a").last().tap();
+    await p.waitForURL(/sprint=1/);
     await p.locator("#list a").first().tap();
     await p.waitForSelector("#loading", { state: "hidden" });
     await p.tap("#start-race");

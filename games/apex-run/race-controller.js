@@ -1,4 +1,4 @@
-import {CHECKPOINTS,checkpointAdvance} from "./track-model.js?v=0.6.0-tour3";
+import {CHECKPOINTS,checkpointAdvance} from "./track-model.js?v=0.6.0-tour5";
 
 export class RaceController{
   constructor(){this.reset({ready:true})}

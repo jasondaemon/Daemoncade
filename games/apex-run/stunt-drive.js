@@ -5,7 +5,8 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
   const clamp = T.MathUtils.clamp;
   const lines = [];
   function build(first, last, lip, land) {
-    const loop = lip == null;
+    const wall = !!road[first].wall,
+      loop = lip == null;
     const points = road.slice(first, last + 1).map(vec);
     const low = lip - first,
       high = land - first;
@@ -43,6 +44,8 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
     });
     lines.push({
       frames,
+      wall,
+      first,
       length,
       loop,
       origin: points[0],
@@ -51,8 +54,18 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
   }
   for (const gap of gaps) build(gap.start - 23, gap.end + 44, gap.start - 7, gap.end + 16);
   if (alpine) build(takeoff - 29, takeoff + 44, takeoff - 5, takeoff + 27);
-  const entry = road.findIndex((p) => p.phase === "loop");
-  if (entry >= 0) build(entry - 76, road.findLastIndex((p) => p.phase === "loop") + 76);
+  for (let i = 0; i < road.length; i++) {
+    if (road[i].wall) {
+      const start = i;
+      while (road[i + 1]?.wall) i++;
+      build(start, i);
+      continue;
+    }
+    if (road[i].phase !== "loop") continue;
+    const first = i;
+    while (road[i + 1]?.phase === "loop") i++;
+    build(first - 76, i + 76);
+  }
   let run = null;
   const axis = (q, x, y, z) => new T.Vector3(x, y, z).applyQuaternion(q);
   return {
@@ -63,11 +76,9 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
       return !!run;
     },
     get loopMix() {
-      return run?.line.loop
-        ? T.MathUtils.smoothstep(Math.min(run.d, run.line.length - run.d), 0, 31)
-        : 0;
+      return run?.line.loop ? T.MathUtils.smoothstep(Math.min(run.d, run.line.length - run.d), 0, 31) : 0;
     },
-    step(body, input, dt, grounded) {
+    step(body, input, dt, grounded, surface = "") {
       if (!run) {
         if (!grounded) return;
         const p = body.translation();
@@ -83,7 +94,7 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
             speed = v.dot(line.forward),
             lift = offset.dot(axis(q, 0, 1, 0));
           if (
-            speed < 23 ||
+            speed < (line.wall ? 8 : 23) ||
             lift < 0.25 ||
             lift > 1.6 ||
             Math.abs(lane) > width / 2 - 0.65 ||
@@ -108,13 +119,19 @@ export function stuntDrive(T, road, gaps, alpine, takeoff) {
         { line, rotation } = r,
         { frames, length, loop } = line;
       const brake = input.reverse || input.handbrake;
-      const acceleration = brake ? -19 : input.forward ? 6 : -2;
+      const acceleration = brake ? -19 : input.forward ? (surface === "boost" ? 21 : 6) : -2;
       const slope = axis(rotation, 1, 0, 0).y;
       r.speed = Math.max(
-        loop ? 30 : 18,
-        r.speed + (acceleration - 10 * slope - Math.max(0, r.speed - (loop ? 59 : 71)) * 1.8) * dt,
+        line.wall ? 12 : loop ? 30 : 18,
+        r.speed +
+          (acceleration - 10 * slope - Math.max(0, r.speed - (loop && !line.wall ? 59 : 71)) * 1.8) * dt,
       );
-      r.d = Math.min(length, r.d + r.speed * dt);
+      // The tighter line through a banked corner covers less ground.
+      const inside = line.wall
+        ? -Math.sign(road[line.first + Math.floor(frames.length / 2)].bank) * r.lane
+        : 0;
+      const pace = line.wall ? 1 + inside * 0.009 : 1;
+      r.d = Math.min(length, r.d + r.speed * dt * pace);
       while (r.index < frames.length - 2 && frames[r.index + 1].length < r.d) r.index++;
       const a = frames[r.index],
         b = frames[r.index + 1],

@@ -1,5 +1,5 @@
 import { openLobby } from "../../arcade/rooms/lobby.mjs?v=apex1";
-import { courses, paints, rank, score, validGrid } from "./grid.js?v=2";
+import { courses, paints, rank, score, validGrid } from "./grid.js?v=5";
 const $ = (id) => document.getElementById(id);
 export function connect(action) {
   let grid,
@@ -25,6 +25,18 @@ export function connect(action) {
       return car?.heat === grid.heat && car.track === courses[grid.index].id ? car : null;
     };
   for (const [i, c] of courses.entries()) $("course").add(new Option(c.name, i));
+  function refreshTimes() {
+    const first = Number($("course").value);
+    const canSprint = Array.from(
+      { length: Number($("rounds").value) },
+      (_, i) => courses[(first + i) % courses.length],
+    ).every((c) => c.definition);
+    const times = $("duration");
+    times.options[0].disabled = !canSprint;
+    if (!canSprint && times.value === "60") times.value = "180";
+  }
+  $("course").onchange = $("rounds").onchange = refreshTimes;
+  refreshTimes();
   function load() {
     loaded = grid.heat;
     waitingSince = performance.now();
@@ -32,7 +44,14 @@ export function connect(action) {
     ready = new Set();
     setup.hidden = true;
     stage.hidden = false;
-    screen.src = "?track=" + courses[grid.index].id + "&heat=" + loaded + "&seat=" + me;
+    screen.src =
+      "?track=" +
+      courses[grid.index].id +
+      "&heat=" +
+      loaded +
+      "&seat=" +
+      me +
+      (grid.duration === 60 ? "&sprint=1" : "");
   }
   function next(index, heat, rounds, duration, points = Array(8).fill(0)) {
     grid = {

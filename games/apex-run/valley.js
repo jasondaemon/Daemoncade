@@ -277,9 +277,10 @@ export function plantValley(T, scene, samples, event, ground, quality) {
     palette = themes[theme];
   const models = new Map(),
     batches = new Map();
+  const cell = quality==="low"?Math.max(480,event.half/1.5,event.depth/1.5):480;
   for (const item of items) {
     const { x, z, kind } = item;
-    const key = kind + ":" + Math.floor(x / 480) + ":" + Math.floor(z / 480);
+    const key = kind + ":" + Math.floor((x+cell/2) / cell) + ":" + Math.floor((z+cell/2) / cell);
     if (!batches.has(key)) batches.set(key, []);
     batches.get(key).push(item);
   }

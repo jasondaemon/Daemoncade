@@ -1,3 +1,9 @@
+import { fullLayout } from "./grand-tour.js?v=5";
+import { buildStuntLoop } from "./stunt-loop.js?v=0.6.0-tour";
+export const sprint = new URLSearchParams(globalThis.location?.search).get("sprint") === "1";
+export const loopShape = { height: 37, width: 14, approach: 144, exit: 144, step: 0.5, separation: 16 };
+const loopSamples = buildStuntLoop(loopShape).samples;
+export const loopSteps = loopSamples.length - 1;
 // Routes use metres and a shared road frame for visuals, physics and checkpoint tests.
 export const series = ["Green", "Blue", "Red", "Black", "Apex"];
 const titles = [
@@ -27,12 +33,7 @@ const titles = [
 // straight gap and L for a loop finale. Heights are metres above the infield.
 const layouts = [
   ["boost", "Launch straight into a long right", [0, 0, 9, 21, 24, 17], [5, 5, 5, 7, 9, 7, 5]],
-  [
-    "grip",
-    "Climb the kite and dive left",
-    [0, 0, 16, 34, 20, -5, -24, -24],
-    [5, 5, 6, 14, 23, 22, 14, 7, 7],
-  ],
+  ["grip", "Climb the kite and dive left", [0, 0, 16, 34, 20, -5, -24, -24], [5, 5, 6, 14, 23, 22, 14, 7, 7]],
   ["boost", "First flight over the cut", [0, 0, "J", 0, -16, -27, -27], [6, 6, 6, 6, 6, 10, 13, 13]],
   ["ice", "Straighten up before the ice", [0, 0, 0, -15, -36, -34, -10, 8, 8]],
   ["grip", "Stadium horseshoe", [0, 0, 25, 55, 88, 122, 153, 180, 180]],
@@ -86,11 +87,7 @@ const layouts = [
     "Ride the rim and reverse direction",
     [0, 0, 44, 88, 132, 176, 176, 141, 99, 55, 11, -33, -64, -64],
   ],
-  [
-    "ice",
-    "Frozen launch and a double jump",
-    [0, 0, 0, 24, 48, 48, "J", 48, 15, -25, -25, "J", -25, -25],
-  ],
+  ["ice", "Frozen launch and a double jump", [0, 0, 0, 24, 48, 48, "J", 48, 15, -25, -25, "J", -25, -25]],
   ["dirt", "Night slalom to the loop", [0, 0, -22, -48, -18, 22, 48, 18, -22, -48, -20, 15, 15, "L"]],
   [
     "boost",
@@ -104,9 +101,9 @@ const layouts = [
     [6, 6, 6, 6, 10, 19, 29, 35, 35, 35, 35, 30, 22, 14, 8, 7, 7, 7],
   ],
 ];
-export const events = titles.map((name, i) => {
+function design(name, i, short) {
   const tier = Math.floor(i / 5),
-    [effect, description, legs, heights] = layouts[i],
+    [effect, description, legs, heights] = short ? layouts[i] : fullLayout(i, layouts[i]),
     id = "tour-" + (i + 1),
     count = legs.length;
   const route = [],
@@ -114,6 +111,7 @@ export const events = titles.map((name, i) => {
     stageRanges = [],
     humps = {};
   const jumps = [],
+    loops = [],
     loop = legs.at(-1) === "L";
   let x = 0,
     z = 0,
@@ -123,8 +121,20 @@ export const events = titles.map((name, i) => {
       next = typeof leg === "number" ? leg : heading;
     const turn = next - heading,
       bank = Math.max(-0.38, Math.min(0.38, -turn * 0.009));
-    const width = 26 - tier * 2 + Math.min(6, Math.abs(turn) * 0.15);
+    const width =
+      (!short &&
+      k > 4 &&
+      k < count - 1 &&
+      Math.abs(turn) < 18 &&
+      typeof leg === "number" &&
+      legs[k - 1] !== "L" &&
+      k % 7 < 2
+        ? 19
+        : 26) -
+      tier * 2 +
+      Math.min(6, Math.abs(turn) * 0.15);
     route.push({ x, z, width, bank, y: heights?.[k] ?? 8 + tier * 2 });
+    if (leg === "L") loops.push(k);
     if (leg === "J") jumps.push(k);
     if (k > 0 && (k === count || (k % 3 === 0 && k < count - 1))) {
       // Leave a full acceleration leg after a standing checkpoint retry.
@@ -134,12 +144,60 @@ export const events = titles.map((name, i) => {
     }
     if (k === count) break;
     heading = next;
-    const metres = leg === "J" ? 192 : leg === "L" ? 288 : 118 + tier * 6;
+    const exit = leg === "L" && !short ? loopSamples.at(-1) : null;
+    const metres =
+      leg === "J"
+        ? 192
+        : leg === "L"
+          ? (exit?.x ?? 288)
+          : short
+            ? 118 + tier * 6
+            : 135 + tier * 5 + (Math.abs(turn) > 32 ? -14 : 0);
+    if (exit) {
+      x -= Math.sin((heading * Math.PI) / 180) * exit.z;
+      z += Math.cos((heading * Math.PI) / 180) * exit.z;
+    }
     x += Math.cos((heading * Math.PI) / 180) * metres;
     z += Math.sin((heading * Math.PI) / 180) * metres;
   }
-  const center = (key) =>
-    (Math.min(...route.map((p) => p[key])) + Math.max(...route.map((p) => p[key]))) / 2;
+  const walls = short
+    ? []
+    : [
+        [],
+        [],
+        [],
+        [13],
+        [16],
+        [13],
+        [13],
+        [15],
+        [21],
+        [15],
+        [4, 21],
+        [13],
+        [16],
+        [16, 24],
+        [4, 22],
+        [16],
+        [16, 21],
+        [16],
+        [18, 24],
+        [18, 24],
+        [6, 21, 28],
+      ][i];
+  const distance = (
+    route
+      .slice(1)
+      .reduce(
+        (sum, p, k) =>
+          sum +
+          (loops.includes(k)
+            ? loopSamples.at(-1).distance
+            : Math.hypot(p.x - route[k].x, p.y - route[k].y, p.z - route[k].z)),
+        0,
+      ) / 1000
+  ).toFixed(1);
+  const center = (key) => (Math.min(...route.map((p) => p[key])) + Math.max(...route.map((p) => p[key]))) / 2;
   const cx = center("x"),
     cz = center("z");
   for (const p of route) {
@@ -148,7 +206,9 @@ export const events = titles.map((name, i) => {
   }
   const half = (key) => Math.ceil(Math.max(...route.map((p) => Math.abs(p[key]))) + 175);
   // Rounded up from full-course 69 m/s benchmark runs including launch.
-  const target = [17, 23, 19, 24, 23, 26, 30, 29, 30, 30, 31, 32, 34, 33, 36, 37, 37, 37, 39, 42, 47][i];
+  const target = short
+    ? [17, 23, 19, 24, 23, 26, 30, 29, 30, 30, 31, 32, 34, 33, 36, 37, 37, 37, 39, 42, 47][i]
+    : [48, 55, 51, 61, 58, 66, 70, 66, 70, 69, 75, 76, 77, 78, 78, 91, 82, 86, 88, 94, 105][i];
   const medals = ["APEX", "GOLD", "SILVER", "BRONZE", "ROOKIE"].map((name, n) => ({
     name,
     time: Math.ceil(target * [1, 1.16, 1.4, 1.75, 2.5][n]),
@@ -158,23 +218,41 @@ export const events = titles.map((name, i) => {
     id,
     name,
     tier,
+    short,
+    distance,
     effect,
     difficulty: series[tier].toUpperCase(),
     description: description + " · " + effect.toUpperCase(),
-    courseVersion: 2,
-    storage: { pb: "apex-run:" + id + ":v2:pb", replay: "apex-run:" + id + ":v2:ghost" },
-    replayVersion: 11,
+    courseVersion: short ? 2 : 3,
+    storage: {
+      pb: "apex-run:" + id + (short ? ":v2:pb" : ":v3:pb"),
+      replay: "apex-run:" + id + (short ? ":v2:ghost" : ":v3:ghost"),
+    },
+    replayVersion: short ? 11 : 12,
     replayBounds: 2500,
     replayHz: 30,
     replayMaxSeconds: 300,
     checkpointCount: checkpointPoints.length,
     medals,
     status: "playable",
-    definition: { route, checkpointPoints, stageRanges, humps, jumps, loop, jumpSegment: jumps[0] ?? 3 },
+    definition: {
+      route,
+      checkpointPoints,
+      stageRanges,
+      humps,
+      jumps,
+      loop,
+      loops,
+      walls,
+      jumpSegment: jumps[0] ?? 3,
+    },
     half: half("x"),
     depth: half("z"),
   };
-});
+}
+export const sprints = titles.map((name, i) => design(name, i, true));
+export const fullTour = titles.map((name, i) => design(name, i, false));
+export const events = sprint ? sprints : fullTour;
 export function challenges(date = new Date()) {
   const day = Math.floor(date.getTime() / 86400000);
   return [events[(day * 13 + 7) % 21], events[(Math.floor((day + 3) / 7) * 11 + 3) % 21]];

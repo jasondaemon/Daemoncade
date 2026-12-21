@@ -1,3 +1,4 @@
+import { laneBonus, racingLines } from "./racing-lines.js";
 import fs from "node:fs";
 const id = process.argv[2],
   max = Number(process.argv[3]) || 52;
@@ -7,6 +8,7 @@ const {
   SURFACE_GAPS,
   TRACK_BOXES,
   ROAD_SAMPLES,
+  routePointSampleIndex,
   START_SPAWN_SAMPLE_INDEX,
   buildRailColliderMesh,
   buildRoadColliderMesh,
@@ -72,12 +74,14 @@ function setup(start = { x: -2, y: 2.2, z: 0 }, rotation = null) {
 import * as T from "../vendor/three/three.module.min.js";
 import { stuntDrive } from "./stunt-drive.js";
 const assist = stuntDrive(T, ROAD_SAMPLES, SURFACE_GAPS, false);
+const bonus = laneBonus(true);
+const lines = racingLines(event, ROAD_SAMPLES, routePointSampleIndex);
 const spawn = roadPoseNear(ROAD_SAMPLES[START_SPAWN_SAMPLE_INDEX]);
 const { world, chassis, vehicle, state, roadHandles } = setup(spawn, spawn.rotation);
 let index = START_SPAWN_SAMPLE_INDEX,
   gate = 0;
 const frames = [];
-for (let t = 0; t < 120 * 120; t++) {
+for (let t = 0; t < 200 * 120; t++) {
   const p = chassis.translation(),
     q = chassis.rotation(),
     v = chassis.linvel(),
@@ -96,8 +100,7 @@ for (let t = 0; t < 120 * 120; t++) {
     const c = vehicle.wheelGroundObject(i);
     return c ? roadHandles.has(c.handle) : isOnRoad(p);
   });
-  const z = event.definition.route[2],
-    effect = Math.abs(p.x - z.x) < 18 && Math.abs(p.z - z.z) < 19 ? event.effect : "";
+  const effect = bonus.step(wheelRoad.some(Boolean) ? lines.surface(p) : "", DT);
   const drive = driveVehicle(vehicle, state, input, DT, wheelRoad, speed, effect, true);
   applySurfaceDrag(chassis, drive.surfaceBlend, DT);
   applyLowSpeedSteering(chassis, vehicle, input, DT);
@@ -109,15 +112,17 @@ for (let t = 0; t < 120 * 120; t++) {
     input,
     DT,
     [0, 1, 2, 3].some((i) => vehicle.wheelIsInContact(i)),
+    effect,
   );
   if (t % 12 === 0) frames.push([t / 12, p.x, p.y, p.z, q.x, q.y, q.z, q.w].map((n) => +n.toFixed(4)));
   gate = checkpointAdvance(gate, chassis.translation());
   if (gate === CHECKPOINTS.length) {
     console.log(id, "finish", t / 120);
-    fs.writeFileSync(
-      new URL("./pace/" + event.id + ".json", import.meta.url),
-      JSON.stringify({ time: t / 120, frames, hz: 10 }),
-    );
+    if (!process.env.MEASURE_ONLY)
+      fs.writeFileSync(
+        new URL("./pace/full-" + event.id + ".json", import.meta.url),
+        JSON.stringify({ time: t / 120, frames, hz: 10 }),
+      );
     break;
   }
   if (dist(ROAD_SAMPLES[index]) > 26 || (!assist.active && t > 550 && speed < 2)) {

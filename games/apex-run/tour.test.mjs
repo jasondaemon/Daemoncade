@@ -64,7 +64,7 @@ test("All 21 pace runs cross each physical gate in order", async () => {
     for (const event of events) {
       globalThis.location = { search: "?track=" + event.id };
       const road = await import("./track-model.js?case=" + event.id);
-      const replay = JSON.parse(readFileSync(new URL("./pace/" + event.id + ".json", import.meta.url)));
+      const replay = JSON.parse(readFileSync(new URL("./pace/full-" + event.id + ".json", import.meta.url)));
       assert.equal(road.ACTIVE_TRACK_ID, event.id);
       let gate = 0;
       replay.frames.forEach(([tick, x, y, z, ...q], index) => {

@@ -429,3 +429,12 @@ em {
   font: italic 1000 clamp(32px, 8vh, 84px)/1 system-ui;
   text-shadow: 0 3px 0 #102033, 0 0 14px #041524;
 }
+
+#tour #lengths a[aria-current] {background:#ffd452;color:#0b1624}
+#lane-key {font: 14px/1.4 system-ui; color:#d1e6ed;max-width:36ch}
+#tour #list a {column-gap:12px;grid-template-columns:minmax(0,1fr) auto}
+#list small {font-size:11px;letter-spacing:.04em;line-height:1.4}
+@media(max-width:530px){
+ #list b {grid-area:4/1; margin-top:6px}
+ #tour #list a {grid-template-columns:1fr}
+}

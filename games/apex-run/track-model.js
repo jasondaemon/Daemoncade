@@ -1,5 +1,5 @@
-import {events} from "./tour.js?v=2";
-import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour3";
+import {events,loopShape,loopSteps} from "./tour.js?v=5";
+import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour5";
 import {buildStuntLoop} from "./stunt-loop.js?v=0.6.0-tour";
 
 const ALPINE_ROUTE=Object.freeze([
@@ -55,7 +55,7 @@ export const START_EXTENSION_SAMPLES=10;
 export const START_SPAWN_SAMPLE_INDEX=START_EXTENSION_SAMPLES+2;
 export const START_GATE_SAMPLE_INDEX=Math.max(1,START_EXTENSION_SAMPLES-4);
 export const ROAD_STEPS_PER_SEGMENT=largeTrack?100:88;
-export const routePointSampleIndex=(routePoint,offset=0)=>START_EXTENSION_SAMPLES+routePoint*ROAD_STEPS_PER_SEGMENT+offset;
+export const routePointSampleIndex=(routePoint,offset=0)=>START_EXTENSION_SAMPLES+routePoint*ROAD_STEPS_PER_SEGMENT+offset+(tourEvent?.definition.loops.filter(i=>i<routePoint).length??0)*(loopSteps-ROAD_STEPS_PER_SEGMENT);
 const routeSampleIndex=routePointSampleIndex;
 export const JUMP_ZONE=Object.freeze({approach:routeSampleIndex(ACTIVE_TRACK_DEFINITION.jumpSegment,8),takeoff:routeSampleIndex(ACTIVE_TRACK_DEFINITION.jumpSegment,36),landing:routeSampleIndex(ACTIVE_TRACK_DEFINITION.jumpSegment,68)});
 // Summit's reservoir jump is an honest missing section of deck.  All visual,
@@ -86,7 +86,15 @@ function sampleControl(index,t){
   // both joins keep the visual ribbon and suspension collider from acquiring
   // the sharp pitch kink produced by the earlier Gaussian profile.
   const a=ROUTE_PATH[index],b=ROUTE_PATH[index+1],humpScale=ACTIVE_TRACK_DEFINITION.humps[index]||0,jumpStrength=ACTIVE_TRACK_DEFINITION.jumpSegments?.[index]??(harbor?190:260),jumpProfile=t<=.08?0:t<=.27?jumpStrength*(t-.08)**2:t<=.38?jumpStrength*.19**2:t<=.62?jumpStrength*.19**2*(1-.18*smooth5((t-.38)/.24)):t<.8?jumpStrength*.19**2*.82*(1-smooth5((t-.62)/.18)):0,hump=tourEvent?.definition.jumps.includes(index)?tourRamp(t):(summit&&index===10)||(harbor&&index===7)||skyline&&index in ACTIVE_TRACK_DEFINITION.jumpSegments?jumpProfile:humpScale*Math.sin(Math.PI*t)**4;
-  return{jump:tourEvent?.definition.jumps.includes(index),x:hermite(a.x,b.x,tangentAt(index,"x"),tangentAt(index+1,"x"),t),y:hermite(a.y,b.y,tangentAt(index,"y"),tangentAt(index+1,"y"),t)+hump+.55,z:hermite(a.z,b.z,tangentAt(index,"z"),tangentAt(index+1,"z"),t),width:a.width+(b.width-a.width)*t,bank:a.bank+(b.bank-a.bank)*t}
+  let bank=a.bank+(b.bank-a.bank)*t,wall=false;
+  for(const start of tourEvent?.definition.walls??[]){
+    const phase=index+t-start;
+    if(phase<.12||phase>1.88)continue;
+    wall=true;
+    const mix=smooth5(Math.min(1,(phase-.12)/.55,(1.88-phase)/.55));
+    bank+=mix*(Math.sign(ROUTE_PATH[start].bank)*(1+tourEvent.tier*.055)-bank);
+  }
+  return{wall,jump:tourEvent?.definition.jumps.includes(index),x:hermite(a.x,b.x,tangentAt(index,"x"),tangentAt(index+1,"x"),t),y:hermite(a.y,b.y,tangentAt(index,"y"),tangentAt(index+1,"y"),t)+hump+.55,z:hermite(a.z,b.z,tangentAt(index,"z"),tangentAt(index+1,"z"),t),width:a.width+(b.width-a.width)*t,bank}
 }
 function framedConnector(start){
   // Preserve the proven loop exit and the finish position/tangent, but replace
@@ -103,11 +111,13 @@ function framedConnector(start){
 }
 export function buildRoadMesh(stepsPerSegment=ROAD_STEPS_PER_SEGMENT){let samples=[],first=sampleControl(0,0),second=sampleControl(0,1/stepsPerSegment),dx=second.x-first.x,dz=second.z-first.z,length=Math.hypot(dx,dz)||1,fx=dx/length,fz=dz/length;for(let step=START_EXTENSION_SAMPLES;step>0;step--)samples.push({...first,x:first.x-fx*step*3,z:first.z-fz*step*3});for(let segment=0;segment<ROUTE_PATH.length-1;segment++)for(let step=0;step<stepsPerSegment;step++)samples.push(sampleControl(segment,step/stepsPerSegment));samples.push(sampleControl(ROUTE_PATH.length-2,1));for(let i=0;i<samples.length;i++){const before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,length=Math.hypot(dx,dz)||1,rx=-dz/length,rz=dx/length,half=samples[i].width/2,cos=Math.cos(samples[i].bank),sin=Math.sin(samples[i].bank);samples[i].heading=Math.atan2(dz,dx);samples[i].left={x:samples[i].x+rx*half*cos,y:samples[i].y+half*sin,z:samples[i].z+rz*half*cos};samples[i].right={x:samples[i].x-rx*half*cos,y:samples[i].y-half*sin,z:samples[i].z-rz*half*cos}}
   if(summit){const splice=routeSampleIndex(17),entry=samples[splice],before=samples[splice-1],after=samples[splice+1],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:entry.left.x-entry.right.x,y:entry.left.y-entry.right.y,z:entry.left.z-entry.right.z}),up=normalized(cross(lateral,forward)),loop=buildStuntLoop({height:28,width:9.5,entryWidth:entry.width,exitWidth:9.5,approach:220,exit:80,step:.5,separation:10,origin:entry,forward,up}),connector=framedConnector(loop.samples.at(-1));samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(sample=>({...sample,right:{...sample.rightEdge},stunt:"loop"})),...connector.slice(1)];}
-  if(tourEvent?.definition.loop){
-    const splice=routeSampleIndex(ROUTE_PATH.length-2),entry=samples[splice],last=samples.at(-1);
-    const forward=normalized({x:last.x-entry.x,y:0,z:last.z-entry.z});
-    const loop=buildStuntLoop({height:37,width:14,entryWidth:entry.width,exitWidth:20,approach:144,exit:144,step:.5,separation:16,origin:entry,forward});
-    samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(p=>({...p,right:{...p.rightEdge},stunt:"loop"}))];
+  for(const segment of tourEvent?.definition.loops??[]){
+    const splice=routeSampleIndex(segment),entry=samples[splice],last=samples[splice+stepsPerSegment];
+    const dx=last.x-entry.x,dz=last.z-entry.z;
+    const angle=Math.atan2(dz,dx)-(tourEvent.short?0:Math.asin(loopShape.separation/Math.hypot(dx,dz)));
+    const forward={x:Math.cos(angle),y:0,z:Math.sin(angle)};
+    const loop=buildStuntLoop({...loopShape,entryWidth:entry.width,exitWidth:tourEvent.short?20:last.width,origin:entry,forward});
+    samples.splice(splice+1,stepsPerSegment,...loop.samples.slice(1).map(p=>({...p,right:{...p.rightEdge},stunt:"loop"})));
   }
   if(skyline){const splice=routeSampleIndex(20),entry=samples[splice],before=samples[splice-1],after=samples[splice+1],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:entry.left.x-entry.right.x,y:entry.left.y-entry.right.y,z:entry.left.z-entry.right.z}),up=normalized(cross(lateral,forward)),loop=buildStuntLoop({height:28,width:10,entryWidth:entry.width,exitWidth:14,approach:220,exit:150,step:.5,separation:10,origin:entry,forward,up});samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(sample=>({...sample,right:{...sample.rightEdge},stunt:"loop"}))];}
   // Keep the road top, underside, and edge-wall vertices separate. The old
@@ -168,7 +178,8 @@ export const RAIL_PROFILE=Object.freeze({height:1.05});
 export const STUNT_RAIL_GAPS=SURFACE_GAPS;
 export function buildRailColliderMesh(samples=ROAD_SAMPLES,height=RAIL_PROFILE.height,gaps=[]){const positions=[],indices=[];for(const side of["left","right"]){const offset=positions.length/3;for(let i=0;i<samples.length;i++){const edge=samples[i][side],{up}=sampleFrame(samples,i);positions.push(edge.x+up.x*.02,edge.y+up.y*.02,edge.z+up.z*.02,edge.x+up.x*height,edge.y+up.y*height,edge.z+up.z*height);if(i&&!gaps.some(gap=>(gap.side===side||gap.side==="both")&&i>=gap.start&&i<=gap.end)){const a=offset+(i-1)*2,b=offset+i*2;if(side==="left")indices.push(a,a+1,b,b,a+1,b+1);else indices.push(a,b,a+1,b,b+1,a+1)}}}return{positions,indices}}
 function undersideHeightAt(samples,index,point){let nearest=samples[index],best=Infinity;for(let i=Math.max(0,index-8);i<=Math.min(samples.length-1,index+8);i++){const sample=samples[i],distance=(point.x-sample.x)**2+(point.z-sample.z)**2;if(distance<best){best=distance;nearest=sample}}const dx=nearest.left.x-nearest.right.x,dz=nearest.left.z-nearest.right.z,length2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((point.x-nearest.right.x)*dx+(point.z-nearest.right.z)*dz)/length2));return nearest.right.y+(nearest.left.y-nearest.right.y)*t-1.1}
-export function buildSupportSpecs(samples=ROAD_SAMPLES,terrainTop=.35){const specs=[],start=Math.round(18*ROAD_STEPS_PER_SEGMENT/22),stride=Math.round(24*ROAD_STEPS_PER_SEGMENT/22),capHeight=.55,halfForward=2.5,halfLateral=1.1,clearance=.18;for(let index=start;index<samples.length-start/2;index+=stride){const sample=samples[index];if(sample.y<3.2||sample.stunt==="loop")continue;const frame=sampleFrame(samples,index),rotation=basisQuaternion(frame.forward,frame.up,frame.lateral);for(const side of["left","right"]){const edge=sample[side],localCorners=Array.from({length:8},(_,corner)=>({forward:(corner&1?1:-1)*halfForward,up:(corner&2?1:-1)*capHeight/2,lateral:(corner&4?1:-1)*halfLateral}));let capY=edge.y-1.1-clearance-capHeight/2;const cornersAt=y=>localCorners.map(corner=>({x:edge.x+frame.forward.x*corner.forward+frame.up.x*corner.up+frame.lateral.x*corner.lateral,y:y+frame.forward.y*corner.forward+frame.up.y*corner.up+frame.lateral.y*corner.lateral,z:edge.z+frame.forward.z*corner.forward+frame.up.z*corner.up+frame.lateral.z*corner.lateral}));let capCorners=cornersAt(capY),excess=Math.max(...capCorners.map(corner=>corner.y-(undersideHeightAt(samples,index,corner)-clearance)));if(excess>0)capY-=excess;capCorners=cornersAt(capY);const cornerClearances=capCorners.map(corner=>undersideHeightAt(samples,index,corner)-corner.y),roadBottom=Math.min(...capCorners.map(corner=>undersideHeightAt(samples,index,corner))),capTop=Math.max(...capCorners.map(corner=>corner.y)),pierTop=capY-capHeight/2,height=Math.max(.35,pierTop-terrainTop);specs.push({index,side,x:edge.x,z:edge.z,heading:sample.heading,rotation,roadBottom,capTop,capHeight,capY,capCorners,cornerClearances,pierHeight:height,pierY:terrainTop+height/2})}}return specs}
+export function buildSupportSpecs(samples=ROAD_SAMPLES,terrainTop=.35){const specs=[],start=Math.round(18*ROAD_STEPS_PER_SEGMENT/22),stride=Math.round(24*ROAD_STEPS_PER_SEGMENT/22),capHeight=.55,halfForward=2.5,halfLateral=1.1,clearance=.18;for(let index=start;index<samples.length-start/2;index+=stride){const sample=samples[index];if(sample.y<3.2||sample.stunt==="loop"||sample.wall)continue;
+if(tourEvent && samples.some(other=>sample.y-other.y>12 && Math.hypot(sample.x-other.x,sample.z-other.z)<(sample.width+other.width)/2+6))continue;const frame=sampleFrame(samples,index),rotation=basisQuaternion(frame.forward,frame.up,frame.lateral);for(const side of["left","right"]){const edge=sample[side],localCorners=Array.from({length:8},(_,corner)=>({forward:(corner&1?1:-1)*halfForward,up:(corner&2?1:-1)*capHeight/2,lateral:(corner&4?1:-1)*halfLateral}));let capY=edge.y-1.1-clearance-capHeight/2;const cornersAt=y=>localCorners.map(corner=>({x:edge.x+frame.forward.x*corner.forward+frame.up.x*corner.up+frame.lateral.x*corner.lateral,y:y+frame.forward.y*corner.forward+frame.up.y*corner.up+frame.lateral.y*corner.lateral,z:edge.z+frame.forward.z*corner.forward+frame.up.z*corner.up+frame.lateral.z*corner.lateral}));let capCorners=cornersAt(capY),excess=Math.max(...capCorners.map(corner=>corner.y-(undersideHeightAt(samples,index,corner)-clearance)));if(excess>0)capY-=excess;capCorners=cornersAt(capY);const cornerClearances=capCorners.map(corner=>undersideHeightAt(samples,index,corner)-corner.y),roadBottom=Math.min(...capCorners.map(corner=>undersideHeightAt(samples,index,corner))),capTop=Math.max(...capCorners.map(corner=>corner.y)),pierTop=capY-capHeight/2,height=Math.max(.35,pierTop-terrainTop);specs.push({index,side,x:edge.x,z:edge.z,heading:sample.heading,rotation,roadBottom,capTop,capHeight,capY,capCorners,cornerClearances,pierHeight:height,pierY:terrainTop+height/2})}}return specs}
 export function nearestRoadSample({x,y,z}){let result=ROAD_SAMPLES[0],best=Infinity;for(const samples of ROAD_SURFACES)for(const sample of samples){const distance=(x-sample.x)**2+(z-sample.z)**2+(Number.isFinite(y)?(y-sample.y)**2:0);if(distance<best){best=distance;result=sample}}return result}
 function normalized(vector){const length=Math.hypot(vector.x,vector.y,vector.z)||1;return{x:vector.x/length,y:vector.y/length,z:vector.z/length}}
 function cross(a,b){return{x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x}}

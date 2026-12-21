@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="game.css?v=0.6.0-tour">
 <link rel="stylesheet" href="../../arcade/rooms/lobby.css?v=1">
 <link rel="stylesheet" href="../shared/play-input.css?v=1">
-<link rel="stylesheet" href="tour.css?v=3">
+<link rel="stylesheet" href="tour.css?v=5">
 <script defer src="../shared/play-input.js?v=1"></script>
 </head>
 <body>
@@ -42,13 +42,15 @@
 </main>
 <section id="tour" hidden>
 <div class="hero"><small>DAEMONCADE   /   TIME TRIALS</small><h1>APEX <em>RUN</em></h1><div id="stats"></div>
+<nav id="lengths" aria-label="Tour length"><a href="./">Full Tour</a><a href="?sprint=1">Sprints</a></nav>
+<p id="lane-key">Green boosts speed. Gold adds grip. Steer toward the green stripes as you land.</p>
 <nav><a href="garage.html">Garage</a><a href="?room=host">Start room</a><a href="?room=join">Join room</a></nav></div>
 <div class="schedule"><nav id="tabs"></nav><div id="list"></div></div>
 </section>
 <dialog id="room-dialog" aria-labelledby="room-title"><small>APEX RUN / PRIVATE GRID</small><h2 id="room-title"></h2><p id="room-rules">2–8 drivers · Fastest clean run wins. No contact. Choose your car in the garage before joining.</p><div id="room-body"></div><p id="room-note" role="status"></p><button id="room-exit">Leave room</button></dialog>
-<section id="setup" hidden><h1>PRIVATE <em>GRID</em></h1><p id="notice"></p><div id="options"><label>Starting course<select id="course"></select></label><label>Format<select id="rounds"><option value="1">Time attack</option><option value="3">Three-course cup</option></select></label><label>Per race<select id="duration"><option value="60">1 minute</option><option selected value="180">3 minutes</option><option value="300">5 minutes</option></select></label><p>Retry as often as you like. Your best clean time counts. Cup points equal the number of drivers you beat or tie, including yourself.</p><button id="launch">Load grid ›</button></div><button id="leave">Leave room</button></section>
+<section id="setup" hidden><h1>PRIVATE <em>GRID</em></h1><p id="notice"></p><div id="options"><label>Starting course<select id="course"></select></label><label>Format<select id="rounds"><option value="1">Time attack</option><option value="3">Three-course cup</option></select></label><label>Per race<select id="duration"><option value="60">1 minute · Sprints</option><option selected value="180">3 minutes · Full Tour</option><option value="300">5 minutes · Full Tour</option></select></label><p>Retry as often as you like. Your best clean time counts. Cup points equal the number of drivers you beat or tie, including yourself.</p><button id="launch">Load grid ›</button></div><button id="leave">Leave room</button></section>
 <section id="stage" hidden><iframe id="world" title="Private race"></iframe><div id="scores"><b id="clock"></b><pre id="board"></pre></div><button id="quit">Leave</button></section>
   <script src="load-guard.js?v=0.5.0-alpha36-buttons"></script>
-  <script type="module" id="runtime" data-entry="./game.js?v=0.6.0-tour4" src="launch.js?v=3"></script>
+  <script type="module" id="runtime" data-entry="./game.js?v=0.6.0-tour5" src="launch.js?v=5"></script>
 </body>
 </html>

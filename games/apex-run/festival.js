@@ -1,6 +1,7 @@
-import { plantValley } from "./valley.js?v=1";
+import { racingLines } from "./racing-lines.js?v=1";
+import { plantValley } from "./valley.js?v=2";
 // One instanced batch per geometry per district. Coordinates follow the physical road bank.
-export function dress(T, scene, samples, event, id, car, quality, gaps = [], ground) {
+export function dress(T, scene, samples, event, id, car, quality, gaps = [], ground, at) {
   const color = { boost: 0x56ffa9, grip: 0xffca36, dirt: 0xc17641, ice: 0x7cd6ff, cut: 0xff3765 };
   const skyline = id === "skyline-gauntlet" || event?.tier === 3,
     coast = id === "harbor-run",
@@ -45,7 +46,7 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = [], gro
   let remaining = 0,
     dist = 0,
     next = 220;
-  const zone = event ? event.definition.route[2].x : 0;
+  const lines = racingLines(event, samples, at);
   for (let i = 1; i < samples.length - 1; i++) {
     const a = samples[i],
       p = vec(a),
@@ -64,7 +65,7 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = [], gro
       up.negate();
     }
     const rot = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(f, up, side));
-    if (!a.phase && !a.jump && event && event.tier > 0 && i > 30 && i < samples.length - 15) {
+    if (!a.phase && !a.wall && !a.jump && event && event.tier > 0 && i > 30 && i < samples.length - 15) {
       const arch = dist % 350 < 4,
         tunnel = event.tier >= 2 && dist % 650 > 390 && dist % 650 < 495;
       if (arch || tunnel) {
@@ -101,10 +102,12 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = [], gro
     for (const sign of [-1, 1]) {
       if (Math.floor(dist) % 24 < 3) strip(sign * (a.width / 2 - 0.15), 0.74, 0.12, 2, accent, true);
     }
-    if (event && Math.abs(p.x - zone) < 18 && Math.abs(p.z - event.definition.route[2].z) < 19)
+    const paint = lines.paint(i);
+    if (paint)
       for (const sign of [-1, 1]) {
+        if (!paint[sign < 0 ? 0 : 1]) continue;
         const width = a.width / 2 - 1.8;
-        strip(sign * (width / 2 + 0.35), 0.14, width, 1.8, color[event.effect], true);
+        strip(sign * (width / 2 + 0.35), 0.14, width, 1.8, color[paint[sign < 0 ? 0 : 1]], true);
       }
     if (dist > next) {
       flush();
@@ -179,10 +182,7 @@ export function dress(T, scene, samples, event, id, car, quality, gaps = [], gro
   car.add(light);
   let last = 0;
   return {
-    surface: (p) =>
-      event && Math.abs(p.x - zone) < 18 && Math.abs(p.z - event.definition.route[2].z) < 19
-        ? event.effect
-        : "",
+    surface: lines.surface,
     step(p, braking) {
       light.visible = braking;
       if (performance.now() - last < 230) return;
@@ -297,10 +297,7 @@ export function detailCar(T, car, wheels, paint, number) {
   ctx.fillText("APEX  " + String(number).padStart(2, "0"), 192, 49);
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
-  const aero = new T.Mesh(
-    new T.BoxGeometry(0.12, 0.24, 1.88),
-    new T.MeshBasicMaterial({ map: texture }),
-  );
+  const aero = new T.Mesh(new T.BoxGeometry(0.12, 0.24, 1.88), new T.MeshBasicMaterial({ map: texture }));
   aero.position.set(-2.08, 0.44, 0);
   car.add(aero);
   for (const sign of [-1, 1]) {
