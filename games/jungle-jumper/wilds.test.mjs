@@ -66,7 +66,26 @@ test("flood returns to a safe flag and can be retriggered", () => {
   for (let i = 0; i < 5 / STEP; i++) tick(s, { dir: i < 40 ? 1 : 0 });
   assert.equal(s.falls, 1);
   assert.equal(s.x, 124);
+  assert.equal(s.wait, 0);
   assert.equal(s.escape, false);
   for (let i = 0; i < 40; i++) tick(s, { dir: 1 });
   assert.ok(s.escape);
 });
+
+for (const mode of ["expedition", "arcade"]) {
+  test(mode + " clears the respawn timer and accepts jumps after repeated falls", () => {
+    const s = run(mode);
+    for (let death = 1; death <= 2; death++) {
+      for (let i = 0; i < 3 / STEP && s.falls < death; i++) tick(s, { dir: 1 });
+      assert.equal(s.falls, death);
+      assert.ok(s.wait > 0);
+      for (let i = 0; i < 1 / STEP && s.wait > 0; i++) tick(s, {});
+      assert.equal(s.wait, 0);
+      assert.equal(s.x, s.camp);
+      assert.ok(s.standing);
+      tick(s, { press: true, jump: true });
+      assert.ok(s.vy > 0);
+      for (let i = 0; i < 1 / STEP; i++) tick(s, {});
+    }
+  });
+}

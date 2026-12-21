@@ -1,5 +1,5 @@
 import * as T from "../vendor/three/three.module.min.js";
-import { ground, bridge, items, camps, snakes, snakeX, vineTip, VINE } from "./wilds.js?v=2";
+import { ground, bridge, items, camps, snakes, snakeX, vineTip, VINE } from "./wilds.js?v=3";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),
   ball = new T.IcosahedronGeometry(1, 1),
@@ -100,7 +100,7 @@ function hero(scene) {
     avatar.visible = !s.wait || s.wait > 0.36;
   };
 }
-export function forest(canvas) {
+export function forest(canvas, redraw) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -449,7 +449,11 @@ export function forest(canvas) {
     camera.updateProjectionMatrix();
   }
   resize();
-  new ResizeObserver(resize).observe(canvas);
+  // Resizing the WebGL buffer clears it, including on idle title and pause screens.
+  new ResizeObserver(() => {
+    resize();
+    redraw();
+  }).observe(canvas);
   let slow = 0;
   return (s, dt, title, reduce) => {
     if (!title && dt > 0.031 && ++slow > 55 && tier > 0.65) {

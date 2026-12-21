@@ -1,9 +1,9 @@
-import { forest } from "./forest.js?v=2";
-import { run, tick, score, countRelics, snapshot, STEP, FINISH, vineTip } from "./wilds.js?v=2";
+import { forest } from "./forest.js?v=3";
+import { run, tick, score, countRelics, snapshot, STEP, FINISH, vineTip } from "./wilds.js?v=3";
 import { unlock, mute, chime, percussion } from "./music.js?v=2";
 const $ = (id) => document.getElementById(id);
-const portrait = matchMedia("(orientation:portrait)"),
-  touch = matchMedia("(any-pointer:coarse)"),
+const touch = matchMedia("(pointer: coarse) and (hover: none)"),
+  rotateRequired = matchMedia("(pointer: coarse) and (hover: none) and (orientation: portrait)"),
   reduced = matchMedia("(prefers-reduced-motion:reduce)");
 const read = (k) => {
   try {
@@ -56,7 +56,7 @@ $("full").onclick = async () => {
     if (document.fullscreenElement) await document.exitFullscreen();
     else {
       await document.documentElement.requestFullscreen();
-      await window.screen.orientation?.lock?.("landscape");
+      if (touch.matches) await window.screen.orientation?.lock?.("landscape");
     }
   } catch {}
 };
@@ -124,7 +124,7 @@ function start(mode, data = {}) {
   play();
 }
 function play() {
-  if (portrait.matches) return;
+  if (rotateRequired.matches) return;
   clear();
   catchHeld = state.swing;
   audio();
@@ -305,7 +305,7 @@ const keys = {
   ArrowDown: "power",
 };
 addEventListener("keydown", (e) => {
-  if (portrait.matches || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (rotateRequired.matches || e.altKey || e.metaKey || e.ctrlKey) return;
   if (e.code === "Escape" && !e.repeat) {
     if (screen === "pause") play();
     else if (screen === "help") title();
@@ -323,14 +323,13 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => release(e.code));
 $("world").addEventListener("playcancel", pause);
-portrait.addEventListener("change", () => {
-  if (portrait.matches) pause();
+rotateRequired.addEventListener("change", () => {
+  if (rotateRequired.matches) pause();
   else draw();
 });
 addEventListener("message", (e) => {
   if (e.origin === location.origin && e.source === parent && e.data?.type === "daemoncade:suspend") pause();
 });
-addEventListener("resize", () => requestAnimationFrame(() => draw()));
 const canvas = document.querySelector("canvas");
 canvas.addEventListener("webglcontextlost", (e) => {
   e.preventDefault();
@@ -342,7 +341,7 @@ canvas.addEventListener("webglcontextrestored", () => {
   $("info").textContent = "Graphics restored.";
 });
 try {
-  render = forest(canvas);
+  render = forest(canvas, draw);
   title();
 } catch (error) {
   console.error(error);

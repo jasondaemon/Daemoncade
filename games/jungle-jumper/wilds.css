@@ -1,7 +1,15 @@
 * {
   box-sizing: border-box;
 }
+html {
+  display: grid;
+  align-items: center;
+  height: 100dvh;
+  background: #031918;
+}
 body {
+  position: relative;
+  height: 100dvh;
   margin: 0;
   background: #062424;
   color: #fff8dd;
@@ -19,11 +27,10 @@ canvas,
 #world,
 #cover,
 #rotate {
-  position: fixed;
+  position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  height: 100dvh;
 }
 button {
   color: inherit;
@@ -49,7 +56,7 @@ button.down {
 }
 nav,
 #stats {
-  position: fixed;
+  position: absolute;
   top: var(--top);
   right: var(--right);
   display: flex;
@@ -81,7 +88,7 @@ nav button {
   display: none;
 }
 #trail {
-  position: fixed;
+  position: absolute;
   top: 0;
   width: 100%;
   height: 4px;
@@ -93,7 +100,7 @@ nav button {
   height: 100%;
 }
 #hint {
-  position: fixed;
+  position: absolute;
   top: calc(var(--top) + 54px);
   left: 50%;
   transform: translateX(-50%);
@@ -109,7 +116,7 @@ nav button {
   display: none;
 }
 #pad {
-  position: fixed;
+  position: absolute;
   bottom: max(6vh, env(safe-area-inset-bottom));
   left: var(--left);
   right: var(--right);
@@ -147,7 +154,7 @@ nav button {
 #pad #power {
   background: #9b2755e0;
 }
-@media (any-pointer: coarse) {
+@media (pointer: coarse) and (hover: none) {
   #pad {
     display: flex;
   }
@@ -218,7 +225,13 @@ p {
   font-size: 80px;
   color: #ffcc37;
 }
-@media (orientation: portrait) {
+/* Keep the camera and HUD together in tall desktop windows. */
+@media (pointer: fine), (pointer: none), (hover: hover) {
+  body {
+    max-height: max(320px, 75vw);
+  }
+}
+@media (pointer: coarse) and (hover: none) and (orientation: portrait) {
   #rotate {
     display: grid;
     place-content: center;

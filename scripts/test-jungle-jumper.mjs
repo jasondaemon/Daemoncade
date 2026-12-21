@@ -75,6 +75,48 @@ try {
   console.log(
     "Phone and tablet rotation, touch capture, cancellation, retry and Home Screen wrapper passed.",
   );
+  const tall = await browser.newPage({ viewport: { width: 800, height: 1060 } });
+  tall.on("pageerror", (e) => errors.push(e.message));
+  await tall.route("**/jungle-jumper/forest.js*", async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace(
+        /avatar\.visible = [^;]+;/,
+        "$& window.heroVisible = avatar.visible;",
+      ),
+    });
+  });
+  await tall.goto(base);
+  await tall.getByText("Expedition", { exact: true }).click();
+  await tall.keyboard.down("ArrowRight");
+  await tall.waitForFunction(() => parseFloat(document.querySelector("#progress").style.width) > 2);
+  await tall.keyboard.up("ArrowRight");
+  for (const [width, height] of [
+    [1318, 1036],
+    [800, 800],
+    [640, 960],
+  ]) {
+    await tall.setViewportSize({ width, height });
+    assert.ok(await tall.locator("#rotate").isHidden());
+    assert.ok(await tall.locator("#stats").isVisible());
+    const field = await tall.locator("canvas").boundingBox();
+    assert.ok(field.width > field.height && Math.abs(field.y * 2 + field.height - height) < 2);
+  }
+  for (let death = 0; death < 2; death++) {
+    await tall.keyboard.down("ArrowRight");
+    await tall.waitForFunction(() => window.heroVisible === false, null, { timeout: 6000 });
+    await tall.keyboard.up("ArrowRight");
+    await tall.waitForFunction(
+      () => window.heroVisible && !document.querySelector("#hint").textContent.includes("Back to the flag"),
+      null,
+      { timeout: 2000 },
+    );
+  }
+  await tall.keyboard.press("Escape");
+  await tall.getByText("Resume", { exact: true }).click();
+  await tall.close();
+  console.log("Desktop portrait, square and landscape play passed.");
   // Drive the same input handlers and animation loop on a controlled clock.
   // Only the test browser gets a read-only position probe, never the shipped game.
   const desktop = await browser.newPage({ viewport: { width: 1120, height: 630 } });

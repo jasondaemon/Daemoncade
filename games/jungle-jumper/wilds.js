@@ -116,8 +116,8 @@ export function tick(s, keys) {
     return;
   }
   if (s.wait > 0) {
-    s.wait -= dt;
-    if (s.wait <= 0)
+    s.wait = Math.max(0, s.wait - dt);
+    if (s.wait === 0)
       Object.assign(s, {
         x: s.camp,
         y: s.camp === 104 ? 1 : 0,
