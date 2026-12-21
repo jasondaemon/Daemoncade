@@ -457,3 +457,47 @@ b {
     padding: 6px;
   }
 }
+@media (max-width: 519px) {
+  .choices:has(button:nth-child(9)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .choices button {
+    font-size: 15px;
+  }
+}
+@media (max-height: 700px) {
+  #board:has(.choices) #ridge {
+    height: 32px;
+    padding: 4px 8px;
+  }
+  #scene:has(.choices) {
+    padding-bottom: 3px;
+  }
+  #scene:has(.choices) h2 {
+    margin: 6px 0;
+  }
+  #scene:has(.choices) p {
+    font-size: 15px;
+  }
+  .choices {
+    margin: 6px 0;
+  }
+  .choices button {
+    min-height: 44px;
+  }
+  #footer {
+    padding-top: 6px;
+  }
+}
+#secret > div {
+  max-height: 96dvh;
+  overflow: hidden;
+}
+@media (max-height: 470px) {
+  #secret p {
+    font-size: 13px;
+  }
+  #secret h2 {
+    margin: 4px 0;
+  }
+}

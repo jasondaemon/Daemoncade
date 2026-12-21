@@ -200,6 +200,8 @@ function peek(e) {
     make("p", jobs[v.role]),
   );
   if (v.team.length) paper.append(make("p", "Crew · " + v.team.map(who).join(", ")));
+  if (!local && v.suspects.length > 1)
+    paper.append(make("p", v.suspects.map(([i, t]) => who(i) + " → " + (t < 0 ? "…" : who(t))).join(" · ")));
   if (v.notes.length) paper.append(make("p", notes()));
   box.append(paper);
   $("board").append(box);
@@ -275,6 +277,7 @@ function receive(data) {
     $("ledger").close();
   }
   if (blocked) hide();
+  if (!changed && held !== null && !blocked && active()) return;
   if (!changed && v.phase === "setup" && host() && $("mode")) {
     $("roster").textContent = v.ids.map(who).join(" · ");
     return;
@@ -465,7 +468,9 @@ function finish() {
   );
   add(
     "p",
-    winners.length ? winners.map(who).join(" & ") + " · " + v.day + " days" : "Twelve days without a verdict",
+    winners.length
+      ? winners.map(who).join(" & ") + " · " + v.day + (v.day === 1 ? " day" : " days")
+      : "Twelve days without a verdict",
   );
   if (net && last !== v.round) {
     last = v.round;
@@ -531,6 +536,7 @@ function secretTurn() {
     return;
   }
   if (v.locked || !v.eligible) {
+    card.hidden = !!local;
     title(
       v.eligible ? "Locked in" : "Ghost Club",
       v.phase === "night" ? "Keep your choice private until sunrise." : v.waiting + " still deciding.",
@@ -552,12 +558,10 @@ function secretTurn() {
     title(
       living() ? "Choose in secret" : "Ghost Club",
       living()
-        ? "Hold for instructions. Pick one person, then lock in."
+        ? "Hold for your task. Choose, then lock in."
         : "Predict who disappears tonight. " + v.ghost + " correct so far.",
     );
-    if (v.day === 1 && v.options.safe) add("small", "Safe night · attacks are practice");
-    if (v.suspects.length > 1 && !local)
-      add("p", v.suspects.map(([i, t]) => who(i) + " → " + (t < 0 ? "…" : who(t))).join(" · "));
+    if (v.day === 1 && v.options.safe) add("small", "Safe first night");
   } else {
     title(
       v.phase === "runoff" ? "Break the tie" : "Who should leave?",
@@ -590,7 +594,7 @@ function render(changed = false) {
   $("title").hidden = true;
   $("board").hidden = false;
   const footer = $("footer");
-  footer.prepend(card);
+  if (card.parentElement !== footer) footer.prepend(card);
   card.hidden = true;
   scene.replaceChildren();
   const phase = v.phase,

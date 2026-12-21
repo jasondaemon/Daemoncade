@@ -334,3 +334,14 @@ host reload, and rematch. Use 12 for a full table with simultaneous reveal.
 Use 3 to check a timed rematch with a guest reload and unanswered seats.
 Run `node tools/rooms/mindtwins-local.cjs http://127.0.0.1:18564/` against
 a local static server for touch and shared-device play.
+
+### Midnight in Hollow Creek
+
+Use `node tools/rooms/hollow-creek-local.cjs http://127.0.0.1:18564/`
+with a local static server for the shared-phone test. Run
+`node tools/rooms/hollow-creek.cjs 5` and `node tools/rooms/hollow-creek.cjs 12`
+on the dev LAN. These create temporary private rooms, deal roles and play through
+a town win and rematch. Five seats also checks host and guest reloads.
+
+Hollow Creek uses server moderation. Deploy the moderator and allowlist together.
+See the [release handoff](../../games/hollow-creek/README.md) before promotion.

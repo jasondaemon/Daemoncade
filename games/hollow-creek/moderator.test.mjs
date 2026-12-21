@@ -71,3 +71,43 @@ test("All presets terminate even on repeated pass, custom oversized decks reject
   const c = new Creek([0, 1, 2, 3, 4]);
   assert(!c.command(0, [1, "start", ["Custom", 90, true, true, ["Mayor", "Medium", "Bodyguard"]]]));
 });
+
+test("A guard takes the attack, and the Godfather fools a Detective but leaves a trace", () => {
+  const c = start(8);
+  c.roles = ["Godfather", "Mafia", "Doctor", "Bodyguard", "Detective", "Informant", "Medium", "Neighbor"];
+  lock(c);
+  lock(c, (i) => [7, 7, 0, 7, 0, 0, 0, 0][i]);
+  assert.deepEqual(c.view(4).notes, [[1, 0, "clear"]]);
+  assert.deepEqual(c.view(5).notes, [[1, 0, "active"]]);
+  assert(!c.alive.includes(3));
+  c.next();
+  c.next();
+  lock(c);
+  c.next();
+  lock(c, (i) => [7, 7, 0, 7, 0, 0, 0, 0][i]);
+  assert.equal(c.view(3).ghost, 1);
+  assert.deepEqual(c.view(6).notes, [[2, 7, "whisper"]]);
+  assert.deepEqual(c.view(0).points, {});
+});
+test("Mayor's double vote elects a Trickster. Only the Trickster wins", () => {
+  const c = start();
+  c.roles = ["Neighbor", "Mafia", "Mayor", "Doctor", "Trickster", "Detective"];
+  lock(c);
+  lock(c);
+  c.next();
+  assert(!c.command(0, [c.serial, "mayor", -1]));
+  assert(c.command(2, [c.serial, "mayor", -1]));
+  c.next();
+  lock(c, (i) => (i === 2 ? 4 : i === 3 ? 1 : -1));
+  assert.equal(c.win, "Trickster");
+});
+test("Mafia win at parity, and no night proposals go to town", () => {
+  const c = start(5);
+  c.roles = ["Neighbor", "Mafia", "Mafia", "Doctor", "Detective"];
+  lock(c);
+  assert(c.command(1, [c.serial, "propose", 0]));
+  assert.deepEqual(c.view(0).suspects, []);
+  assert.equal(c.view(2).suspects[0][1], 0);
+  lock(c, (i) => (i === 1 ? 0 : -1));
+  assert.equal(c.win, "Mafia");
+});
