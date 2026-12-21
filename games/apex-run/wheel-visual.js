@@ -19,3 +19,15 @@ export function makeWheelVisual(THREE,tireMaterial,rimMaterial){
   roll.add(tire);steer.add(roll);root.add(steer);
   return{root,steer,roll,tire};
 }
+
+// Match the rendered tread to the suspension ray's radius once at setup.
+// Scale in the wheel plane only, preserving axle width and steering pivots.
+export function fitWheelRadius(THREE,visual,radius){
+  const bounds=new THREE.Box3().setFromObject(visual.roll,true);
+  const diameter=bounds.max.y-bounds.min.y;
+  if(diameter>0 && radius>0){
+    const scale=2*radius/diameter;
+    visual.roll.scale.x*=scale;
+    visual.roll.scale.y*=scale;
+  }
+}

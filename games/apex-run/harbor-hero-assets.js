@@ -1,4 +1,4 @@
-import {coastalDistrictSpecs} from "./harbor-coastal-districts.js?v=0.5.0-alpha154-summit-descent";
+import {coastalDistrictSpecs} from "./harbor-coastal-districts.js?v=0.6.0-tour";
 
 export function placeHarborGantryCrane(THREE,scene,source,quality="high"){
   if(!source||quality==="low")return null;

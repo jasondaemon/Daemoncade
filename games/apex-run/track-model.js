@@ -1,5 +1,7 @@
-import {requestedTrackId} from "./track-catalog.js?v=0.5.0-alpha154-summit-descent";
-import {buildStuntLoop} from "./stunt-loop.js?v=0.5.0-alpha154-summit-descent";
+import {flightArc} from "./stunt-drive.js?v=9";
+import {events,loopShape,loopSteps} from "./tour.js?v=8";
+import {requestedTrackId} from "./track-catalog.js?v=0.6.0-tour9";
+import {buildStuntLoop} from "./stunt-loop.js?v=0.6.0-tour";
 
 const ALPINE_ROUTE=Object.freeze([
   {x:-2,y:0,z:0,width:24,bank:0},{x:62,y:.5,z:0,width:24,bank:0},{x:96,y:2,z:-24,width:25,bank:-.08},{x:96,y:6,z:-72,width:25,bank:-.16},{x:78,y:9,z:-98,width:24,bank:-.1},{x:28,y:10,z:-108,width:23,bank:0},{x:-82,y:7,z:-103,width:24,bank:0},
@@ -27,10 +29,11 @@ const TRACK_DEFINITIONS=Object.freeze({
   "skyline-gauntlet":Object.freeze({route:SKYLINE_ROUTE,checkpointPoints:[3,6,9,12,15,18,20,21],stageRanges:[[0,3],[3,6],[6,9],[9,12],[12,15],[15,18],[18,20],[20,21]],humps:{4:10,10:10,16:10},jumpSegment:4,jumpSegments:{4:205,10:190,16:125}}),
 });
 export const ACTIVE_TRACK_ID=requestedTrackId();
-export const ACTIVE_TRACK_DEFINITION=TRACK_DEFINITIONS[ACTIVE_TRACK_ID]||TRACK_DEFINITIONS["alpine-sprint"];
+const tourEvent=events.find(e=>e.id===ACTIVE_TRACK_ID);
+export const ACTIVE_TRACK_DEFINITION=tourEvent?.definition||TRACK_DEFINITIONS[ACTIVE_TRACK_ID]||TRACK_DEFINITIONS["alpine-sprint"];
 const summit=ACTIVE_TRACK_ID==="summit-circuit";
 const harbor=ACTIVE_TRACK_ID==="harbor-run",skyline=ACTIVE_TRACK_ID==="skyline-gauntlet",largeTrack=summit||harbor||skyline;
-export const VENUE=Object.freeze(summit?{centerX:45,centerZ:0,halfX:700,halfZ:450,stands:[{x:0,z:-418,rotation:0,length:130},{x:-508,z:30,rotation:Math.PI/2,length:108},{x:700,z:410,rotation:0,length:116}],basinRadius:680}:harbor?{centerX:15,centerZ:20,halfX:760,halfZ:500,stands:[{x:-500,z:-410,rotation:0,length:110},{x:610,z:170,rotation:-Math.PI/2,length:90}],basinRadius:720}:skyline?{centerX:80,centerZ:-120,halfX:1120,halfZ:650,stands:[{x:-730,z:-385,rotation:0,length:120},{x:-680,z:120,rotation:Math.PI/2,length:96},{x:620,z:-390,rotation:0,length:110}],basinRadius:1080}:{centerX:0,centerZ:-20,halfX:220,halfZ:220,stands:[{x:10,z:-188,rotation:0,length:105},{x:-177,z:35,rotation:Math.PI/2,length:78}],basinRadius:245});
+export const VENUE=Object.freeze(tourEvent?{centerX:0,centerZ:0,halfX:tourEvent.half,halfZ:tourEvent.depth,stands:[],basinRadius:Math.hypot(tourEvent.half,tourEvent.depth)}:summit?{centerX:45,centerZ:0,halfX:700,halfZ:450,stands:[{x:0,z:-418,rotation:0,length:130},{x:-508,z:30,rotation:Math.PI/2,length:108},{x:700,z:410,rotation:0,length:116}],basinRadius:680}:harbor?{centerX:15,centerZ:20,halfX:760,halfZ:500,stands:[{x:-500,z:-410,rotation:0,length:110},{x:610,z:170,rotation:-Math.PI/2,length:90}],basinRadius:720}:skyline?{centerX:80,centerZ:-120,halfX:1120,halfZ:650,stands:[{x:-730,z:-385,rotation:0,length:120},{x:-680,z:120,rotation:Math.PI/2,length:96},{x:620,z:-390,rotation:0,length:110}],basinRadius:1080}:{centerX:0,centerZ:-20,halfX:220,halfZ:220,stands:[{x:10,z:-188,rotation:0,length:105},{x:-177,z:35,rotation:Math.PI/2,length:78}],basinRadius:245});
 export const TRACK_BOXES=Object.freeze([
   // The stadium floor is the only box surface. The authored road and its
   // Rapier collider are generated together by buildRoadMesh below.
@@ -53,13 +56,15 @@ export const START_EXTENSION_SAMPLES=10;
 export const START_SPAWN_SAMPLE_INDEX=START_EXTENSION_SAMPLES+2;
 export const START_GATE_SAMPLE_INDEX=Math.max(1,START_EXTENSION_SAMPLES-4);
 export const ROAD_STEPS_PER_SEGMENT=largeTrack?100:88;
-export const routePointSampleIndex=(routePoint,offset=0)=>START_EXTENSION_SAMPLES+routePoint*ROAD_STEPS_PER_SEGMENT+offset;
+export const routePointSampleIndex=(routePoint,offset=0)=>START_EXTENSION_SAMPLES+routePoint*ROAD_STEPS_PER_SEGMENT+offset+(tourEvent?.definition.loops.filter(i=>i<routePoint).length??0)*(loopSteps-ROAD_STEPS_PER_SEGMENT);
 const routeSampleIndex=routePointSampleIndex;
 export const JUMP_ZONE=Object.freeze({approach:routeSampleIndex(ACTIVE_TRACK_DEFINITION.jumpSegment,8),takeoff:routeSampleIndex(ACTIVE_TRACK_DEFINITION.jumpSegment,36),landing:routeSampleIndex(ACTIVE_TRACK_DEFINITION.jumpSegment,68)});
 // Summit's reservoir jump is an honest missing section of deck.  All visual,
 // collision, lane and rail builders consume this same interval; there is no
 // invisible bridge.  Alpine remains byte-for-byte continuous.
-export const SURFACE_GAPS=Object.freeze(summit?[Object.freeze({id:"reservoir-jump",start:routeSampleIndex(10,27),end:routeSampleIndex(10,38),side:"both"})]:harbor?[Object.freeze({id:"harbor-channel-jump",start:routeSampleIndex(7,30),end:routeSampleIndex(7,45),side:"both"})]:skyline?[4,10,16].map((segment,index)=>Object.freeze({id:`skyline-jump-${index+1}`,start:routeSampleIndex(segment,32),end:routeSampleIndex(segment,index===2?41:45),side:"both"})):[]);
+export const SURFACE_GAPS=Object.freeze(tourEvent?tourEvent.definition.jumps.map(segment=>({
+  id:"span-"+segment,start:routeSampleIndex(segment,24),end:routeSampleIndex(segment,39),side:"both"
+})):summit?[Object.freeze({id:"reservoir-jump",start:routeSampleIndex(10,27),end:routeSampleIndex(10,38),side:"both"})]:harbor?[Object.freeze({id:"harbor-channel-jump",start:routeSampleIndex(7,30),end:routeSampleIndex(7,45),side:"both"})]:skyline?[4,10,16].map((segment,index)=>Object.freeze({id:`skyline-jump-${index+1}`,start:routeSampleIndex(segment,32),end:routeSampleIndex(segment,index===2?41:45),side:"both"})):[]);
 const gapBetween=(index)=>SURFACE_GAPS.some(gap=>index>gap.start&&index<=gap.end);
 const gapSample=(index)=>SURFACE_GAPS.some(gap=>index>=gap.start&&index<=gap.end);
 const distance3=(a,b)=>Math.hypot(b.x-a.x,(b.y||0)-(a.y||0),b.z-a.z);
@@ -71,12 +76,26 @@ function tangentAt(index,key){
 }
 function hermite(a,b,ma,mb,t){const t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*a+(t3-2*t2+t)*ma+(-2*t3+3*t2)*b+(t3-t2)*mb}
 const smooth5=t=>t**3*(10+t*(-15+6*t));
+// A long run-out avoids launching again from the back of the landing deck.
+function tourRamp(t){
+  if(t<=.06)return 0;
+  if(t<.273)return 120*(t-.06)**2;
+  return 120*.213**2*(1-smooth5(Math.max(0,(t-.48)/.52)));
+}
 function sampleControl(index,t){
   // The crest uses a C2-continuous bump. Zero first and second derivatives at
   // both joins keep the visual ribbon and suspension collider from acquiring
   // the sharp pitch kink produced by the earlier Gaussian profile.
-  const a=ROUTE_PATH[index],b=ROUTE_PATH[index+1],humpScale=ACTIVE_TRACK_DEFINITION.humps[index]||0,jumpStrength=ACTIVE_TRACK_DEFINITION.jumpSegments?.[index]??(harbor?190:260),jumpProfile=t<=.08?0:t<=.27?jumpStrength*(t-.08)**2:t<=.38?jumpStrength*.19**2:t<=.62?jumpStrength*.19**2*(1-.18*smooth5((t-.38)/.24)):t<.8?jumpStrength*.19**2*.82*(1-smooth5((t-.62)/.18)):0,hump=(summit&&index===10)||(harbor&&index===7)||skyline&&index in ACTIVE_TRACK_DEFINITION.jumpSegments?jumpProfile:humpScale*Math.sin(Math.PI*t)**4;
-  return{x:hermite(a.x,b.x,tangentAt(index,"x"),tangentAt(index+1,"x"),t),y:hermite(a.y,b.y,tangentAt(index,"y"),tangentAt(index+1,"y"),t)+hump+.55,z:hermite(a.z,b.z,tangentAt(index,"z"),tangentAt(index+1,"z"),t),width:a.width+(b.width-a.width)*t,bank:a.bank+(b.bank-a.bank)*t}
+  const a=ROUTE_PATH[index],b=ROUTE_PATH[index+1],humpScale=ACTIVE_TRACK_DEFINITION.humps[index]||0,jumpStrength=ACTIVE_TRACK_DEFINITION.jumpSegments?.[index]??(harbor?190:260),jumpProfile=t<=.08?0:t<=.27?jumpStrength*(t-.08)**2:t<=.38?jumpStrength*.19**2:t<=.62?jumpStrength*.19**2*(1-.18*smooth5((t-.38)/.24)):t<.8?jumpStrength*.19**2*.82*(1-smooth5((t-.62)/.18)):0,hump=tourEvent?.definition.jumps.includes(index)?tourRamp(t):(summit&&index===10)||(harbor&&index===7)||skyline&&index in ACTIVE_TRACK_DEFINITION.jumpSegments?jumpProfile:humpScale*Math.sin(Math.PI*t)**4;
+  let bank=a.bank+(b.bank-a.bank)*t,wall=false;
+  for(const start of tourEvent?.definition.walls??[]){
+    const phase=index+t-start;
+    if(phase<.12||phase>1.88)continue;
+    wall=true;
+    const mix=smooth5(Math.min(1,(phase-.12)/.55,(1.88-phase)/.55));
+    bank+=mix*(Math.sign(ROUTE_PATH[start].bank)*(1+tourEvent.tier*.055)-bank);
+  }
+  return{wall,jump:tourEvent?.definition.jumps.includes(index),x:hermite(a.x,b.x,tangentAt(index,"x"),tangentAt(index+1,"x"),t),y:hermite(a.y,b.y,tangentAt(index,"y"),tangentAt(index+1,"y"),t)+hump+.55,z:hermite(a.z,b.z,tangentAt(index,"z"),tangentAt(index+1,"z"),t),width:a.width+(b.width-a.width)*t,bank}
 }
 function framedConnector(start){
   // Preserve the proven loop exit and the finish position/tangent, but replace
@@ -93,6 +112,14 @@ function framedConnector(start){
 }
 export function buildRoadMesh(stepsPerSegment=ROAD_STEPS_PER_SEGMENT){let samples=[],first=sampleControl(0,0),second=sampleControl(0,1/stepsPerSegment),dx=second.x-first.x,dz=second.z-first.z,length=Math.hypot(dx,dz)||1,fx=dx/length,fz=dz/length;for(let step=START_EXTENSION_SAMPLES;step>0;step--)samples.push({...first,x:first.x-fx*step*3,z:first.z-fz*step*3});for(let segment=0;segment<ROUTE_PATH.length-1;segment++)for(let step=0;step<stepsPerSegment;step++)samples.push(sampleControl(segment,step/stepsPerSegment));samples.push(sampleControl(ROUTE_PATH.length-2,1));for(let i=0;i<samples.length;i++){const before=samples[Math.max(0,i-1)],after=samples[Math.min(samples.length-1,i+1)],dx=after.x-before.x,dz=after.z-before.z,length=Math.hypot(dx,dz)||1,rx=-dz/length,rz=dx/length,half=samples[i].width/2,cos=Math.cos(samples[i].bank),sin=Math.sin(samples[i].bank);samples[i].heading=Math.atan2(dz,dx);samples[i].left={x:samples[i].x+rx*half*cos,y:samples[i].y+half*sin,z:samples[i].z+rz*half*cos};samples[i].right={x:samples[i].x-rx*half*cos,y:samples[i].y-half*sin,z:samples[i].z-rz*half*cos}}
   if(summit){const splice=routeSampleIndex(17),entry=samples[splice],before=samples[splice-1],after=samples[splice+1],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:entry.left.x-entry.right.x,y:entry.left.y-entry.right.y,z:entry.left.z-entry.right.z}),up=normalized(cross(lateral,forward)),loop=buildStuntLoop({height:28,width:9.5,entryWidth:entry.width,exitWidth:9.5,approach:220,exit:80,step:.5,separation:10,origin:entry,forward,up}),connector=framedConnector(loop.samples.at(-1));samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(sample=>({...sample,right:{...sample.rightEdge},stunt:"loop"})),...connector.slice(1)];}
+  for(const segment of tourEvent?.definition.loops??[]){
+    const splice=routeSampleIndex(segment),entry=samples[splice],last=samples[splice+stepsPerSegment];
+    const dx=last.x-entry.x,dz=last.z-entry.z;
+    const angle=Math.atan2(dz,dx)-(tourEvent.short?0:Math.asin(loopShape.separation/Math.hypot(dx,dz)));
+    const forward={x:Math.cos(angle),y:0,z:Math.sin(angle)};
+    const loop=buildStuntLoop({...loopShape,entryWidth:entry.width,exitWidth:tourEvent.short?20:last.width,origin:entry,forward});
+    samples.splice(splice+1,stepsPerSegment,...loop.samples.slice(1).map(p=>({...p,right:{...p.rightEdge},stunt:"loop"})));
+  }
   if(skyline){const splice=routeSampleIndex(20),entry=samples[splice],before=samples[splice-1],after=samples[splice+1],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:entry.left.x-entry.right.x,y:entry.left.y-entry.right.y,z:entry.left.z-entry.right.z}),up=normalized(cross(lateral,forward)),loop=buildStuntLoop({height:28,width:10,entryWidth:entry.width,exitWidth:14,approach:220,exit:150,step:.5,separation:10,origin:entry,forward,up});samples=[...samples.slice(0,splice+1),...loop.samples.slice(1).map(sample=>({...sample,right:{...sample.rightEdge},stunt:"loop"}))];}
   // Keep the road top, underside, and edge-wall vertices separate. The old
   // shared vertices averaged normals across hard corners, making each curved
@@ -149,10 +176,15 @@ export function buildRoadColliderMesh(samples=ROAD_SAMPLES,lateralSegments=sampl
 function sampleFrame(samples,index){const sample=samples[index],before=samples[Math.max(0,index-1)],after=samples[Math.min(samples.length-1,index+1)],forward=normalized({x:after.x-before.x,y:after.y-before.y,z:after.z-before.z}),lateral=normalized({x:sample.left.x-sample.right.x,y:sample.left.y-sample.right.y,z:sample.left.z-sample.right.z});return{forward,lateral,up:normalized(cross(lateral,forward))}}
 export function buildLaneRibbon(samples=ROAD_SAMPLES,halfWidth=.11,lift=.12){const positions=[],indices=[],isMain=samples===ROAD_SAMPLES;for(let i=0;i<samples.length;i++){const sample=samples[i],{lateral,up}=sampleFrame(samples,i);for(const side of[-1,1])positions.push(sample.x+up.x*lift+lateral.x*halfWidth*side,sample.y+up.y*lift+lateral.y*halfWidth*side,sample.z+up.z*lift+lateral.z*halfWidth*side);if(i&&!(isMain&&gapBetween(i))){const a=(i-1)*2,b=i*2;indices.push(a,b,a+1,b,b+1,a+1)}}return{positions,indices}}
 export const RAIL_PROFILE=Object.freeze({height:1.05});
-export const STUNT_RAIL_GAPS=SURFACE_GAPS;
+// Open bends retain the driveable asphalt. Only the guardrails disappear.
+export const OPEN_BENDS = (tourEvent?.definition.exposed ?? []).map(k => ({
+  start: routeSampleIndex(k - 1, 65), end: routeSampleIndex(k + 1, 48), side: "both"
+}));
+export const STUNT_RAIL_GAPS=OPEN_BENDS.length ? [...SURFACE_GAPS, ...OPEN_BENDS] : SURFACE_GAPS;
 export function buildRailColliderMesh(samples=ROAD_SAMPLES,height=RAIL_PROFILE.height,gaps=[]){const positions=[],indices=[];for(const side of["left","right"]){const offset=positions.length/3;for(let i=0;i<samples.length;i++){const edge=samples[i][side],{up}=sampleFrame(samples,i);positions.push(edge.x+up.x*.02,edge.y+up.y*.02,edge.z+up.z*.02,edge.x+up.x*height,edge.y+up.y*height,edge.z+up.z*height);if(i&&!gaps.some(gap=>(gap.side===side||gap.side==="both")&&i>=gap.start&&i<=gap.end)){const a=offset+(i-1)*2,b=offset+i*2;if(side==="left")indices.push(a,a+1,b,b,a+1,b+1);else indices.push(a,b,a+1,b,b+1,a+1)}}}return{positions,indices}}
 function undersideHeightAt(samples,index,point){let nearest=samples[index],best=Infinity;for(let i=Math.max(0,index-8);i<=Math.min(samples.length-1,index+8);i++){const sample=samples[i],distance=(point.x-sample.x)**2+(point.z-sample.z)**2;if(distance<best){best=distance;nearest=sample}}const dx=nearest.left.x-nearest.right.x,dz=nearest.left.z-nearest.right.z,length2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((point.x-nearest.right.x)*dx+(point.z-nearest.right.z)*dz)/length2));return nearest.right.y+(nearest.left.y-nearest.right.y)*t-1.1}
-export function buildSupportSpecs(samples=ROAD_SAMPLES,terrainTop=.35){const specs=[],start=Math.round(18*ROAD_STEPS_PER_SEGMENT/22),stride=Math.round(24*ROAD_STEPS_PER_SEGMENT/22),capHeight=.55,halfForward=2.5,halfLateral=1.1,clearance=.18;for(let index=start;index<samples.length-start/2;index+=stride){const sample=samples[index];if(sample.y<3.2||sample.stunt==="loop")continue;const frame=sampleFrame(samples,index),rotation=basisQuaternion(frame.forward,frame.up,frame.lateral);for(const side of["left","right"]){const edge=sample[side],localCorners=Array.from({length:8},(_,corner)=>({forward:(corner&1?1:-1)*halfForward,up:(corner&2?1:-1)*capHeight/2,lateral:(corner&4?1:-1)*halfLateral}));let capY=edge.y-1.1-clearance-capHeight/2;const cornersAt=y=>localCorners.map(corner=>({x:edge.x+frame.forward.x*corner.forward+frame.up.x*corner.up+frame.lateral.x*corner.lateral,y:y+frame.forward.y*corner.forward+frame.up.y*corner.up+frame.lateral.y*corner.lateral,z:edge.z+frame.forward.z*corner.forward+frame.up.z*corner.up+frame.lateral.z*corner.lateral}));let capCorners=cornersAt(capY),excess=Math.max(...capCorners.map(corner=>corner.y-(undersideHeightAt(samples,index,corner)-clearance)));if(excess>0)capY-=excess;capCorners=cornersAt(capY);const cornerClearances=capCorners.map(corner=>undersideHeightAt(samples,index,corner)-corner.y),roadBottom=Math.min(...capCorners.map(corner=>undersideHeightAt(samples,index,corner))),capTop=Math.max(...capCorners.map(corner=>corner.y)),pierTop=capY-capHeight/2,height=Math.max(.35,pierTop-terrainTop);specs.push({index,side,x:edge.x,z:edge.z,heading:sample.heading,rotation,roadBottom,capTop,capHeight,capY,capCorners,cornerClearances,pierHeight:height,pierY:terrainTop+height/2})}}return specs}
+export function buildSupportSpecs(samples=ROAD_SAMPLES,terrainTop=.35){const specs=[],start=Math.round(18*ROAD_STEPS_PER_SEGMENT/22),stride=Math.round(24*ROAD_STEPS_PER_SEGMENT/22),capHeight=.55,halfForward=2.5,halfLateral=1.1,clearance=.18;for(let index=start;index<samples.length-start/2;index+=stride){const sample=samples[index];if(sample.y<3.2||sample.stunt==="loop"||sample.wall)continue;
+if(tourEvent && samples.some(other=>sample.y-other.y>12 && Math.hypot(sample.x-other.x,sample.z-other.z)<(sample.width+other.width)/2+6))continue;const frame=sampleFrame(samples,index),rotation=basisQuaternion(frame.forward,frame.up,frame.lateral);for(const side of["left","right"]){const edge=sample[side],localCorners=Array.from({length:8},(_,corner)=>({forward:(corner&1?1:-1)*halfForward,up:(corner&2?1:-1)*capHeight/2,lateral:(corner&4?1:-1)*halfLateral}));let capY=edge.y-1.1-clearance-capHeight/2;const cornersAt=y=>localCorners.map(corner=>({x:edge.x+frame.forward.x*corner.forward+frame.up.x*corner.up+frame.lateral.x*corner.lateral,y:y+frame.forward.y*corner.forward+frame.up.y*corner.up+frame.lateral.y*corner.lateral,z:edge.z+frame.forward.z*corner.forward+frame.up.z*corner.up+frame.lateral.z*corner.lateral}));let capCorners=cornersAt(capY),excess=Math.max(...capCorners.map(corner=>corner.y-(undersideHeightAt(samples,index,corner)-clearance)));if(excess>0)capY-=excess;capCorners=cornersAt(capY);const cornerClearances=capCorners.map(corner=>undersideHeightAt(samples,index,corner)-corner.y),roadBottom=Math.min(...capCorners.map(corner=>undersideHeightAt(samples,index,corner))),capTop=Math.max(...capCorners.map(corner=>corner.y)),pierTop=capY-capHeight/2,height=Math.max(.35,pierTop-terrainTop);specs.push({index,side,x:edge.x,z:edge.z,heading:sample.heading,rotation,roadBottom,capTop,capHeight,capY,capCorners,cornerClearances,pierHeight:height,pierY:terrainTop+height/2})}}return specs}
 export function nearestRoadSample({x,y,z}){let result=ROAD_SAMPLES[0],best=Infinity;for(const samples of ROAD_SURFACES)for(const sample of samples){const distance=(x-sample.x)**2+(z-sample.z)**2+(Number.isFinite(y)?(y-sample.y)**2:0);if(distance<best){best=distance;result=sample}}return result}
 function normalized(vector){const length=Math.hypot(vector.x,vector.y,vector.z)||1;return{x:vector.x/length,y:vector.y/length,z:vector.z/length}}
 function cross(a,b){return{x:a.y*b.z-a.z*b.y,y:a.z*b.x-a.x*b.z,z:a.x*b.y-a.y*b.x}}
@@ -170,12 +202,12 @@ export function roadPoseNear(position,lift=1.7){
 // Four meaningful sectors replace the inherited square-track doorway cadence:
 // opening sweeper, crest/landing, elevated return, and the finish descent.
 export const ROUTE_STAGE_RANGES=Object.freeze(ACTIVE_TRACK_DEFINITION.stageRanges.map(range=>Object.freeze([...range])));
-const routeStageSampleIndex=point=>(summit||skyline)&&point===ROUTE_PATH.length-1?ROAD_SAMPLES.length-1:Math.min(ROAD_SAMPLES.length-1,routeSampleIndex(point));
-export function routeStage(checkpoint){const range=ROUTE_STAGE_RANGES[Math.max(0,Math.min(checkpoint,ROUTE_STAGE_RANGES.length-1))],start=routeStageSampleIndex(range[0]),end=routeStageSampleIndex(range[1]),points=ROAD_SAMPLES.slice(start,end+1).map(({x,y,z,phase},offset)=>({x,y,z,phase,sampleIndex:start+offset})),gate=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];return points.concat(gate?{x:gate.x,y:gate.y,z:gate.z,sampleIndex:gate.sampleIndex}:[])}
+const routeStageSampleIndex=point=>(summit||skyline||tourEvent?.definition.loop)&&point===ROUTE_PATH.length-1?ROAD_SAMPLES.length-1:Math.min(ROAD_SAMPLES.length-1,routeSampleIndex(point));
+export function routeStage(checkpoint){const range=ROUTE_STAGE_RANGES[Math.max(0,Math.min(checkpoint,ROUTE_STAGE_RANGES.length-1))],start=CHECKPOINTS[checkpoint-1]?.ring ? CHECKPOINTS[checkpoint-1].sampleIndex : routeStageSampleIndex(range[0]),end=CHECKPOINTS[checkpoint]?.ring ? CHECKPOINTS[checkpoint].sampleIndex : routeStageSampleIndex(range[1]),points=ROAD_SAMPLES.slice(start,end+1).map(({x,y,z,phase},offset)=>({x,y,z,phase,sampleIndex:start+offset})),gate=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];return points.concat(gate?{x:gate.x,y:gate.y,z:gate.z,sampleIndex:gate.sampleIndex}:[])}
 const stageGeometryCache=new Map();
 function stageGeometry(checkpoint){if(stageGeometryCache.has(checkpoint))return stageGeometryCache.get(checkpoint);const points=routeStage(checkpoint),segments=[];let total=0;for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],dx=b.x-a.x,dy=(b.y||0)-(a.y||0),dz=b.z-a.z,length=Math.hypot(dx,dy,dz);if(length<.001)continue;segments.push({a,b,dx,dy,dz,length,start:total});total+=length}const geometry={segments,total};stageGeometryCache.set(checkpoint,geometry);return geometry}
 function pointAt(geometry,along){const wanted=Math.max(0,Math.min(geometry.total,along));for(const segment of geometry.segments)if(wanted<=segment.start+segment.length){const t=(wanted-segment.start)/segment.length;return{x:segment.a.x+segment.dx*t,y:(segment.a.y||0)+segment.dy*t,z:segment.a.z+segment.dz*t}}const last=geometry.segments.at(-1)?.b||{x:0,y:0,z:0};return{x:last.x,y:last.y||0,z:last.z}}
-function projectedProgress(geometry,position,minimumProgress=0){const floor=Math.max(0,minimumProgress-5);let best={distance:Infinity,along:Math.max(0,minimumProgress)};for(const segment of geometry.segments){const t=Math.max(0,Math.min(1,((position.x-segment.a.x)*segment.dx+((position.y||0)-(segment.a.y||0))*segment.dy+(position.z-segment.a.z)*segment.dz)/(segment.length*segment.length))),along=segment.start+segment.length*t;if(along<floor)continue;const projected=pointAt(geometry,along),distance=Math.hypot(position.x-projected.x,(position.y||0)-(projected.y||0),position.z-projected.z);if(distance<best.distance)best={distance,along}}return Math.max(minimumProgress,best.along)}
+function projectedProgress(geometry,position,minimumProgress=0){const floor=Math.max(0,minimumProgress-5);let best={distance:Infinity,along:Math.max(0,minimumProgress)};for(const segment of geometry.segments){const t=Math.max(0,Math.min(1,((position.x-segment.a.x)*segment.dx+((position.y||0)-(segment.a.y||0))*segment.dy+(position.z-segment.a.z)*segment.dz)/(segment.length*segment.length))),along=segment.start+segment.length*t;if(along<floor)continue;const distance=(position.x-segment.a.x-t*segment.dx)**2+((position.y||0)-(segment.a.y||0)-t*segment.dy)**2+(position.z-segment.a.z-t*segment.dz)**2;if(distance<best.distance)best={distance,along}}return Math.max(minimumProgress,best.along)}
 export function routeTarget(checkpoint,position,lookahead=28,minimumProgress=0){
   const geometry=stageGeometry(checkpoint);
   // Progress is monotonic within the checkpoint stage. The small projection
@@ -188,8 +220,17 @@ function routeHeadingAt(geometry,along){const before=pointAt(geometry,along-5),a
 function featureProgress(geometry,predicate){for(const segment of geometry.segments)if(predicate(segment.a,segment.b))return segment.start;return Infinity}
 export function routePreview(checkpoint,position,minimumProgress=0,vehicleHeading=null){
   const geometry=stageGeometry(checkpoint),progress=projectedProgress(geometry,position,minimumProgress),remaining=Math.max(0,geometry.total-progress),next=CHECKPOINTS[Math.max(0,Math.min(checkpoint,CHECKPOINTS.length-1))];
+  if(next?.ring && remaining<=185) return {
+    kind:"jump", label:next.finish ? "RING FINISH" : "AIM FOR RING",
+    distance:Math.round(remaining/5)*5, progress
+  };
+  if (!geometry.features) {
   const loop=featureProgress(geometry,(a,b)=>a.phase==="loop"||b.phase==="loop"),loopExit=featureProgress(geometry,(a,b)=>a.phase==="loop"&&b.phase!=="loop"),jump=Math.min(...SURFACE_GAPS.map(gap=>featureProgress(geometry,(a,b)=>Number.isInteger(a.sampleIndex)&&Number.isInteger(b.sampleIndex)&&a.sampleIndex<=gap.start&&b.sampleIndex>=gap.start)));
-  const hazards=[{kind:"jump",label:"JUMP AHEAD",along:jump,limit:150,minimum:8},{kind:"loop",label:"LOOP AHEAD",along:loop,limit:180,minimum:0}].map(feature=>({...feature,distance:feature.along-progress})).filter(feature=>feature.distance>=feature.minimum&&feature.distance<=feature.limit).sort((a,b)=>a.distance-b.distance);
+  const ledge=featureProgress(geometry,(a,b)=>OPEN_BENDS.some(zone=>a.sampleIndex===zone.start));
+    geometry.features={loop,loopExit,jump,ledge};
+  }
+  const {loop,loopExit,jump,ledge}=geometry.features;
+  const hazards=[{kind:"ledge",label:"NO RAILS",along:ledge,limit:180,minimum:0},{kind:"jump",label:"JUMP AHEAD",along:jump,limit:150,minimum:8},{kind:"loop",label:"LOOP AHEAD",along:loop,limit:180,minimum:0}].map(feature=>({...feature,distance:feature.along-progress})).filter(feature=>feature.distance>=feature.minimum&&feature.distance<=feature.limit).sort((a,b)=>a.distance-b.distance);
   if(hazards.length){const feature=hazards[0];return{kind:feature.kind,label:feature.label,distance:Math.round(feature.distance/5)*5,progress}}
   if(next?.finish&&remaining<=110)return{kind:"finish",label:"FINISH AHEAD",distance:Math.round(remaining/5)*5,progress};
   const insideLoop=Number.isFinite(loop)&&progress>=loop&&progress<=(Number.isFinite(loopExit)?loopExit:geometry.total);if(insideLoop)return null;
@@ -205,11 +246,61 @@ function checkpointAt(routePoint,finish=false){
   const sampleIndex=finish?ROAD_SAMPLES.length-1:Math.min(ROAD_SAMPLES.length-1,routeSampleIndex(routePoint)),sample=ROAD_SAMPLES[sampleIndex],{forward,lateral,up}=sampleFrame(ROAD_SAMPLES,sampleIndex);
   return Object.freeze({x:sample.x,y:sample.y,z:sample.z,width:sample.width,sampleIndex,forward,lateral,up,rotation:basisQuaternion(forward,up,lateral),finish});
 }
-export const CHECKPOINTS=Object.freeze(ACTIVE_TRACK_DEFINITION.checkpointPoints.map((point,index)=>checkpointAt(point,index===ACTIVE_TRACK_DEFINITION.checkpointPoints.length-1)));
-export const RECOVERY_SPOTS=Object.freeze([roadPoseNear(ROUTE_PATH[0]),...CHECKPOINTS.slice(0,-1).map(checkpoint=>roadPoseNear(checkpoint))].map(Object.freeze));
+// The physical braking deck always extends beyond the last jump.
+export const RUNOFF_ANCHOR = checkpointAt(ROUTE_PATH.length-1, true);
+export const CHECKPOINTS=Object.freeze(ACTIVE_TRACK_DEFINITION.checkpointPoints.map((point,index)=>{
+  const finish = index === ACTIVE_TRACK_DEFINITION.checkpointPoints.length-1;
+  const ring = tourEvent?.definition.rings.find(r => r.gate === index);
+  if (!ring) return checkpointAt(point,finish);
+  const gap = SURFACE_GAPS[tourEvent.definition.jumps.indexOf(ring.leg)];
+  const first = gap.start-23, deck = ROAD_SAMPLES.slice(first, gap.end+45);
+  const arc = flightArc(deck, gap.start-7-first, gap.end+16-first);
+  const i = Math.round((gap.start+gap.end)/2)-first;
+  const path = deck.map((p,j)=>({...p,y:arc[j]}));
+  const {forward,lateral,up}=sampleFrame(path,i);
+  const p=path[i];
+  return Object.freeze({x:p.x,y:p.y+.79,z:p.z,width:ring.radius*2,ring,finish,
+    forward,lateral,up,rotation:basisQuaternion(forward,up,lateral),sampleIndex:first+i,
+    landing:ROAD_SAMPLES[routeSampleIndex(ring.leg+1)]});
+}));
+export const RECOVERY_SPOTS=Object.freeze([roadPoseNear(ROUTE_PATH[0]),...CHECKPOINTS.slice(0,-1).map(checkpoint=>roadPoseNear(checkpoint.landing ?? checkpoint))].map(Object.freeze));
 export function recoverySpotForCheckpoint(checkpoint){return RECOVERY_SPOTS[Math.min(Math.max(0,checkpoint),RECOVERY_SPOTS.length-1)]}
 export function recoveryForward(rotation){return{x:1-2*(rotation.y*rotation.y+rotation.z*rotation.z),z:2*(rotation.x*rotation.z-rotation.w*rotation.y)}}
-export function isOnRoad({x,y,z}){let best=Infinity,width=0,mainIndex=-1;for(const samples of ROAD_SURFACES)for(let index=0;index<samples.length;index++){const sample=samples[index],distance=Math.hypot(x-sample.x,z-sample.z,Number.isFinite(y)?y-sample.y:0);if(distance<best){best=distance;width=sample.width;mainIndex=samples===ROAD_SAMPLES?index:-1}}return best<=width*.58&&(mainIndex<0||!gapSample(mainIndex))}
+// A tyre can only be supported within .58 of a road width. Include the
+// entire neighbourhood so stacked decks and gap indices resolve as before.
+const roadCells = new Map(), cellSize = Math.ceil(ROAD_SURFACES.reduce((max,path) =>
+  path.reduce((m,p)=>Math.max(m,p.width*.58),max),1));
+for (const path of ROAD_SURFACES) path.forEach((p,i)=>{
+  const key = Math.floor(p.x/cellSize)*10000 + Math.floor(p.z/cellSize);
+  if (!roadCells.has(key)) roadCells.set(key,[]);
+  roadCells.get(key).push({p, gap:path===ROAD_SAMPLES && gapSample(i)});
+});
+export function isOnRoad({x,y,z}){
+  const key = Math.floor(x/cellSize)*10000 + Math.floor(z/cellSize);
+  let nearest, best=Infinity;
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+    const bucket=roadCells.get(key+dx*10000+dz);
+    if (!bucket) continue;
+    for(const entry of bucket){
+      const p=entry.p, d=(p.x-x)**2+(p.z-z)**2+(Number.isFinite(y)?(p.y-y)**2:0);
+      if(d<best){nearest=entry;best=d}
+    }
+  }
+  return !!nearest && !nearest.gap && best<=(nearest.p.width*.58)**2;
+}
 export function isUnderRoad({x,y,z},clearance=2.6){if(!Number.isFinite(y))return false;const sample=nearestRoadSample({x,y,z});return Math.hypot(x-sample.x,z-sample.z)<=sample.width*.62&&y<sample.y-clearance}
 export function advanceUnderRoadTime(previous,position,dt){return isUnderRoad(position)?Math.max(0,previous)+(Number.isFinite(dt)&&dt>0?dt:0):0}
-export function checkpointAdvance(current,position){const zone=CHECKPOINTS[current];if(!zone)return current;const dx=position.x-zone.x,dy=(position.y??zone.y+1.5)-(zone.y+1.5),dz=position.z-zone.z,longitudinal=dx*zone.forward.x+dy*zone.forward.y+dz*zone.forward.z,lateral=dx*zone.lateral.x+dy*zone.lateral.y+dz*zone.lateral.z,vertical=dx*zone.up.x+dy*zone.up.y+dz*zone.up.z;return Math.abs(longitudinal)<=6&&Math.abs(lateral)<=zone.width/2+1&&Math.abs(vertical)<=5.5?current+1:current}
+// Score the swept axle centre at the plane. This also works at replay rates.
+export function ringCrossing(zone, before, after) {
+  const dot = (p,v) => (p.x-zone.x)*v.x+(p.y-zone.y)*v.y+(p.z-zone.z)*v.z;
+  const end = dot(after,zone.forward), start = before ? dot(before,zone.forward) : end;
+  if (before ? !(start < 0 && end >= 0) : Math.abs(end)>6) return null;
+  const t = before ? -start/(end-start) : 1;
+  const at = axis => (1-t)*dot(before ?? after,axis)+t*dot(after,axis);
+  const distance = Math.hypot(at(zone.lateral),at(zone.up));
+  if (distance > zone.width*2) return null;
+  return distance <= zone.ring.radius ? "pass" : "miss";
+}
+export function checkpointAdvance(current,position,before){const zone=CHECKPOINTS[current];if(!zone)return current;
+if(zone.ring)return current+Number(ringCrossing(zone,before,position)==="pass");
+const dx=position.x-zone.x,dy=(position.y??zone.y+1.5)-(zone.y+1.5),dz=position.z-zone.z,longitudinal=dx*zone.forward.x+dy*zone.forward.y+dz*zone.forward.z,lateral=dx*zone.lateral.x+dy*zone.lateral.y+dz*zone.lateral.z,vertical=dx*zone.up.x+dy*zone.up.y+dz*zone.up.z;return Math.abs(longitudinal)<=6&&Math.abs(lateral)<=zone.width/2+1&&Math.abs(vertical)<=5.5?current+1:current}

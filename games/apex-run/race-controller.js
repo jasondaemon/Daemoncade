@@ -1,4 +1,4 @@
-import {CHECKPOINTS,checkpointAdvance} from "./track-model.js?v=0.5.0-alpha191-surface-layering";
+import {CHECKPOINTS,checkpointAdvance,ringCrossing} from "./track-model.js?v=0.6.0-tour9";
 
 export class RaceController{
   constructor(){this.reset({ready:true})}
@@ -8,9 +8,11 @@ export class RaceController{
     if(this.state==="countdown"){this.countdown-=dt;if(this.countdown<=0){this.countdown=0;this.state="racing"}}
     if(this.state==="racing"){this.time+=dt;this.tick++}
   }
-  observe(position){
+  observe(position,before){
     if(this.state!=="racing")return{finished:false,checkpointChanged:false};
-    const next=checkpointAdvance(this.checkpoint,position),checkpointChanged=next!==this.checkpoint;this.checkpoint=next;
+    const gate=CHECKPOINTS[this.checkpoint];
+    if(gate?.ring && ringCrossing(gate,before,position)==="miss")return {missedRing:true};
+    const next=checkpointAdvance(this.checkpoint,position,before),checkpointChanged=next!==this.checkpoint;this.checkpoint=next;
     if(this.checkpoint===CHECKPOINTS.length){this.state="finished";return{finished:true,checkpointChanged}}
     return{finished:false,checkpointChanged};
   }

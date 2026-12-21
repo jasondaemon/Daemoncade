@@ -1,4 +1,4 @@
-import {coastalDistrictSpecs} from "./harbor-coastal-districts.js?v=0.5.0-alpha154-summit-descent";
+import {coastalDistrictSpecs} from "./harbor-coastal-districts.js?v=0.6.0-tour";
 
 function fittedClone(THREE,source,name,width,height){
   const original=source.getObjectByName(name);if(!original)return null;

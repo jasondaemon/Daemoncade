@@ -19,5 +19,5 @@ assert.match(landscape,/bed\.position\.y=-\.04;path\.position\.y=\.04/,"service 
 assert.match(harbor,/mesh===foam\?\.08:0/,"Harbor foam needs separation from its shoreline mesh");
 assert.match(bands,/const GROUND_Y=\.48/,"landscape bands need clearance above the venue terrain");
 assert.doesNotMatch([track,landscape,harbor,bands,game].join("\n"),/polygonOffset/,"surface conflicts must be fixed in geometry instead of hidden with global depth bias");
-for(const module of["track-model","landscape-details","harbor-venue","route-landscape-bands"])assert.match(game,new RegExp(`${module}\\.js\\?v=0\\.5\\.0-alpha191-surface-layering`),`${module} cache path is stale`);
+for(const module of["track-model","landscape-details","harbor-venue","route-landscape-bands"])assert.match(game,new RegExp(`${module}\\.js\\?v=0\\.6\\.0-tour`),`${module} cache path is stale`);
 console.log("Apex Run surface layering passed");

@@ -108,19 +108,23 @@
     {
       "title": "Apex Run",
       "slug": "apex-run",
-      "version": "0.5.0-alpha.37",
-      "release_stage": "alpha",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 28,
       "category": "Racing",
       "source": "Daemoncade",
-      "players": "Solo",
-      "controls": "Keyboard",
+      "players": "Solo or 2–8 online",
+      "controls": "Keyboard / gamepad / touch",
       "orientation": "landscape",
-      "summary": "Attack a gravity-bending 3D stadium course, master momentum, and chase your personal best.",
+      "summary": "Race 25 courses, chase your ghost or compete in private time attacks and three-course cups.",
       "accent": "cyan",
       "mark": "▲",
       "icon": "icon.webp",
       "metric": "time",
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.0.0"
+      },
       "home_screen": true
     },
     {
