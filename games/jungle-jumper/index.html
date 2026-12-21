@@ -1,1 +1,57 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data:;connect-src 'none';media-src 'none';object-src 'none';frame-ancestors 'self'"><title>Jungle Jumper</title><link rel="stylesheet" href="../daemonos-shared/standalone.css"></head><body><main id="game-root"></main><script src="../shared/scores.js"></script><script type="module" src="launch.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#072b28" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self';style-src 'self';script-src 'self';img-src 'self' data:;connect-src 'none';media-src 'none';object-src 'none';base-uri 'self'"
+    />
+    <link rel="icon" href="icon.webp" />
+    <title>Jungle Jumper · Emerald Wilds</title>
+    <link rel="stylesheet" href="../shared/play-input.css?v=1" />
+    <link rel="stylesheet" href="wilds.css?v=2" />
+    <script defer src="../shared/play-input.js?v=1"></script>
+    <script src="../shared/scores.js"></script>
+    <script type="module" src="game.js?v=2"></script>
+  </head>
+  <body>
+    <main id="world" data-play="world">
+      <canvas aria-label="Emerald Wilds side-scrolling jungle trail"></canvas>
+      <div id="hud" hidden>
+        <div id="stats"><b id="score"></b><span id="relics"></span><span id="clock"></span></div>
+        <div id="trail"><i id="progress"></i></div>
+        <div id="hint" role="status"></div>
+        <div id="pad">
+          <div>
+            <button data-key="left" aria-label="Move left">◀</button
+            ><button data-key="right" aria-label="Move right">▶</button>
+          </div>
+          <div>
+            <button data-key="power" id="power">Bloom</button><button data-key="jump" id="jump">Jump</button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <section id="cover">
+      <div id="panel">
+        <div id="kicker">Daemoncade &nbsp; / &nbsp; Adventure</div>
+        <h1 id="heading">Jungle<br />Jumper</h1>
+        <div id="area">Emerald Wilds</div>
+        <p id="info" aria-live="polite">Opening the trail…</p>
+        <div id="actions"></div>
+      </div>
+    </section>
+    <nav>
+      <button id="sound" aria-label="Toggle sound">♫</button
+      ><button id="full" aria-label="Fullscreen">⛶</button
+      ><button id="pause" hidden aria-label="Pause">Ⅱ</button>
+    </nav>
+    <div id="rotate">
+      <div>↻</div>
+      <strong>Turn your device sideways</strong>
+      <p>Jungle Jumper plays in landscape.</p>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,250 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #062424;
+  color: #fff8dd;
+  font-family: system-ui, sans-serif;
+  font-weight: 700;
+  overflow: hidden;
+  --left: max(4vw, env(safe-area-inset-left));
+  --right: max(4vw, env(safe-area-inset-right));
+  --top: max(12px, env(safe-area-inset-top));
+}
+[hidden] {
+  display: none !important;
+}
+canvas,
+#world,
+#cover,
+#rotate {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+}
+button {
+  color: inherit;
+  background: #092e29df;
+  border: 2px solid #fff2b554;
+  cursor: pointer;
+  font: 900 15px system-ui;
+  text-transform: uppercase;
+  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 1em;
+}
+button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 3px;
+}
+button:active,
+button.down {
+  background: #ffcd42;
+  color: #172c25;
+  transform: translateY(2px);
+}
+nav,
+#stats {
+  position: fixed;
+  top: var(--top);
+  right: var(--right);
+  display: flex;
+  gap: 7px;
+}
+nav button {
+  border-radius: 50%;
+  padding: 0;
+  font-size: 20px;
+}
+#stats {
+  left: var(--left);
+  right: auto;
+  align-items: center;
+  gap: 1em;
+  padding: 8px 14px;
+  border-radius: 7px;
+  background: #062723e8;
+  font-size: clamp(13px, 1.65vw, 21px);
+  font-variant-numeric: tabular-nums;
+}
+#stats b {
+  color: #ffcf40;
+}
+#relics {
+  color: #73ffe7;
+}
+#clock:empty {
+  display: none;
+}
+#trail {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  height: 4px;
+  background: #10383070;
+}
+#progress {
+  display: block;
+  background: #ffcd42;
+  height: 100%;
+}
+#hint {
+  position: fixed;
+  top: calc(var(--top) + 54px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 78%;
+  text-align: center;
+  background: #032d2cdd;
+  padding: 6px 15px;
+  border-radius: 6px;
+  font-size: clamp(13px, 1.8vw, 18px);
+}
+#hint:empty {
+  display: none;
+}
+#pad {
+  position: fixed;
+  bottom: max(6vh, env(safe-area-inset-bottom));
+  left: var(--left);
+  right: var(--right);
+  display: none;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#pad div {
+  display: flex;
+  align-items: end;
+  gap: 9px;
+}
+#pad button {
+  pointer-events: auto;
+  touch-action: none;
+  width: clamp(55px, 10vw, 88px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+  font-size: clamp(13px, 2vw, 17px);
+  border-color: #fff6baab;
+  background: #062b27bd;
+}
+#pad button.down {
+  background: #ffdc52;
+}
+#pad #jump {
+  width: clamp(69px, 12vw, 106px);
+  background: #ffc43dea;
+  color: #243328;
+}
+#pad #jump.down {
+  background: white;
+}
+#pad #power {
+  background: #9b2755e0;
+}
+@media (any-pointer: coarse) {
+  #pad {
+    display: flex;
+  }
+}
+#cover {
+  background: linear-gradient(90deg, #031d20ed, #062c29aa 35%, #04352900 76%);
+  display: flex;
+  align-items: center;
+  overflow: auto;
+  padding: 12px var(--left);
+}
+#panel {
+  margin-block: auto;
+  padding-left: 2vw;
+  max-width: min(65vw, 615px);
+}
+#kicker,
+#area {
+  color: #acffcd;
+  text-transform: uppercase;
+  font-size: clamp(11px, 1.4vw, 17px);
+  letter-spacing: 0.21em;
+  font-weight: 900;
+}
+h1 {
+  font: 1000 italic clamp(47px, min(11vw, 17vh), 150px) / 0.83 system-ui;
+  letter-spacing: -0.066em;
+  text-transform: uppercase;
+  color: #ffda50;
+  transform: rotate(-3deg);
+  width: max-content;
+  max-width: 100%;
+  margin: 0.18em 0 0.28em;
+  text-shadow:
+    0 0.042em #be541b,
+    0.031em 0.074em #451f16;
+  overflow-wrap: anywhere;
+}
+#area {
+  color: #fff6c6;
+  font-size: clamp(13px, 1.75vw, 22px);
+}
+p {
+  font-size: clamp(14px, 1.55vw, 19px);
+  line-height: 1.45;
+  max-width: 39ch;
+  margin: 1em 0;
+  text-shadow: 0 1px 3px #062223;
+}
+#actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+#actions button:first-child {
+  color: #172d23;
+  background: #ffcf36;
+  border-color: #ffe581;
+  box-shadow: 0 4px #ac561c;
+}
+#rotate {
+  display: none;
+  text-align: center;
+  background: radial-gradient(#155d49, #041e22);
+  padding: 22px;
+}
+#rotate div {
+  font-size: 80px;
+  color: #ffcc37;
+}
+@media (orientation: portrait) {
+  #rotate {
+    display: grid;
+    place-content: center;
+  }
+  #rotate strong {
+    font-size: 22px;
+  }
+  #cover,
+  nav,
+  #world {
+    visibility: hidden;
+  }
+}
+@media (max-height: 470px) {
+  #panel {
+    padding-left: 0;
+    max-width: 73vw;
+  }
+  p {
+    margin: 0.65em 0;
+  }
+  #actions button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  h1 {
+    font-size: min(16vh, 10vw);
+  }
+}

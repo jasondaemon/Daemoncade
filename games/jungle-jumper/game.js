@@ -1,595 +1,352 @@
-import { createGameSurface, startLoop } from "../daemonos-shared/gameUtils.js";
-import { createScoreOverlay, getBoardIdForGame, submitFinalScore } from "../daemonos-shared/scoreSystem.js";
-import { createRetroAudio } from "../daemonos-shared/retroAudio.js";
-
-const SETTINGS_KEY = "junglejumper_settings";
-const HIGH_KEY = "junglejumper_highscore";
-
-export function createApp(osAPI) {
-  const BASE_W = 640;
-  const BASE_H = 360;
-  const GROUND_Y = 280;
-
-  const { content, ctx, clear } = createGameSurface({
-    baseWidth: BASE_W,
-    baseHeight: BASE_H,
-    className: "game-canvas",
-    fit: "contain",
-  });
-  content.style.position = "relative";
-  const scoreOverlay = createScoreOverlay({
-    parent: content,
-    getBoard: () => getBoardIdForGame("junglejumper", "classic", "normal"),
-    windowDays: 7,
-    limit: 5,
-  });
-  scoreOverlay.refresh();
-
-  const stored = localStorage.getItem(SETTINGS_KEY);
-  const settings = stored
-    ? { music: true, sfx: true, difficulty: "normal", ...JSON.parse(stored) }
-    : { music: true, sfx: true, difficulty: "normal" };
-
-  const audio = createRetroAudio({
-    musicOn: settings.music,
-    sfxOn: settings.sfx,
-    musicVolume: 0.3,
-    sfxVolume: 0.6,
-  });
-
-  const TREASURE_VALUES = [100, 200, 300, 400];
-  const WORLD_LENGTH = 48;
-  const world = [];
-
-  const makeScreen = (type, idx) => {
-    const screen = {
-      type,
-      idx,
-      pits: [],
-      hazards: [],
-      treasures: [],
-      vine: null,
-      ladder: null,
-    };
-
-    if (type === "pit" || type === "pit_vine") {
-      screen.pits.push({ x: 180, w: 180 });
-    }
-
-    if (type === "log") {
-      screen.pits.push({ x: 140, w: 240 });
-      screen.hazards.push({ type: "log", x: 140, w: 240, dir: idx % 2 ? 1 : -1, speed: 40 });
-    }
-
-    if (type === "croc") {
-      screen.pits.push({ x: 120, w: 280 });
-      screen.hazards.push({ type: "croc", x: 120, w: 280, phase: 0 });
-    }
-
-    if (type === "snake") {
-      screen.hazards.push({ type: "snake", x: 220, dir: idx % 2 ? 1 : -1, speed: 40 });
-    }
-
-    if (type === "pit_vine") {
-      screen.vine = { x: 260, length: 120, anchorY: 40, angle: Math.PI / 4, angVel: 0 };
-    }
-
-    if (type === "treasure") {
-      screen.treasures.push({ x: 260, taken: false, value: TREASURE_VALUES[idx % TREASURE_VALUES.length] });
-    }
-
-    if (type === "ladder") {
-      screen.ladder = { x: 80 + (idx % 4) * 120 };
-    }
-
-    return screen;
-  };
-
-  const pattern = [
-    "pit",
-    "pit_vine",
-    "treasure",
-    "log",
-    "snake",
-    "croc",
-    "treasure",
-    "ladder",
-  ];
-
-  for (let i = 0; i < WORLD_LENGTH; i += 1) {
-    world.push(makeScreen(pattern[i % pattern.length], i));
+import { forest } from "./forest.js?v=2";
+import { run, tick, score, countRelics, snapshot, STEP, FINISH, vineTip } from "./wilds.js?v=2";
+import { unlock, mute, chime, percussion } from "./music.js?v=2";
+const $ = (id) => document.getElementById(id);
+const portrait = matchMedia("(orientation:portrait)"),
+  touch = matchMedia("(any-pointer:coarse)"),
+  reduced = matchMedia("(prefers-reduced-motion:reduce)");
+const read = (k) => {
+  try {
+    return JSON.parse(localStorage.getItem("emerald2." + k));
+  } catch {
+    return null;
   }
-
-  const underground = {
-    active: false,
-    screen: 0,
-    exits: [4, 9, 14],
-  };
-
-  let screenIndex = 0;
-  let score = 0;
-  let highScore = Number(localStorage.getItem(HIGH_KEY)) || 0;
-  let lives = 3;
-  let timeLeft = 300;
-  let state = "start";
-  let runStart = performance.now();
-  let scoreSubmitted = false;
-  let treasuresRemaining = world.reduce((sum, s) => sum + s.treasures.length, 0);
-
-  const player = {
-    x: 80,
-    y: GROUND_Y - 24,
-    vx: 0,
-    vy: 0,
-    w: 20,
-    h: 24,
-    onGround: true,
-    swing: null,
-    invuln: 0,
-  };
-
-  const input = { left: false, right: false, up: false, down: false };
-
-  const reset = () => {
-    const baseTime = settings.difficulty === "easy" ? 360 : settings.difficulty === "hard" ? 240 : 300;
-    screenIndex = 0;
-    underground.active = false;
-    underground.screen = 0;
-    score = 0;
-    lives = 3;
-    timeLeft = baseTime;
-    runStart = performance.now();
-    scoreSubmitted = false;
-    player.x = 80;
-    player.y = GROUND_Y - 24;
-    player.vx = 0;
-    player.vy = 0;
-    player.onGround = true;
-    player.swing = null;
-    player.invuln = 0;
-    world.forEach((s) => s.treasures.forEach((t) => (t.taken = false)));
-    treasuresRemaining = world.reduce((sum, s) => sum + s.treasures.length, 0);
-    state = "playing";
-    audio.startMusic([220, 196, 174, 196], 0.3);
-  };
-
-  const loseLife = () => {
-    if (player.invuln > 0) return;
-    lives -= 1;
-    player.invuln = 1.4;
-    audio.playNoise({ duration: 0.2 });
-    if (lives <= 0) {
-      state = "gameover";
-      if (score > highScore) {
-        highScore = score;
-        localStorage.setItem(HIGH_KEY, String(highScore));
-      }
-      if (!scoreSubmitted) {
-        submitFinalScore({
-          board: getBoardIdForGame("junglejumper", "classic", "normal"),
-          score,
-          runMs: Math.floor(performance.now() - runStart),
-        }).catch(() => {});
-        scoreSubmitted = true;
-      }
-      scoreOverlay.refresh();
-      audio.stopMusic();
-    } else {
-      player.x = 80;
-      player.y = GROUND_Y - 24;
-      player.vx = 0;
-      player.vy = 0;
-      player.onGround = true;
-      player.swing = null;
+};
+const save = (k, v) => {
+  try {
+    localStorage.setItem("emerald2." + k, JSON.stringify(v));
+  } catch {}
+};
+let state = run(),
+  screen = "title",
+  frame = 0,
+  last = 0,
+  acc = 0,
+  press = false,
+  power = false,
+  notice = "",
+  until = 0,
+  sound = read("music") !== false;
+const active = new Map(),
+  pad = [...document.querySelectorAll("[data-key]")];
+let render,
+  catchHeld = false;
+function draw(dt = 0) {
+  render?.(state, dt, screen === "title", reduced.matches);
+}
+function audio() {
+  if (sound) unlock();
+  else mute();
+}
+function soundIcon() {
+  $("sound").textContent = sound ? "♫" : "×";
+  $("sound").setAttribute("aria-pressed", sound);
+}
+soundIcon();
+$("sound").onclick = () => {
+  sound = !sound;
+  save("music", sound);
+  soundIcon();
+  audio();
+  if (sound) chime("seed");
+};
+$("full").hidden = !document.fullscreenEnabled;
+$("full").onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else {
+      await document.documentElement.requestFullscreen();
+      await window.screen.orientation?.lock?.("landscape");
     }
-  };
-
-  const currentScreen = () => (underground.active ? null : world[screenIndex % world.length]);
-
-  const updateUnderground = (dt) => {
-    player.vy = 0;
-    player.onGround = true;
-    const speed = 120;
-    player.vx = input.left ? -speed : input.right ? speed : 0;
-    player.x += player.vx * dt;
-    if (player.x < 0) {
-      underground.screen = (underground.screen + 1) % underground.exits.length;
-      player.x = BASE_W - 20;
-    }
-    if (player.x > BASE_W) {
-      underground.screen = (underground.screen + 1) % underground.exits.length;
-      player.x = 20;
-    }
-    if (input.up) {
-      const exitX = 80 + underground.exits[underground.screen] * 30;
-      if (Math.abs(player.x - exitX) < 16) {
-        underground.active = false;
-        screenIndex = (screenIndex + 4 + underground.screen) % world.length;
-        player.x = exitX;
-        player.y = GROUND_Y - 24;
-      }
-    }
-  };
-
-  const update = (dt) => {
-    if (state !== "playing") return;
-    timeLeft -= dt;
-    if (timeLeft <= 0) {
-      state = "gameover";
-      if (!scoreSubmitted) {
-        submitFinalScore({
-          board: getBoardIdForGame("junglejumper", "classic", "normal"),
-          score,
-          runMs: Math.floor(performance.now() - runStart),
-        }).catch(() => {});
-        scoreSubmitted = true;
-      }
-      scoreOverlay.refresh();
-      audio.stopMusic();
-    }
-
-    if (treasuresRemaining <= 0) {
-      state = "gameover";
-      if (!scoreSubmitted) {
-        submitFinalScore({
-          board: getBoardIdForGame("junglejumper", "classic", "normal"),
-          score,
-          runMs: Math.floor(performance.now() - runStart),
-        }).catch(() => {});
-        scoreSubmitted = true;
-      }
-      scoreOverlay.refresh();
-      audio.stopMusic();
-    }
-
-    player.invuln = Math.max(0, player.invuln - dt);
-
-    if (underground.active) {
-      updateUnderground(dt);
-      return;
-    }
-
-    const screen = currentScreen();
-
-    if (player.swing) {
-      player.swing.angVel += -0.9 * Math.sin(player.swing.angle) * dt;
-      player.swing.angle += player.swing.angVel;
-      player.x = player.swing.anchorX + Math.sin(player.swing.angle) * player.swing.length;
-      player.y = player.swing.anchorY + Math.cos(player.swing.angle) * player.swing.length;
-      if (!input.up) {
-        player.swing = null;
-        player.vx = Math.cos(player.swing?.angle || 0) * 160;
-        player.vy = -220;
-      }
-      return;
-    }
-
-    const moveSpeed = 140;
-    if (input.left) player.vx = -moveSpeed;
-    else if (input.right) player.vx = moveSpeed;
-    else player.vx = 0;
-
-    if (input.up && player.onGround) {
-      player.vy = -220;
-      player.onGround = false;
-      audio.playTone({ freq: 420, duration: 0.05 });
-    }
-
-    player.vy += 540 * dt;
-    player.x += player.vx * dt;
-    player.y += player.vy * dt;
-
-    if (player.y >= GROUND_Y - player.h) {
-      player.y = GROUND_Y - player.h;
-      player.vy = 0;
-      player.onGround = true;
-    }
-
-    if (player.x < 0) {
-      screenIndex = (screenIndex - 1 + world.length) % world.length;
-      player.x = BASE_W - 20;
-    }
-    if (player.x > BASE_W) {
-      screenIndex = (screenIndex + 1) % world.length;
-      player.x = 20;
-    }
-
-    screen.treasures.forEach((t) => {
-      if (!t.taken && Math.abs(player.x - t.x) < 16 && Math.abs(player.y - (GROUND_Y - 24)) < 10) {
-        t.taken = true;
-        treasuresRemaining -= 1;
-        score += t.value;
-        audio.playTone({ freq: 520, duration: 0.1 });
-      }
-    });
-
-    if (screen.ladder && input.down && Math.abs(player.x - screen.ladder.x) < 16) {
-      underground.active = true;
-      underground.screen = 0;
-      player.x = screen.ladder.x;
-      player.y = 220;
-      player.vy = 0;
-    }
-
-    screen.pits.forEach((pit) => {
-      if (player.x > pit.x && player.x < pit.x + pit.w && player.y >= GROUND_Y - player.h - 2) {
-        loseLife();
-      }
-    });
-
-    screen.hazards.forEach((h) => {
-      if (h.type === "snake") {
-        h.x += h.dir * h.speed * dt;
-        if (h.x < 80 || h.x > BASE_W - 80) h.dir *= -1;
-        if (Math.abs(player.x - h.x) < 14 && player.onGround) loseLife();
-      }
-      if (h.type === "log") {
-        h.x += h.dir * h.speed * dt;
-        if (h.x < 80 || h.x > BASE_W - 80) h.dir *= -1;
-        if (player.x > h.x && player.x < h.x + h.w && player.y >= GROUND_Y - player.h - 2) {
-          loseLife();
-        }
-      }
-      if (h.type === "croc") {
-        h.phase += dt;
-        if (player.x > h.x && player.x < h.x + h.w && player.y >= GROUND_Y - player.h - 2) {
-          const safeHead = Math.abs((player.x - h.x) % 60) < 20 && Math.sin(h.phase * 2) > -0.2;
-          if (!safeHead) loseLife();
-        }
-      }
-    });
-
-    if (screen.vine && input.up && Math.abs(player.x - screen.vine.x) < 18 && player.y < 120) {
-      player.swing = {
-        anchorX: screen.vine.x,
-        anchorY: screen.vine.anchorY,
-        length: screen.vine.length,
-        angle: Math.PI / 4,
-        angVel: 0,
-      };
-    }
-  };
-
-  const drawPlayer = () => {
-    ctx.fillStyle = player.invuln > 0 ? "rgba(255,255,255,0.6)" : "#f2f6ff";
-    ctx.fillRect(player.x - player.w / 2, player.y, player.w, player.h);
-    ctx.fillStyle = "#0b1118";
-    ctx.fillRect(player.x - 6, player.y + 6, 12, 6);
-  };
-
-  const draw = () => {
-    clear();
-    ctx.fillStyle = "#0b1118";
-    ctx.fillRect(0, 0, BASE_W, BASE_H);
-
-    ctx.fillStyle = "#15304a";
-    ctx.fillRect(0, GROUND_Y, BASE_W, BASE_H - GROUND_Y);
-
-    if (underground.active) {
-      ctx.fillStyle = "#101820";
-      ctx.fillRect(0, 200, BASE_W, 120);
-      const exitX = 80 + underground.exits[underground.screen] * 30;
-      ctx.fillStyle = "#6ef0c4";
-      ctx.fillRect(exitX - 6, 200, 12, 60);
-      drawPlayer();
-    } else {
-      const screen = currentScreen();
-      screen.pits.forEach((pit) => {
-        ctx.fillStyle = "#0c0f14";
-        ctx.fillRect(pit.x, GROUND_Y, pit.w, 60);
-      });
-
-      screen.hazards.forEach((h) => {
-        if (h.type === "log") {
-          ctx.fillStyle = "#c98d4a";
-          ctx.fillRect(h.x, GROUND_Y + 10, h.w, 12);
-          ctx.fillStyle = "#7c4e20";
-          ctx.fillRect(h.x + 6, GROUND_Y + 14, h.w - 12, 4);
-        }
-        if (h.type === "croc") {
-          ctx.fillStyle = "#5ab0ff";
-          ctx.fillRect(h.x, GROUND_Y + 8, h.w, 14);
-          ctx.fillStyle = "#0b1118";
-          ctx.fillRect(h.x + 6, GROUND_Y + 12, h.w - 12, 6);
-        }
-        if (h.type === "snake") {
-          ctx.fillStyle = "#ff6f91";
-          ctx.fillRect(h.x - 10, GROUND_Y - 10, 20, 8);
-        }
-      });
-
-      screen.treasures.forEach((t) => {
-        if (!t.taken) {
-          ctx.fillStyle = "#ffd166";
-          ctx.fillRect(t.x - 8, GROUND_Y - 26, 16, 16);
-        }
-      });
-
-      if (screen.vine) {
-        ctx.strokeStyle = "#6ef0c4";
-        ctx.beginPath();
-        ctx.moveTo(screen.vine.x, screen.vine.anchorY);
-        ctx.lineTo(screen.vine.x, screen.vine.anchorY + screen.vine.length);
-        ctx.stroke();
-      }
-
-      if (screen.ladder) {
-        ctx.fillStyle = "#6ef0c4";
-        ctx.fillRect(screen.ladder.x - 6, GROUND_Y - 50, 12, 50);
-      }
-
-      drawPlayer();
-    }
-
-    ctx.fillStyle = "#e6edf6";
-    ctx.font = "14px 'Avenir Next', sans-serif";
-    ctx.fillText(`Score ${score}`, 12, 22);
-    ctx.fillText(`High ${highScore}`, 130, 22);
-    ctx.fillText(`Lives ${lives}`, 260, 22);
-    ctx.fillText(`Time ${Math.ceil(timeLeft)}`, 360, 22);
-    ctx.fillText(`Treasures ${treasuresRemaining}`, 460, 22);
-
-    if (state === "start") {
-      ctx.fillStyle = "rgba(0,0,0,0.7)";
-      ctx.fillRect(0, 0, BASE_W, BASE_H);
-      ctx.fillStyle = "#f2f6ff";
-      ctx.font = "20px 'Avenir Next', sans-serif";
-      ctx.fillText("Press Enter", 260, 200);
-      ctx.font = "12px 'Avenir Next', sans-serif";
-      ctx.fillText("Arrows move • Up jump • Down enter ladder", 200, 225);
-      scoreOverlay.show("Top Scores", "Last 7 days");
-    }
-
-    if (state === "gameover") {
-      ctx.fillStyle = "rgba(0,0,0,0.7)";
-      ctx.fillRect(0, 0, BASE_W, BASE_H);
-      ctx.fillStyle = "#f2f6ff";
-      ctx.font = "20px 'Avenir Next', sans-serif";
-      ctx.fillText("Game Over", 260, 200);
-      scoreOverlay.show("Top Scores", "Last 7 days");
-    }
-    if (state === "playing") {
-      scoreOverlay.hide();
-    }
-  };
-
-  const onKeyDown = (event) => {
-    if (event.key === "Enter") {
-      if (state !== "playing") reset();
-      return;
-    }
-    if (state !== "playing") return;
-    if (event.key === "ArrowLeft") input.left = true;
-    if (event.key === "ArrowRight") input.right = true;
-    if (event.key === "ArrowUp") input.up = true;
-    if (event.key === "ArrowDown") input.down = true;
-  };
-
-  const onKeyUp = (event) => {
-    if (event.key === "ArrowLeft") input.left = false;
-    if (event.key === "ArrowRight") input.right = false;
-    if (event.key === "ArrowUp") input.up = false;
-    if (event.key === "ArrowDown") input.down = false;
-  };
-
-  document.addEventListener("keydown", onKeyDown);
-  document.addEventListener("keyup", onKeyUp);
-
-  let stopLoop = startLoop({ step: update, render: draw, isActive: () => content.isConnected });
-
-  const destroy = () => {
-    document.removeEventListener("keydown", onKeyDown);
-    document.removeEventListener("keyup", onKeyUp);
-    stopLoop?.();
-    audio.destroy();
-  };
-
-  const observer = new MutationObserver(() => {
-    if (!content.isConnected) {
-      observer.disconnect();
-      destroy();
-    }
-  });
-  observer.observe(document.body, { childList: true, subtree: true });
-
-  osAPI?.registerAppMenu?.("junglejumper", {
-    appName: "Jungle Jumper",
-    menus: [
-      {
-        title: "Jungle Jumper",
-        items: [
-          { label: "Reset", onClick: reset },
-          {
-            label: "Difficulty: Easy",
-            type: "radio",
-            checked: settings.difficulty === "easy",
-            onToggle: () => {
-              settings.difficulty = "easy";
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "Difficulty: Normal",
-            type: "radio",
-            checked: settings.difficulty === "normal",
-            onToggle: () => {
-              settings.difficulty = "normal";
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "Difficulty: Hard",
-            type: "radio",
-            checked: settings.difficulty === "hard",
-            onToggle: () => {
-              settings.difficulty = "hard";
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "SFX",
-            type: "checkbox",
-            checked: settings.sfx,
-            onToggle: (value) => {
-              settings.sfx = value;
-              audio.setSfxEnabled(value);
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-            },
-          },
-          {
-            label: "Music",
-            type: "checkbox",
-            checked: settings.music,
-            onToggle: (value) => {
-              settings.music = value;
-              audio.setMusicEnabled(value);
-              localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-              if (settings.music && state === "playing") audio.startMusic([220, 196, 174, 196], 0.3);
-            },
-          },
-        ],
-      },
+  } catch {}
+};
+function clear() {
+  active.clear();
+  press = power = false;
+  pad.forEach((b) => b.classList.remove("down"));
+}
+function menu(kind, headline, subtitle, info, buttons) {
+  screen = kind;
+  clear();
+  cancelAnimationFrame(frame);
+  $("hud").hidden = $("pause").hidden = true;
+  $("cover").hidden = false;
+  $("heading").replaceChildren();
+  for (const word of headline.split(" ")) {
+    $("heading").append(word, document.createElement("br"));
+  }
+  $("area").textContent = subtitle;
+  $("info").textContent = info;
+  $("actions").replaceChildren(
+    ...buttons.map(([name, fn]) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = fn;
+      return b;
+    }),
+  );
+  draw();
+}
+function title() {
+  const old = read("trail"),
+    has = old && old.camp > 2;
+  state = run();
+  state.x = 4.2;
+  const buttons = [
+    [has ? "Continue" : "Expedition", () => start("expedition", has ? old : {})],
+    ["Arcade", () => start("arcade")],
+    ["How to play", help],
+  ];
+  if (has) buttons.push(["New trek", () => start("expedition")]);
+  menu(
+    "title",
+    "Jungle Jumper",
+    "Emerald Wilds",
+    "Wake the jungle, find three lost relics and outrun the flood.",
+    buttons,
+  );
+}
+function help() {
+  menu(
+    "help",
+    "Trail guide",
+    "Emerald Wilds",
+    touch.matches
+      ? "Move with ◀ ▶. Hold Jump to leap and catch the vine. Release over the far bank. Tap Bloom at the pink flower. Flags save your trek. Arcade gives you 3 lives and 110 seconds."
+      : "Move with A/D or ← →. Hold Space to leap and catch the vine. Release over the far bank. Press E to bloom. Esc pauses. Gamepad uses stick, A and X. Flags save your trek. Arcade gives you 3 lives and 110 seconds.",
+    [["Back", title]],
+  );
+}
+function start(mode, data = {}) {
+  state = run(mode, data);
+  until = 0;
+  if (mode === "expedition") save("trail", snapshot(state));
+  play();
+}
+function play() {
+  if (portrait.matches) return;
+  clear();
+  catchHeld = state.swing;
+  audio();
+  screen = "play";
+  $("cover").hidden = true;
+  $("pause").hidden = $("hud").hidden = false;
+  last = performance.now();
+  acc = 0;
+  hud();
+  draw();
+  frame = requestAnimationFrame(loop);
+}
+function pause() {
+  clear();
+  mute();
+  if (screen !== "play") return;
+  menu(
+    "pause",
+    "Paused",
+    "Emerald Wilds",
+    `Score ${score(state)} · ${countRelics(state)} of 3 relics. ` +
+      (state.mode === "arcade" ? "Leaving ends this run." : "Your last flag is saved."),
+    [
+      ["Resume", play],
+      ["Leave trail", title],
     ],
-  });
-
-  return {
-    title: "Jungle Jumper",
-    width: 700,
-    height: 420,
-    aspectRatio: BASE_W / BASE_H,
-    content,
-    onSuspend: () => {
-      stopLoop?.();
-      audio.stopMusic();
-    },
-    onResume: () => {
-      stopLoop = startLoop({ step: update, render: draw, isActive: () => content.isConnected });
-      if (settings.music && state === "playing") audio.startMusic([220, 196, 174, 196], 0.3);
-    },
-    reset,
-    destroy,
+  );
+}
+$("pause").onclick = pause;
+function finish() {
+  const won = state.status === "won",
+    n = score(state),
+    mode = state.mode,
+    record = Number(read(mode)) || 0;
+  if (mode === "expedition") save("trail", null);
+  save(mode, Math.max(record, n));
+  try {
+    window.GameScores?.record({ game: "jungle-jumper", mode, value: n });
+  } catch {}
+  if (sound) chime(state.status);
+  menu(
+    "end",
+    won ? "Trail clear" : "Try again",
+    won ? "Emerald Wilds complete" : state.lives ? "Time ran out" : "Out of lives",
+    `${countRelics(state)} / 3 relics · ${Math.floor(state.elapsed)}s · ${state.falls} falls. Score ${n} · Best ${Math.max(n, record)}`,
+    [
+      ["Play again", () => start(mode)],
+      ["Title", title],
+    ],
+  );
+}
+function hint() {
+  const { x, y, swing, t, awake, escape, wait } = state;
+  if (wait) return "Back to the flag";
+  if (swing && catchHeld) return "Hold Jump again to control the vine";
+  if (swing) return vineTip(state.swingTime).x > 38 ? "Release now!" : "Hold for the far bank";
+  if (x > 26.8 && x < 36) return "Hold jump near the edge to catch the vine";
+  if (x > 78 && !awake && x < 94)
+    return touch.matches ? "Tap Bloom to grow a bridge" : "Press E to grow a bridge";
+  if (escape) return "Flood! Run right →";
+  if (state.elapsed < until) return notice;
+  if (x < 7) return touch.matches ? "Run right · Hold Jump for distance" : "Move → or D · Hold Space to jump";
+  if (x > 11 && x < 14.6) return "Leap over the viper";
+  if (x > 45 && x < 50) return "A hidden trail lies below";
+  if (y < -2) return "Follow the crystals →";
+  if (x > 69 && x < 76 && y < 0) return "Jump up the steps →";
+  if (x > 119) return "Beyond the arch, keep moving!";
+  return "";
+}
+function hud() {
+  const set = (id, v) => {
+    if ($(id).textContent !== v) $(id).textContent = v;
   };
+  set("score", String(score(state)).padStart(5, "0"));
+  set("relics", "◆ " + countRelics(state) + "/3");
+  set(
+    "clock",
+    state.mode === "arcade" ? "♥ " + state.lives + "  ·  " + Math.ceil(110 - state.elapsed) + "s" : "",
+  );
+  set("hint", hint());
+  set("jump", state.swing && !catchHeld && state.x > 38 ? "Let go" : state.swing ? "Hold" : "Jump");
+  $("power").hidden = state.awake || state.x < 78 || state.x > 94;
+  $("progress").style.width = Math.min(100, (100 * state.x) / FINISH) + "%";
 }
-
-let instance;
-export function init(container, appContext) {
-  instance = createApp(appContext);
-  container.appendChild(instance.content);
-  return instance;
+const held = (k) => [...active.values()].includes(k);
+function loop(now) {
+  if (screen !== "play") return;
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+  last = now;
+  acc += dt;
+  if (!controller()) return;
+  if (sound) percussion(state.escape);
+  const dir = Number(held("right")) - Number(held("left")),
+    jump = held("jump") || catchHeld;
+  while (acc >= STEP) {
+    tick(state, { dir, jump, press, power });
+    press = power = false;
+    acc -= STEP;
+  }
+  for (const e of state.events) {
+    if (sound) chime(e);
+    if (e === "camp" || ["Sun", "Tide", "Sky"].includes(e)) {
+      if (state.mode === "expedition") save("trail", snapshot(state));
+      notice = e === "camp" ? "Checkpoint" : e + " relic found!";
+      until = state.elapsed + 1.4;
+    }
+  }
+  state.events.length = 0;
+  if (state.status !== "play") {
+    finish();
+    return;
+  }
+  hud();
+  draw(dt);
+  frame = requestAnimationFrame(loop);
 }
-export function start() {
-  instance?.onResume?.();
+function controller() {
+  let gamepad;
+  try {
+    gamepad = Array.from(navigator.getGamepads?.() || []).find((g) => g?.mapping === "standard");
+  } catch {
+    return true;
+  }
+  const down = (n) => gamepad?.buttons[n]?.pressed;
+  for (const [key, on] of [
+    ["left", down(14) || gamepad?.axes[0] < -0.35],
+    ["right", down(15) || gamepad?.axes[0] > 0.35],
+    ["jump", down(0)],
+    ["power", down(2)],
+  ]) {
+    if (on) setKey("pad" + key, key);
+    else if (active.has("pad" + key)) release("pad" + key);
+  }
+  if (down(9)) {
+    pause();
+    return false;
+  }
+  return true;
 }
-export function pause() {
-  instance?.onSuspend?.();
+function setKey(id, key) {
+  if (screen !== "play" || active.get(id) === key) return;
+  active.set(id, key);
+  if (key === "jump") {
+    press = true;
+    catchHeld = false;
+  }
+  if (key === "power") power = true;
+  pad.forEach((b) => b.classList.toggle("down", held(b.dataset.key)));
 }
-export function resume() {
-  instance?.onResume?.();
+function release(id) {
+  active.delete(id);
+  pad.forEach((b) => b.classList.toggle("down", held(b.dataset.key)));
 }
-export function reset() {
-  instance?.reset?.();
+for (const b of pad) {
+  b.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    b.setPointerCapture(e.pointerId);
+    setKey(e.pointerId, b.dataset.key);
+  };
+  b.onpointermove = (e) => {
+    if (!active.has(e.pointerId) || !["left", "right"].includes(b.dataset.key)) return;
+    const key = document.elementFromPoint(e.clientX, e.clientY)?.dataset.key;
+    setKey(e.pointerId, key === "left" || key === "right" ? key : "neutral");
+  };
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+    b.addEventListener(type, (e) => release(e.pointerId));
 }
-export function destroy() {
-  instance?.destroy?.();
-  instance = null;
+const keys = {
+  ArrowLeft: "left",
+  KeyA: "left",
+  ArrowRight: "right",
+  KeyD: "right",
+  Space: "jump",
+  ArrowUp: "jump",
+  KeyW: "jump",
+  KeyE: "power",
+  ArrowDown: "power",
+};
+addEventListener("keydown", (e) => {
+  if (portrait.matches || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.code === "Escape" && !e.repeat) {
+    if (screen === "pause") play();
+    else if (screen === "help") title();
+    else if (screen === "play") pause();
+    return;
+  }
+  if (e.code === "Enter" && screen !== "play" && !e.repeat && e.target.tagName !== "BUTTON") {
+    $("actions").firstChild?.click();
+    return;
+  }
+  if (screen === "play" && keys[e.code]) {
+    e.preventDefault();
+    if (!e.repeat) setKey(e.code, keys[e.code]);
+  }
+});
+addEventListener("keyup", (e) => release(e.code));
+$("world").addEventListener("playcancel", pause);
+portrait.addEventListener("change", () => {
+  if (portrait.matches) pause();
+  else draw();
+});
+addEventListener("message", (e) => {
+  if (e.origin === location.origin && e.source === parent && e.data?.type === "daemoncade:suspend") pause();
+});
+addEventListener("resize", () => requestAnimationFrame(() => draw()));
+const canvas = document.querySelector("canvas");
+canvas.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  pause();
+  $("info").textContent = "Graphics interrupted. Waiting for recovery…";
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  draw();
+  $("info").textContent = "Graphics restored.";
+});
+try {
+  render = forest(canvas);
+  title();
+} catch (error) {
+  console.error(error);
+  menu("error", "Jungle Jumper", "Graphics unavailable", "Enable WebGL 2 to open the trail.", [
+    ["Retry", () => location.reload()],
+  ]);
 }
