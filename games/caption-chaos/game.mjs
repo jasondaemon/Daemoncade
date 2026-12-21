@@ -29,6 +29,7 @@ let local,
   names = new Map(),
   open = false,
   until = 0,
+  turnSeconds = 0,
   key = "",
   voice = false,
   last = 0;
@@ -88,6 +89,11 @@ function send(op, x = null) {
   if (!local) {
     net.command([v.serial, op, x]);
     return;
+  }
+  // A shared phone has one clock per writer. Never arm the simultaneous room deadline.
+  if (op === "start") {
+    turnSeconds = x[2];
+    x = [x[0], x[1], 0];
   }
   const seq = v.serial;
   if (op === "again") for (const id of local.ids) local.command(id, [seq, op, null]);
@@ -231,7 +237,7 @@ function setup() {
     "time",
     local ? "Writing time per person" : "Writing time",
     [60, 30, 90, 0].map((x) => [x, x ? x + " seconds" : "Unlimited"]),
-    local ? 0 : v.opts[2],
+    local ? turnSeconds : v.opts[2],
   );
   box.append(primary("Start game", () => send("start", [mode.value, +rounds.value, +time.value]), "start"));
 }
@@ -345,7 +351,7 @@ function turns() {
         "I’m ready",
         () => {
           open = true;
-          until = v.phase === "write" && v.opts[2] ? Date.now() + v.opts[2] * 1000 : 0;
+          until = v.phase === "write" && turnSeconds ? Date.now() + turnSeconds * 1000 : 0;
           render();
           clock();
         },

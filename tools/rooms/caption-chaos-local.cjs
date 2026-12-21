@@ -83,6 +83,17 @@ const { chromium } = require("playwright"),
     assert.equal(await p.locator(".save").count(), 5);
     await p.tap("#again");
     await p.waitForSelector("#start");
+    await p.clock.install();
+    await p.selectOption("#time", "30");
+    await p.tap("#start");
+    await p.tap("#take");
+    await p.clock.fastForward(31000);
+    await p.waitForSelector("#take");
+    await p.clock.fastForward(40000);
+    await p.tap("#take");
+    await p.fill("#caption", "Second person still has a full turn");
+    await p.tap("#lock");
+    await p.getByText("Pass to Player 3").waitFor();
     assert.deepEqual(errors, []);
     console.log("Shared phone, keyboard, touch, export, gallery and replay passed");
   } finally {
