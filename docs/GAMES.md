@@ -8,6 +8,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
+| <img src="../games/caption-chaos/icon-v1.png" width="48" height="48" alt=""> | [Caption Chaos](../games/caption-chaos/) | `1.0.0` | Yes | Write a ridiculous caption, vote for your favorite and save the winning cartoon. Play on your phones or pass one around. |
 | <img src="../games/hollow-creek/icon.png" width="48" height="48" alt=""> | [Midnight in Hollow Creek](../games/hollow-creek/) | `1.0.0` | Yes | Find the Mafia before they take over Hollow Creek. Secret roles, moonlit mischief and a town meeting full of suspects. Play together or over a call. |
 | <img src="../games/mindtwins/icon.png" width="48" height="48" alt=""> | [MindTwins](../games/mindtwins/) | `1.0.0` | Yes | Fill in the missing word and try to match exactly one friend. Play on your own phones or pass one around. |
 | <img src="../games/squigglekin/icon.png" width="48" height="48" alt=""> | [Squigglekin](../games/squigglekin/) | `1.0.0` | Yes | Draw words, phrases or movie titles for your team. Type guesses or shout them out before the other team can steal. |
@@ -43,7 +44,6 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
-| <img src="../games/caption-chaos/icon.png" width="48" height="48" alt=""> | [Caption Chaos](../games/caption-chaos/) | `1.0.0-beta.1` | Yes | Write a ridiculous caption, vote for your favorite and save the winning cartoon. Play on your phones or pass one around. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
 ## Alpha

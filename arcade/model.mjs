@@ -10,6 +10,7 @@ export const SPOTLIGHT = [
   "casey",
 ];
 export const ART = {
+  "caption-chaos": { image: "games/caption-chaos/cover-v1.webp", tile: true },
   meddle: {
     image: "arcade/assets/meddle-stage-v1.webp",
     position: "38% 50%",

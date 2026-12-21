@@ -48,7 +48,7 @@ async function run() {
     const h = await fresh(0);
     await h.goto(base);
     await h.uncheck("#show-alpha", { force: true });
-    await h.check("#show-beta", { force: true });
+    await h.uncheck("#show-beta", { force: true });
     await h.click("#multiplayer-filter");
     await h.click("[data-slug=caption-chaos].game-tile");
     await h.click("#host-room");

@@ -3,8 +3,8 @@
     {
       "title": "Caption Chaos",
       "slug": "caption-chaos",
-      "version": "1.0.0-beta.1",
-      "release_stage": "beta",
+      "version": "1.0.0",
+      "release_stage": "stable",
       "order": 33,
       "category": "Party",
       "source": "Daemoncade",
@@ -15,7 +15,7 @@
       "summary": "Write a ridiculous caption, vote for your favorite and save the winning cartoon. Play on your phones or pass one around.",
       "accent": "gold",
       "mark": "!",
-      "icon": "icon.png",
+      "icon": "icon-v1.png",
       "metric": "score",
       "multiplayer": {
         "online": true,

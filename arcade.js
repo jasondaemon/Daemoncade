@@ -15,7 +15,7 @@ import {
   artURL,
   releaseStage,
   multiplayerKind,
-} from "./arcade/model.mjs?v=release-filters-2";
+} from "./arcade/model.mjs?v=release-filters-3";
 
 const $ = (selector) => document.querySelector(selector);
 const shelf = $("#games"),
@@ -269,7 +269,7 @@ function tile(game) {
   image.alt = "";
   image.loading = "lazy";
   image.decoding = "async";
-  image.src = iconURL(game);
+  image.src = ART[game.slug]?.tile ? artURL(game) : iconURL(game);
   image.onerror = () =>
     image.replaceWith(span("tile-placeholder", game.title[0]));
   cover.append(image, span("tile-badge", "SELECTED"));

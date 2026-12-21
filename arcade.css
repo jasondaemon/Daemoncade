@@ -1046,6 +1046,9 @@ dialog::backdrop {
     bottom: auto;
     right: 0;
   }
+  .stage[data-game="caption-chaos"] .stage-art {
+    height: min(60vw, 66%);
+  }
   .stage-art:after,
   .stage.wide-art .stage-art:after {
     background:
