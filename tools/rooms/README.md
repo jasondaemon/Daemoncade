@@ -345,3 +345,12 @@ a town win and rematch. Five seats also checks host and guest reloads.
 
 Hollow Creek uses server moderation. Deploy the moderator and allowlist together.
 See the [release handoff](../../games/hollow-creek/README.md) before promotion.
+
+### Caption Chaos
+
+Use `node tools/rooms/caption-chaos-local.cjs http://127.0.0.1:18564/`
+against a static server for one-phone play, voting, PNG download and rematch.
+Run `node tools/rooms/caption-chaos.cjs 3` and `node tools/rooms/caption-chaos.cjs 12`
+separately on the dev LAN with Playwright and Chrome. These use temporary rooms.
+The three-player test also reloads the host and a guest during writing.
+See [production handoff](../../games/caption-chaos/README.md) for relay requirements.

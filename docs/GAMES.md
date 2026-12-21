@@ -43,6 +43,7 @@ This page is generated from the per-game `game.json` files by `./scripts/build-c
 
 | Icon | Game | Version | Mobile | About |
 | --- | --- | --- | --- | --- |
+| <img src="../games/caption-chaos/icon.png" width="48" height="48" alt=""> | [Caption Chaos](../games/caption-chaos/) | `1.0.0-beta.1` | Yes | Write a ridiculous caption, vote for your favorite and save the winning cartoon. Play on your phones or pass one around. |
 | <img src="../games/pinball/icon.webp" width="48" height="48" alt=""> | [Pinball](../games/pinball/) | `1.0.0-beta.3.1` | Yes | Midnight Run: a 3D arcade pinball table with animated dot-matrix scoring, ramps, missions, and three-ball multiball. |
 
 ## Alpha

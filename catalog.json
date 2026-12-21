@@ -1,6 +1,28 @@
 {
   "games": [
     {
+      "title": "Caption Chaos",
+      "slug": "caption-chaos",
+      "version": "1.0.0-beta.1",
+      "release_stage": "beta",
+      "order": 33,
+      "category": "Party",
+      "source": "Daemoncade",
+      "players": "3–12 players",
+      "controls": "Touch or keyboard",
+      "orientation": "auto",
+      "mobile_ready": true,
+      "summary": "Write a ridiculous caption, vote for your favorite and save the winning cartoon. Play on your phones or pass one around.",
+      "accent": "gold",
+      "mark": "!",
+      "icon": "icon.png",
+      "metric": "score",
+      "multiplayer": {
+        "online": true,
+        "protocol": "1.0.0"
+      }
+    },
+    {
       "title": "Midnight in Hollow Creek",
       "slug": "hollow-creek",
       "version": "1.0.0",

@@ -1,7 +1,7 @@
 import {readName,saveName,recordRound} from "../profile.mjs";
 import {codePattern,consumeInvite,inviteURL,shareInvite} from "./invite.mjs";
 import {channel,enabled} from "./channel.mjs?v=resume-1";
-import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=r52";
+import {readSessions,saveSession,removeSession} from "./sessions.mjs?v=r53";
 import {nickname,label,acceptPartyInput,canRestart,partyState,readParty} from "./party.mjs";
 const $=s=>document.querySelector(s);
 const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n};
@@ -74,7 +74,7 @@ export function openLobby(action,game){
     ended=true;removeEventListener("pagehide",hide);removeEventListener("pageshow",show);game.stop();clearTimeout(pendingUpdate);
     field.remove();$("#room-rules").hidden=true;party.names.clear();input.value="";
     title.textContent=started?"Room closed":"Room unavailable";
-    note.textContent=({player_left:"A player left Hollow Creek. The secret roles have been cleared.",rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the room code and your connection, then try again.";
+    note.textContent=({player_left:"A player left the game. The room has been cleared.",rejected:"The host declined your request.",removed:"The host removed you.",expired:"Your room or reconnect window expired.",host_left:"The host left the room.",host_closed:"The host closed the room.",capacity:"The match exceeded the relay limit.",started:"The match has already started."})[reason]||"Check the room code and your connection, then try again.";
     body.replaceChildren(...(started?[]:[button("Try again",()=>location.reload())]));
     $("#room-exit").onclick=exit;
     if(!dialog.open)dialog.showModal();
@@ -267,7 +267,8 @@ export function openLobby(action,game){
         begin();
         if(!host())announce();
         break;
-      case "creek.view":if(started&&game.moderated)game.view(m.payload);return;
+      case "caption.view": if(started&&game.slug==="caption-chaos")game.view(m.payload);return;
+      case "creek.view":if(started&&game.slug==="hollow-creek")game.view(m.payload);return;
       case "game.input":{
         if(!started||!host()||!Array.isArray(m.payload))return;
         const voting = !party.finished && game.awaitingRematch?.() ? {...party,finished:true} : party;
