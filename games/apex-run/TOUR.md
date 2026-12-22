@@ -6,7 +6,7 @@ Open the game from the Racing category, or open the game directory directly. Cho
 
 - W or up accelerates. A and D or left and right steer. S or down brakes. Release and press again at a stop to reverse.
 - Space slides the rear wheels. In flight it damps rotation. R retries. Backspace recovers at a gate and invalidates the time. Escape opens settings. G cycles available ghosts. M mutes.
-- On a phone rotate to landscape. Hold the arrows and gas with separate thumbs. Brake, drift and retry have independent buttons. Settings offers auto gas, tilt on supported devices, three cameras and gate recovery.
+- On a phone rotate to landscape. Tap Fullscreen before starting or use the corner icon beside Settings during a run. Apex requests a landscape lock when supported. If fullscreen is unavailable, open the game from the Home Screen. Touch driving uses a fixed field of view and reserves two-finger gestures for the controls. Hold the arrows and gas with separate thumbs. Brake, drift and retry have independent buttons. Settings offers auto gas, tilt on supported devices, three cameras and gate recovery.
 - On a standard gamepad use the stick or D-pad, right trigger or A for gas, left trigger or B to brake, X to drift, Y to restart, left bumper for recovery and Start for settings. Use touch or mouse for menus.
 - Green strips accelerate, yellow adds grip, brown reduces it, ice blue is slippery and red cuts power. Grass slows you down.
 - Practice runs sectors in order and never awards medals. A timed run must cross all gates in order without recovery or interruption. Retrying starts a fresh attempt.
