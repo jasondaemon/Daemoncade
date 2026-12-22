@@ -466,8 +466,15 @@ p {
   font-size: 0.82em;
   text-transform: uppercase;
 }
+#cover[data-menu="end"] #panel {
+  width: 100%;
+  container-type: inline-size;
+}
 #cover[data-menu="end"] h1 {
-  font-size: min(10vw, 14vh);
+  /* Keep the deliberate line break between words, even on tall displays. */
+  white-space: nowrap;
+  font-size: min(10vw, 14vh, 100px);
+  font-size: min(10vw, 14vh, 17cqi);
 }
 #cover[data-menu="end"] p {
   line-height: 1.5;
