@@ -21,9 +21,9 @@ import {
 import { arcadeResult, nextGoal, objective } from "./progress.js?v=12";
 import { trails } from "./trails.js?v=12";
 import { journal, checkpoint, complete, total } from "./journal.js?v=12";
-import { forest } from "./forest.js?v=12";
+import { forest } from "./forest.js?v=13";
 import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=12";
-import { unlock, mute, chime, percussion } from "./music.js?v=8";
+import { unlock, mute, chime, soundtrack } from "./music.js?v=13";
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia("(pointer: coarse) and (hover: none)"),
   rotateRequired = matchMedia("(pointer: coarse) and (hover: none) and (orientation: portrait)"),
@@ -956,7 +956,7 @@ function loop(now) {
   last = now;
   acc += dt;
   if (!controller()) return;
-  if (sound) percussion(state.escape, state.level, state.trail.chapter);
+  if (sound) soundtrack(state.escape, state.trail.world ?? state.level);
   const dir = Number(held("right")) - Number(held("left")),
     jump = held("jump") || catchHeld;
   while (acc >= STEP) {

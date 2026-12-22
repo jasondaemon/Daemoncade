@@ -138,3 +138,21 @@ Slide and Dive using touch input. Long playthroughs use an instrumented
 30 Hz clock and automated controls, rendering at gates and result screens
 to limit the cost of software WebGL. This is a reachability check. Use
 hardware playtesting to judge pacing and difficulty.
+
+## World music and weather
+
+Each world has a 64-bar original score synthesized in the browser. Gates
+and retries in the same world keep the phrase moving. Escapes add drums
+and speed up the current tune. The sound toggle controls music and effects.
+
+| World | Theme | Lead | BPM |
+| --- | --- | --- | --- |
+| Emerald Wilds | Mango Relay | Wooden mallets | 116 |
+| Sunken Gardens | Lotus Ferry | Reed | 98 |
+| Echo Grotto | Understone | Echoing bells | 104 |
+| Cloudspire | Kites Aloft | Pipe | 124 |
+| Ember Vault | Furnace Feet | Brass | 132 |
+| Lost Kingdom | Daybreak Parade | Chimes | 120 |
+
+Rain and embers are cosmetic. Reduced motion hides both. Weather uses
+three depth layers and shares a buffer per layer, including splashes.

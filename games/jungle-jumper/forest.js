@@ -188,6 +188,97 @@ export function forest(canvas, redraw) {
   };
 }
 
+// Each depth band shares one dynamic buffer. Wrap individual drops beyond
+// the camera, keeping their motion independent of jumps and camera pans.
+function weather(scene, trail, random) {
+  const fire = trail.world === 4;
+  if (!fire && trail.stage % 4 !== 2) return;
+  const layers = [0, 1, 2].map((depth) => {
+    const count = fire ? 32 : [104, 67, 28][depth];
+    const geometry = new T.BufferGeometry();
+    const positions = new T.BufferAttribute(new Float32Array(count * 9 * (depth === 1 && !fire ? 2 : 1)), 3);
+    positions.setUsage(T.DynamicDrawUsage);
+    geometry.setAttribute("position", positions);
+    const material = new T.MeshBasicMaterial({
+      color: fire ? [0xff7932, 0xffaf44, 0xffeb8c][depth] : [0x9ad8e9, 0xcaf1ff, 0xe7fcff][depth],
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      fog: false,
+    });
+    material.forceSinglePass = true;
+    const mesh = new T.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    mesh.position.z = [-3.2, -0.85, 1.4][depth];
+    scene.add(mesh);
+    const drops = Array.from({ length: count }, () => ({
+      x: random(),
+      y: random(),
+      phase: random() * 6.28,
+      speed: (0.78 + random() * 0.5) * (fire ? 1.1 + depth * 0.52 : 7 + depth * 3.6),
+      length: (0.6 + random() * 0.75) * (fire ? 0.09 : 0.24 + depth * 0.13),
+      radius: (0.75 + random() * 0.5) * (fire ? 0.033 : 0.012 + depth * 0.005),
+    }));
+    return { mesh, positions, drops, depth };
+  });
+  const banks = trail.ground.filter(([, , , kind]) => !["crack", "croc", "ferry"].includes(kind));
+  const wrap = (a, size) => a - size * Math.floor(a / size) - size / 2;
+  return {
+    release() {
+      for (const { mesh } of layers) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+    },
+    draw(t, X, Y, width, height, reduce) {
+      const gust = 0.15 + 0.105 * Math.sin(t * 0.83) + 0.059 * Math.sin(t * 1.61);
+      const drift = 0.15 * t - (0.105 / 0.83) * Math.cos(t * 0.83) - (0.059 / 1.61) * Math.cos(t * 1.61);
+      const shower = 0.84 + 0.17 * Math.sin(t * 0.47) + 0.1 * Math.sin(1.23 * t);
+      const w = width + 2,
+        h = height + 4;
+      for (const { mesh, positions, drops, depth } of layers) {
+        mesh.visible = !reduce;
+        if (reduce) continue;
+        mesh.position.set(X, Y, mesh.position.z);
+        mesh.material.opacity = fire ? 0.68 : [0.23, 0.46, 0.28][depth] * shower;
+        const parallax = 0.6 + depth * 0.24;
+        let i = 0;
+        for (const d of drops) {
+          const sway = Math.sin(t * 1.7 + d.phase);
+          const x = wrap(d.x * w - X * parallax + (fire ? sway * 0.48 : d.speed * drift), w);
+          const y = wrap(d.y * h - Y + d.speed * t * (fire ? 1 : -1), h);
+          // The middle band hits the highest fixed platform below the drop.
+          if (depth === 1 && !fire) {
+            let surface = -Infinity;
+            for (const bank of banks) {
+              if (X + x >= bank[0] && X + x <= bank[1]) surface = Math.max(surface, bank[2] - Y);
+            }
+            if (y < surface) {
+              const age = (surface - y) / (d.speed * 0.14);
+              if (age < 1) {
+                const height = surface + 0.55 * age * (1 - age);
+                for (let side = -1; side <= 1; side += 2) {
+                  const px = x + side * 0.21 * age;
+                  positions.setXYZ(i++, px - 0.024, height, 0);
+                  positions.setXYZ(i++, px + 0.024, height, 0);
+                  positions.setXYZ(i++, px - side * 0.065, height - 0.08, 0);
+                }
+              }
+              continue;
+            }
+          }
+          const dx = fire ? 0.026 * sway : -d.length * (gust + 0.035 * sway);
+          positions.setXYZ(i++, x - d.radius, y, 0);
+          positions.setXYZ(i++, x + d.radius, y, 0);
+          positions.setXYZ(i++, x + dx, y + d.length, 0);
+        }
+        mesh.geometry.setDrawRange(0, i);
+        positions.needsUpdate = true;
+      }
+    },
+  };
+}
+
 function makeWorld(renderer, camera, trail, level) {
   const { ground, bridge, items, camps, snakes, vine: VINE, bloom: gap, finish, shrine } = trail;
   let [sky, haze, light, turf, cliff, foamColor, wave] = [
@@ -854,9 +945,11 @@ function makeWorld(renderer, camera, trail, level) {
     new T.PointsMaterial({ color: 0xfffe8f, size: 0.058, transparent: true, opacity: 0.93 }),
   );
   scene.add(sparks);
+  const skyEffects = weather(scene, trail, rand);
   return {
     trail,
     release() {
+      skyEffects?.release();
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();
       });
@@ -940,6 +1033,7 @@ function makeWorld(renderer, camera, trail, level) {
       flood.visible = s.escape && (!custom || level === 1);
       flood.position.set(s.wall + 0.29 * Math.sin(t * 6), Math.sin(t * 5) * 0.5, 0);
       sparks.position.set(Math.sin(t * 0.77), 0.64 * Math.sin(t), 0);
+      skyEffects?.draw(t, X, Y, width, camera.top * 2, reduce);
       renderer.render(scene, camera);
     },
   };
@@ -1347,24 +1441,7 @@ function temple(scene, trail, face) {
       false,
     );
   shield.done();
-  const rain = group(scene),
-    mist = batch(rain);
-  for (let j = 0; j < 94; j++)
-    mist(
-      box,
-      world === 4 ? 0xff9846 : 0xa6e3ef,
-      ((j * 7.31) % 27) - 13,
-      ((j * 2.43) % 17) - 5,
-      -1.6,
-      0.032,
-      world === 4 ? 0.14 : 0.43,
-      0.035,
-      -0.24,
-    );
-  mist.done();
   return (s, t, X, angle, reduce) => {
-    rain.visible = !reduce && (stage % 4 === 2 || world === 4);
-    rain.position.set(X, world === 4 ? (t * 3) % 2 : -((t * 9) % 2), 0);
     boss.visible = s.escape && world !== 1;
     boss.position.set(s.wall, world === 2 ? 0 : 0.17 * Math.sin(t * 12), 0);
     if (s.escape)
