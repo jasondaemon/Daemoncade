@@ -143,11 +143,38 @@ nav button {
 #pad div:first-child {
   position: relative;
 }
-#pad #up {
+#pad #up,
+#pad #down {
   position: absolute;
   bottom: calc(clamp(55px, 10vw, 88px) + 6px);
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+}
+#pad #down {
+  left: auto;
+  right: 0;
+}
+#pad div:last-child {
+  position: relative;
+}
+#pad #shoot,
+#pad #action {
+  position: absolute;
+  bottom: calc(clamp(69px, 12vw, 106px) + 5px);
+  left: 0;
+}
+#pad #action {
+  left: auto;
+  right: 0;
+}
+#pad #shoot {
+  background: #19665ce6;
+  border-color: #72ffd8;
+}
+#pad #shoot.down,
+#pad #slide.down,
+#pad #action.down {
+  background: #ffdc52;
+  color: #16322f;
 }
 #pad button.down {
   background: #ffdc52;
@@ -388,7 +415,12 @@ p {
     display: flex;
     justify-content: flex-end;
   }
+  #pad.ready #action {
+    position: static;
+  }
   #pad.ready div:first-child,
+  #pad.ready #shoot,
+  #pad.ready #slide,
   #pad.ready #jump {
     display: none;
   }

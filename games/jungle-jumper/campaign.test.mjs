@@ -54,11 +54,18 @@ test("legacy saves, independent checkpoints, completion and replay survive reloa
   assert.equal(book.frontier, 1);
   const second = run("expedition", { camp: 62 }, 1);
   second.falls = 2;
+  second.ammo = 1;
+  second.charge = 2;
+  second.out.add(second.trail.snakes[0]);
   checkpoint(book, second);
   checkpoint(book, run());
   book = journal(JSON.parse(JSON.stringify(book)), old);
   assert.equal(book.saves[1].camp, 62);
   assert.equal(book.saves[1].falls, 2);
+  const resumed = run("expedition", book.saves[1], 1);
+  assert.equal(resumed.ammo, 1);
+  assert.equal(resumed.charge, 2);
+  assert.deepEqual(resumed.out, second.out);
   assert.equal(book.entries[0].clean, false);
   for (let i = 1; i < trails.length; i++) {
     const clear = traverse(i);

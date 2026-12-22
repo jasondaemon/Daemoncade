@@ -103,7 +103,7 @@ test("Every opening challenge can be finished, with permanent gear on later trai
         held = k.jump;
         for (let slice = 0; slice < 4; slice++) {
           tick(s, k);
-          k.press = k.action = false;
+          k.press = k.action = k.shoot = k.slide = false;
         }
       }
       assert.equal(s.status, "won", s.trail.pattern);
@@ -122,8 +122,8 @@ test("Rescues, ammunition and a shield survive a flag and a hit consumes protect
   const b = passport(),
     j = journey(b, "adventure"),
     s = enter(b, j);
-  assert.equal(interaction(s), "throw");
-  tick(s, { action: true });
+  assert.equal(interaction(s), null);
+  tick(s, { shoot: true });
   for (let i = 0; i < 40; i++) tick(s, {});
   assert.equal(s.ammo, 1);
   assert.ok(s.task && s.guard && s.out.has(7));
@@ -158,7 +158,7 @@ test("A boar winds up and charges even when the explorer stops", () => {
   assert.ok(offset(p, s)[0] < -2);
 });
 
-test("One Up tap climbs from the foot, even after releasing movement", () => {
+test("Hold Up to climb from the foot and release to hang", () => {
   const s = run("adventure", {}, 0, course(0, "y"));
   s.x = 3;
   tick(s, { up: true });
@@ -168,7 +168,10 @@ test("One Up tap climbs from the foot, even after releasing movement", () => {
   assert.ok(!s.climbing, "Action does not climb");
   tick(s, { up: true });
   assert.equal(s.climbing.x, 10);
-  for (let i = 0; i < 120; i++) tick(s, {});
+  const height = s.y;
+  for (let i = 0; i < 30; i++) tick(s, {});
+  assert.equal(s.y, height);
+  for (let i = 0; i < 120; i++) tick(s, { up: true });
   assert.ok(s.standing && !s.climbing);
   assert.equal(s.y, 3.5);
   assert.equal(s.face, -1);
@@ -320,8 +323,8 @@ test("One tap slides through the spikes from either side without holding a direc
     const s = run("adventure", {}, 0, course(0, "m"));
     s.x = 13 - dir * 5;
     s.face = dir;
-    assert.equal(interaction(s), "slide");
-    tick(s, { action: true });
+    assert.equal(interaction(s), null);
+    tick(s, { slide: true });
     assert.ok(s.vx * dir > 5.8);
     for (let i = 0; i < 180 && s.slide; i++) tick(s, {});
     assert.equal(s.falls, 0);
@@ -341,4 +344,56 @@ test("Spikes catch a standing runner but leave the canopy route safe", () => {
   s.y = 0;
   tick(s, {});
   assert.equal(s.falls, 1);
+});
+
+test("Action is separate from shooting and sliding on open ground in both campaigns", () => {
+  for (const s of [run(), run("adventure", {}, 0, course(0, "f"))]) {
+    s.face = -1;
+    tick(s, { action: true });
+    assert.ok(!s.shot && !s.slide);
+    tick(s, { shoot: true });
+    assert.equal(s.shot.p, null);
+    assert.equal(s.shot.dir, -1);
+    assert.equal(s.ammo, 1);
+    for (let i = 0; i < 45; i++) tick(s, {});
+    assert.equal(s.shot, null);
+    assert.equal(s.out.size, 0);
+    tick(s, { dir: 1, slide: true });
+    assert.ok(s.slide && s.vx > 0);
+    for (let i = 0; i < 90; i++) tick(s, {});
+    assert.ok(s.x > 5 && !s.slide);
+    tick(s, { jump: true, press: true });
+    tick(s, { shoot: true, jump: true });
+    assert.ok(s.shot && s.y > 0);
+    assert.equal(s.ammo, 0);
+  }
+});
+
+test("Catch the middle of a ladder, hang, reverse and jump away without snapping back", () => {
+  const s = run("adventure", {}, 0, course(0, "n"));
+  s.x = 5.5;
+  for (let i = 0; i < 45; i++) tick(s, { dir: 1, press: i === 0, jump: true });
+  assert.ok(s.y > 2 && !s.standing);
+  tick(s, { up: true });
+  assert.equal(s.climbing.x, 8);
+  const height = s.y;
+  tick(s, { shoot: true });
+  for (let i = 0; i < 50; i++) tick(s, {});
+  assert.equal(s.y, height);
+  assert.equal(s.shot, null);
+  for (let i = 0; i < 15; i++) tick(s, { down: true });
+  assert.ok(s.y < height);
+  for (let i = 0; i < 36; i++) tick(s, { up: true, press: i === 0, jump: true, dir: 1 });
+  assert.ok(!s.climbing && s.x > 8.85 && s.y > height);
+});
+
+test("Down descends from the top and stops at the foot", () => {
+  const s = run("adventure", {}, 0, course(0, "n"));
+  s.x = 8;
+  s.y = 4.4;
+  tick(s, { down: true });
+  assert.ok(s.climbing && s.y < 4.4);
+  for (let i = 0; i < 160; i++) tick(s, { down: true });
+  assert.ok(s.standing && !s.climbing && !s.slide);
+  assert.equal(s.y, 0);
 });

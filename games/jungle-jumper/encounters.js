@@ -169,24 +169,28 @@ export function subdue(s, p) {
 }
 export function shoot(s) {
   const p = target(s);
-  if (!p || !s.ammo || s.shot) return;
+  if (!s.ammo || s.shot) return;
   s.ammo--;
   s.shot = {
     p,
     x: s.x,
-    y: s.y + 1,
+    y: s.y + (s.slide ? 0.55 : 1),
+    dir: s.face,
     t: s.t,
-    duration: Math.max(0.07, Math.abs(p.x + offset(p, s)[0] - s.x) / 32),
+    duration: p ? Math.max(0.07, Math.abs(p.x + offset(p, s)[0] - s.x) / 32) : 10 / 32,
   };
   s.events.push("throw");
+}
+export function advanceShot(s, fire) {
+  if (s.shot && s.t - s.shot.t >= s.shot.duration) {
+    if (s.shot.p) subdue(s, s.shot.p);
+    s.shot = null;
+  }
+  if (fire) shoot(s);
 }
 export function update(s, keys) {
   for (const p of s.trail.props)
     if (p.kind === "stone" && p.x - s.x < 8 && p.x > s.x && !s.charges.has(p.x)) s.charges.set(p.x, s.t);
-  if (s.shot && s.t - s.shot.t >= s.shot.duration) {
-    subdue(s, s.shot.p);
-    s.shot = null;
-  }
   if (s.standing) s.airUsed = false;
   if (
     keys.press &&

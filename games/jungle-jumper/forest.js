@@ -1,7 +1,7 @@
-import { offset, drift, pursuit, piston } from "./crossings.js?v=11";
+import { offset, drift, pursuit, piston } from "./crossings.js?v=12";
 import * as T from "../vendor/three/three.module.min.js";
-import { snakeX } from "./wilds.js?v=11";
-import { floorAt } from "./trails.js?v=8";
+import { snakeX } from "./wilds.js?v=12";
+import { floorAt } from "./trails.js?v=12";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),
   ball = new T.IcosahedronGeometry(1, 1),
@@ -115,7 +115,8 @@ function hero(scene, coat = 0xffad35) {
     const slide = s.slide
       ? Math.min(
           1,
-          (s.trail.slideDuration - s.slide + 0.016) * 8 + Math.max(0, 2.9 - Math.abs(s.slideEnd - s.x)),
+          ((s.trail.slideDuration ?? 1.42) - s.slide + 0.016) * 8 +
+            Math.max(0, 2.9 - Math.abs(s.slideEnd - s.x)),
         )
       : 0;
     if (slide) {
@@ -724,6 +725,7 @@ function makeWorld(renderer, camera, trail, level) {
     w.done();
     return { bird, wing, x, y: floorAt(trail, x) };
   });
+  const renderShot = projectiles(scene, trail);
   const custom = trail.kingdom ? temple(scene, trail, face) : null;
   const animate = hero(scene, trail.coat),
     loot = items.map(({ x, y, relic, cache, power }) => {
@@ -923,6 +925,7 @@ function makeWorld(renderer, camera, trail, level) {
       rope.rotation.z =
         -1.08 + (1.08 + 1.08 * Math.sin(arc * 1.72)) * (s.swing ? 1 : Math.min(1, (s.lock || 0) * 1.54));
       flower.rotation.z = t * 0.4;
+      renderShot(s);
       custom?.(s, t, X, rope.rotation.z, reduce);
       flower.visible = !trail.kingdom;
       bloom.visible = !trail.kingdom && s.awake;
@@ -941,6 +944,52 @@ function makeWorld(renderer, camera, trail, level) {
     },
   };
 }
+function projectiles(scene, trail) {
+  const gold = 0xffbf32,
+    white = 0xfff1cb;
+  const shot = group(scene),
+    seed = batch(shot);
+  seed(ball, gold, 0, 0, 0, 0.19);
+  seed(gem, white, -0.19, 0, 0, 0.34, 0.074, 0.071);
+  seed.done();
+  const impact = group(scene),
+    flare = batch(impact);
+  for (let i = 0; i < 10; i++)
+    flare(
+      gem,
+      i % 2 ? white : gold,
+      Math.cos(i * 0.628),
+      Math.sin(i * 0.628),
+      0,
+      0.17,
+      0.062,
+      0.09,
+      i * 0.628,
+    );
+  flare.done();
+  return (s) => {
+    shot.visible = !!s.shot;
+    if (s.shot) {
+      const { x, y, p, dir, t: start, duration } = s.shot;
+      const u = (s.t - start) / duration;
+      let endX = x + dir * 10,
+        endY = y - 0.45;
+      if (p) {
+        const [dx, dy] = offset(p, s);
+        endX = p.kind === "viper" ? snakeX(p.x, s.t) : p.x + dx;
+        endY = dy || floorAt(trail, p.x) + 0.55;
+      }
+      shot.scale.x = dir;
+      shot.position.set(x + (endX - x) * u, y + (endY - y) * u + u * (1 - u) * 2, 0.62);
+    }
+    impact.visible = !!s.hit && s.t - s.hit.t < 0.32;
+    if (impact.visible) {
+      impact.position.set(s.hit.x, s.hit.y, 0.62);
+      impact.scale.setScalar(0.24 + 3 * (s.t - s.hit.t));
+    }
+  };
+}
+
 function temple(scene, trail, face) {
   const fixed = batch(scene),
     moving = [];
@@ -1279,11 +1328,6 @@ function temple(scene, trail, face) {
       );
   } else if (world >= 4) face(a, -2.75, -2, -1, 1);
   a.done();
-  const shot = group(scene),
-    seed = batch(shot);
-  seed(ball, gold, 0, 0, 0, 0.19);
-  seed(gem, white, -0.19, 0, 0, 0.34, 0.074, 0.071);
-  seed.done();
   const guard = group(scene),
     shield = batch(guard),
     pet = group(scene),
@@ -1303,21 +1347,6 @@ function temple(scene, trail, face) {
       false,
     );
   shield.done();
-  const impact = group(scene),
-    flare = batch(impact);
-  for (let i = 0; i < 10; i++)
-    flare(
-      gem,
-      i % 2 ? white : gold,
-      Math.cos(i * 0.628),
-      Math.sin(i * 0.628),
-      0,
-      0.17,
-      0.062,
-      0.09,
-      i * 0.628,
-    );
-  flare.done();
   const rain = group(scene),
     mist = batch(rain);
   for (let j = 0; j < 94; j++)
@@ -1357,18 +1386,6 @@ function temple(scene, trail, face) {
     pet.visible = s.task && trail.mission === 0 && !s.wait;
     pet.position.set(s.x - s.face * 1.24, s.y + 1.69 + 0.22 * Math.sin(5 * t), 0.13);
     flap(t);
-    shot.visible = !!s.shot;
-    if (s.shot) {
-      const { x, y, p, t: start, duration } = s.shot;
-      const u = (s.t - start) / duration,
-        [dx, dy] = offset(p, s);
-      shot.position.set(x + (p.x + dx - x) * u, y + ((dy || 0.73) - y) * u + u * (1 - u) * 3, 0.62);
-    }
-    impact.visible = !!s.hit && s.t - s.hit.t < 0.32;
-    if (impact.visible) {
-      impact.position.set(s.hit.x, s.hit.y, 0.62);
-      impact.scale.setScalar(0.24 + 3 * (s.t - s.hit.t));
-    }
     for (const { x, m } of vines) m.rotation.z = x === s.anchor ? angle : -1.08;
     for (const { x, m } of gates) m.visible = s.open.has(x);
     for (const { p, m, lamp } of moving) {

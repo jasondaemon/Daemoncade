@@ -1,54 +1,85 @@
-import { offset, shoot, target, subdue } from "./encounters.js?v=11";
-export { offset } from "./encounters.js?v=11";
+import { offset, subdue } from "./encounters.js?v=12";
+export { offset } from "./encounters.js?v=12";
 export function nearby(s, kind, range = 6) {
   return s.trail.props.find(
     (p) => p.kind === kind && !s.out.has(p.x) && p.x - s.x <= range && p.x - s.x >= -1.2,
   );
 }
-export function ladderAt(s, reach = 1.45) {
-  return (
-    s.trail.kingdom &&
-    s.standing &&
-    s.trail.props.find(
-      (p) => p.kind === "ladder" && Math.abs(s.x - p.x) <= reach && Math.abs(s.y - p.base) < 0.1,
-    )
+export function ladderAt(s, down = false) {
+  if (!s.trail.kingdom || s.swing || s.swim) return;
+  return s.trail.props.find(
+    (p) =>
+      p.kind === "ladder" &&
+      Math.abs(s.x - p.x) <= (s.standing ? 1.1 : 0.92) &&
+      s.y >= p.base - 0.18 &&
+      s.y <= p.y + 0.18 &&
+      (down ? s.y > p.base : s.y < p.y),
   );
 }
 export function climb(s, keys, dt) {
+  if (s.climbing && keys.press) {
+    s.climbing = null;
+    s.grace = 0.1;
+    s.vx = (keys.dir || 0) * 4.5;
+    s.grabAfter = s.t + 0.24;
+    return false;
+  }
+  const vertical = Number(!!keys.up) - Number(!!keys.down);
   if (!s.climbing) {
-    const rung = keys.up && ladderAt(s);
+    if (!vertical || keys.press || s.t < s.grabAfter) return false;
+    const rung = ladderAt(s, vertical < 0);
     if (!rung) return false;
     s.climbing = rung;
     s.x = rung.x;
-    s.vx = s.vy = s.buffer = s.grace = s.launch = s.slide = 0;
-    s.standing = false;
+    s.vx = s.vy = s.buffer = s.grace = s.launch = s.slide = s.kick = s.boost = 0;
+    s.standing = s.bouncing = s.gliding = s.cling = s.airUsed = false;
+    s.raft = null;
     s.events.push("grab");
   }
-  s.y = Math.min(s.climbing.y, s.y + dt * 3.8);
-  if (s.y === s.climbing.y) {
-    s.face = s.climbing.left ? -1 : 1;
+  const { base, y, left } = s.climbing;
+  s.y = Math.min(y, Math.max(base, s.y + vertical * dt * 3.8));
+  if ((vertical > 0 && s.y === y) || (vertical < 0 && s.y === base)) {
+    if (vertical > 0) s.face = left ? -1 : 1;
     s.standing = true;
     s.climbing = null;
   }
   return true;
 }
-function slideTarget(s) {
-  if (!s.standing || s.y > 0.1 || s.slide) return;
-  return s.trail.props.find((p) => {
-    if ((p.kind !== "bar" && p.kind !== "bird") || s.out.has(p.x)) return false;
+
+export function slideTarget(s) {
+  if (!s.standing || s.slide) return;
+  return s.trail.props?.find((p) => {
     const ahead = (p.x - s.x) * s.face;
-    return ahead >= 0 && ahead <= 6;
+    return (
+      (p.kind === "bar" || p.kind === "bird") &&
+      !s.out.has(p.x) &&
+      Math.abs(s.y - p.y) < 0.1 &&
+      ahead >= 0 &&
+      ahead <= 6
+    );
   });
 }
+
+export function startSlide(s) {
+  if (s.swim) {
+    s.dive = 1.4;
+    return;
+  }
+  if (!s.standing || s.slide || s.swing) return;
+  const obstacle = slideTarget(s);
+  s.slide = s.trail.slideDuration ?? 1.42;
+  s.slideEnd = obstacle ? obstacle.x + s.face * 1.4 : s.x + s.face * 3.6;
+  s.vx = s.face * (s.cart ? 8.5 : 7.3);
+  s.buffer = 0;
+}
+
 export function interaction(s) {
   if (s.climbing) return null;
   const gate = s.trail.props.find(
     (p) => ["flower", "lever"].includes(p.kind) && p.x - s.x <= 6 && p.x - s.x >= -4 && !s.open.has(p.x + 2),
   );
   if (gate) return gate.kind === "flower" ? "bridge" : "lever";
-  if (s.swim) return "dive";
-  if (slideTarget(s)) return "slide";
-  return s.ammo && !s.shot && !s.swing && target(s) ? "throw" : null;
+  return null;
 }
 export function reset(s) {
   s.slide = s.dive = s.boost = s.kick = s.landing = 0;
@@ -68,17 +99,6 @@ export function prepare(s, keys) {
     s.open.add(gate.x + 2);
     s.events.push("bloom");
   }
-  if (action === "throw") shoot(s);
-  if (action === "slide") {
-    const obstacle = slideTarget(s);
-    s.slide = s.trail.slideDuration;
-    s.slideEnd = obstacle.x + s.face * 1.4;
-    s.vx = s.face * (s.cart ? 8.5 : 7.3);
-    s.buffer = 0;
-  }
-  if (keys.press && s.slide && !s.trail.props.some((p) => p.kind === "bar" && Math.abs(s.x - p.x) < 1.25))
-    s.slide = 0;
-  if (action === "dive") s.dive = 1.4;
   const pool = props.find((p) => p.kind === "pool" && s.x > p.x && s.x < p.x + 17);
   s.swim = !!pool && s.y < 0.12 && skills >= 4;
   if (s.swim) {

@@ -1,5 +1,5 @@
-import { trails } from "./trails.js?v=8";
-import { score, countRelics } from "./wilds.js?v=11";
+import { trails } from "./trails.js?v=12";
+import { score, countRelics } from "./wilds.js?v=12";
 
 export function arcadeResult(s, bank) {
   const cleared = s.status === "won",

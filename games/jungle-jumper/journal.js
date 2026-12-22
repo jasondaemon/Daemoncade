@@ -1,5 +1,5 @@
-import { trails } from "./trails.js?v=8";
-import { score, snapshot } from "./wilds.js?v=11";
+import { trails } from "./trails.js?v=12";
+import { score, snapshot } from "./wilds.js?v=12";
 
 const nat = (x) => (Number.isSafeInteger(x) && x >= 0 ? x : 0);
 export function journal(data, legacy) {
@@ -8,6 +8,9 @@ export function journal(data, legacy) {
     if (!trail.camps.includes(old?.camp)) return null;
     return {
       camp: old.camp,
+      ammo: Math.min(5, nat(old.ammo ?? 2)),
+      charge: Math.min(2, nat(old.charge)),
+      out: trail.snakes.filter((x) => Array.isArray(old.out) && old.out.includes(x)),
       found: Array.isArray(old.found) ? old.found.filter((n) => nat(n) === n && n < trail.items.length) : [],
       falls: nat(old.falls),
       elapsed: nat(old.elapsed),
@@ -23,7 +26,14 @@ export function journal(data, legacy) {
 }
 export function checkpoint(book, s) {
   if (s.mode !== "expedition") return;
-  book.saves[s.level] = { ...snapshot(s), falls: s.falls, elapsed: Math.ceil(s.elapsed) };
+  book.saves[s.level] = {
+    ...snapshot(s),
+    ammo: s.ammo,
+    charge: s.charge,
+    out: [...s.out],
+    falls: s.falls,
+    elapsed: Math.ceil(s.elapsed),
+  };
 }
 export function complete(book, s) {
   if (s.mode !== "expedition" || s.status !== "won") return;

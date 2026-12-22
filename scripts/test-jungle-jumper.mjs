@@ -45,7 +45,8 @@ try {
       ),
     );
   }
-  await page.locator("#action").tap();
+  assert.ok(await page.locator("#action").isDisabled());
+  await page.locator("#shoot").tap();
   await page.waitForFunction(() => document.querySelector("#task").textContent.includes("1/5"));
   const client = await page.context().newCDPSession(page);
   const pt = async (selector, id) => {
@@ -96,7 +97,7 @@ try {
     "Phone and tablet rotation, touch capture, cancellation, retry and Home Screen wrapper passed.",
   );
   // Start unlocked trails via a throwaway browser profile. Use real simultaneous
-  // pointers for movement and the contextual action in each case.
+  // pointers for movement, sliding, diving and climbing.
   for (const [stage, verb, target] of [
     [2, "Slide", 13],
     [4, "Dive", 12],
@@ -116,12 +117,21 @@ try {
 
     await page.getByText("Continue", { exact: true }).tap();
     const arrow = await pt("[data-key=right]", 1),
-      button = await pt(verb === "Climb" ? "#up" : "#action", 2);
+      button = await pt(verb === "Climb" ? "#up" : "#slide", 2);
     await send("touchStart", arrow);
     if (verb === "Climb")
       await page.waitForFunction(() => document.querySelector("#hint").textContent.includes("▲"));
-    else await page.waitForFunction((v) => document.querySelector("#action").textContent === v, verb);
+    else if (verb === "Dive")
+      await page.waitForFunction(() => document.querySelector("#slide").textContent === "Dive");
+    else
+      await page.waitForFunction(() => document.querySelector("#hint").textContent.includes("Deadly spikes"));
     await send("touchStart", arrow, button);
+    if (verb === "Climb")
+      await page.waitForFunction(() => document.querySelector("#hint").textContent.includes("Jump to leave"));
+    if (verb === "Climb")
+      await page.waitForFunction(
+        () => !document.querySelector("#hint").textContent.includes("Jump to leave"),
+      );
     await send("touchEnd", button);
     await page.waitForFunction(
       (n) => parseFloat(document.getElementById("progress").style.width) > n,
@@ -315,12 +325,11 @@ try {
         else release("testRight");
         if (k.jump) setKey("testJump", "jump");
         else release("testJump");
-        if (k.up) {
-          dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowUp" }));
-          dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowUp" }));
+        dispatchEvent(new KeyboardEvent(k.up ? "keydown" : "keyup", { code: "ArrowUp" }));
+        for (const key of ["action", "shoot", "slide"]) {
+          if (k[key]) setKey("testButton", key);
+          release("testButton");
         }
-        if (k.action) setKey("testAction", "action");
-        release("testAction");
         loop(now + 1000 / 30);
         if (state.falls) throw Error(state.trail.pattern + " at " + state.x);
       }

@@ -1,11 +1,11 @@
-import { ladderAt, piston } from "./crossings.js?v=11";
-import { missions, prizes, target } from "./encounters.js?v=11";
+import { ladderAt, slideTarget, piston } from "./crossings.js?v=12";
+import { missions, prizes, target } from "./encounters.js?v=12";
 function missionLine(i, mask) {
   if (!missions[i]) return "";
   const n = bits(mask);
   return missions[i] + " · " + n + "/5 · " + (n >= 3 ? "★ " + prizes[i] : prizes[i] + " at 3");
 }
-import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=11";
+import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=12";
 import {
   passport,
   seals,
@@ -17,12 +17,12 @@ import {
   goal,
   bits,
   outfits,
-} from "./adventure.js?v=11";
-import { arcadeResult, nextGoal, objective } from "./progress.js?v=11";
-import { trails } from "./trails.js?v=8";
-import { journal, checkpoint, complete, total } from "./journal.js?v=11";
-import { forest } from "./forest.js?v=11";
-import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=11";
+} from "./adventure.js?v=12";
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=12";
+import { trails } from "./trails.js?v=12";
+import { journal, checkpoint, complete, total } from "./journal.js?v=12";
+import { forest } from "./forest.js?v=12";
+import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=12";
 import { unlock, mute, chime, percussion } from "./music.js?v=8";
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia("(pointer: coarse) and (hover: none)"),
@@ -68,6 +68,9 @@ let state = run(),
   acc = 0,
   press = false,
   action = false,
+  shoot = false,
+  slide = false,
+  downPressed = false,
   upPressed = false,
   notice = "",
   until = 0,
@@ -108,7 +111,7 @@ $("full").onclick = async () => {
 };
 function clear() {
   active.clear();
-  press = action = upPressed = false;
+  press = action = shoot = slide = downPressed = upPressed = false;
   pad.forEach((b) => b.classList.remove("down"));
 }
 function menu(kind, headline, subtitle, info, buttons) {
@@ -209,8 +212,8 @@ function guide() {
     (touch.matches ? "Move with ◀ ▶. Hold Jump" : "Move with A/D or arrows. Hold Space or gamepad A") +
       " to leap and catch vines. Release past the middle, then hold again for the next vine. " +
       (touch.matches
-        ? "Tap ▲ to climb ladders. Tap Action to throw seeds, slide under spikes, dive and activate bridges. "
-        : "Press ↑, W or gamepad Up to climb ladders. Use Action (E, ↓ or gamepad X) to throw seeds, slide under spikes, dive and activate bridges. ") +
+        ? "Hold ▲ or ▼ to climb, even mid-jump. Release to hang. Jump to leave. Shoot fires a seed. Slide dives in water. Action works bridges and levers. "
+        : "Hold ↑/↓ or W/S to climb, even mid-jump. Release to hang. Jump to leave. Shoot X, slide or dive C, interact E. Gamepad X, B, Y. ") +
       "Follow gold arrows. Ride moving platforms to the far end before jumping. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
     [["Back", title]],
   );
@@ -361,7 +364,7 @@ function gate(continuous = false) {
   until = state.elapsed + 1.65;
   storeCamp();
   if (continuous) {
-    press = action = upPressed = false;
+    press = action = shoot = slide = downPressed = upPressed = false;
     acc = 0;
     last = performance.now();
     hud();
@@ -555,8 +558,8 @@ function help() {
     "Trail guide",
     state.trail.name,
     touch.matches
-      ? "Move with ◀ ▶. Hold Jump to leap and catch the vine. Release over the far bank. Tap Action by the pink flower to grow a bridge. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run."
-      : "Move with A/D or ← →. Hold Space to leap and catch the vine. Release over the far bank. Use Action (E, ↓ or gamepad X) by the flower. Esc pauses. Gamepad uses stick, A and X. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run.",
+      ? "Move with ◀ ▶. Hold Jump to leap and catch the vine. Release over the far bank. Shoot fires seeds. Slide moves you forward. Tap Action by the pink flower to grow a bridge. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run."
+      : "Move with A/D or ← →. Hold Space to leap and catch the vine. Release over the far bank. Use Action (E or gamepad Y) by the flower. Esc pauses. Shoot X, slide C. Gamepad A jumps, X shoots and B slides. Flags save your trek. Arcade starts with 3 lives. Clear each trail in 110s. Get all 3 relics for an extra life, up to 5. Leaving ends the run.",
     [["Back", classic]],
   );
 }
@@ -740,14 +743,16 @@ function hint() {
   const { shrine } = trail;
   const vine = swing ? state.anchor : (trail.ropes?.find((v) => v > x) ?? trail.vine);
   if (wait) return "Back to the flag";
+  if (!state.ammo && state.elapsed < until && notice.startsWith("Out of seeds")) return notice;
   if (trail.kingdom && !swing) {
-    if (state.climbing)
-      return state.climbing.left ? "← Jump left at the top" : "Climbing · Follow the arrow →";
+    if (state.climbing) return "Hold ▲ / ▼ to climb · Jump to leave";
+    if (ladderAt(state)) return "Hold ▲ to climb";
+    if (ladderAt(state, true) && !trail.props.some((p) => p.left && p.y === y && Math.abs(p.x - x) < 3))
+      return "Hold ▼ to descend";
     const rung = trail.props.find(
       (p) => p.kind === "ladder" && Math.abs(p.base - y) < 0.1 && Math.abs(p.x - x) < 6,
     );
     if (rung) {
-      if (ladderAt(state)) return touch.matches ? "▲ Climb" : "↑ Climb";
       return x > rung.x ? "← Back to the ladder" : "Ladder ahead →";
     }
     if (trail.props.some((p) => p.left && y === p.y && Math.abs(p.x - x) < 3))
@@ -764,11 +769,11 @@ function hint() {
       return "Wait for the platform · Jump aboard";
   }
   if (journeyState && !swing && actionFor(state) === "bridge")
-    return touch.matches ? "Tap Action to grow the bridge" : "Grow a bridge · Action / E / ↓ / X";
+    return touch.matches ? "Tap Action to grow the bridge" : "Grow a bridge · E / gamepad Y";
   if (journeyState && state.elapsed < until && notice.startsWith("★") && !swing && !escape) return notice;
   if (journeyState && !swing) {
-    if (actionFor(state) === "throw" && target(state)?.kind === "cage")
-      return touch.matches ? "Tap Throw to free the macaw" : "E / X · Free the macaw";
+    if (state.ammo && target(state)?.kind === "cage")
+      return touch.matches ? "Tap Shoot to free the macaw" : "X · Free the macaw";
     if (
       state.elapsed < 1.6 &&
       journeyState.part === 0 &&
@@ -781,14 +786,14 @@ function hint() {
       return levels[journeyState.i][1];
 
     const a = actionFor(state);
-    if (a === "slide") {
+    if (slideTarget(state)) {
       const spikes = trail.props.some((p) => p.kind === "bar" && Math.abs(x - p.x) <= 6);
-      if (spikes) return touch.matches ? "Deadly spikes! Tap Slide" : "Deadly spikes! Slide · ↓ / E / X";
-      return touch.matches ? "Tap Slide under the bird" : "Slide under the bird · ↓ / E / X";
+      if (spikes) return touch.matches ? "Deadly spikes! Tap Slide" : "Deadly spikes! Slide · C / ↓";
+      return touch.matches ? "Tap Slide under the bird" : "Slide under the bird · C / ↓";
     }
     if (state.cart) return "Jump the red barriers!";
     if (a === "lever") return "Action · Raise the gate";
-    if (a === "dive") return "Action to dive · Jump to surface";
+    if (state.swim) return touch.matches ? "Dive · Jump to surface" : "C to dive · Jump to surface";
     if (escape) return trail.chase + "! Run right →";
     if (
       y < 1.2 &&
@@ -798,9 +803,9 @@ function hint() {
       })
     )
       return "Boar behind you! Jump!";
-    if (a === "throw") {
-      const p = target(state),
-        key = touch.matches ? "Throw" : "E / X";
+    const p = state.ammo && !state.shot && target(state);
+    if (p) {
+      const key = touch.matches ? "Shoot" : "X";
       if (p.kind === "cage") return key + " · Free the macaw";
       if (p.mark) return key + " · Stop the crowned thief!";
       if (p.kind === "beetle")
@@ -863,7 +868,7 @@ function hint() {
   if (journeyState && x > trail.finish - 9) return "Through the arch →";
   if (x > vine - 9 && x < vine) return "Hold jump near the edge to catch the vine";
   if (actionFor(state) === "bridge")
-    return touch.matches ? "Tap Action to grow a bridge" : "Grow a bridge · Action / E / ↓ / X";
+    return touch.matches ? "Tap Action to grow a bridge" : "Grow a bridge · E / gamepad Y";
   if (escape) return trail.chase + "! Run right →";
   if (level) {
     if (state.gliding) return "Hold Jump to glide";
@@ -917,10 +922,7 @@ function hud() {
         ? "♥ " + state.lives + "  ·  " + Math.ceil(110 - state.elapsed) + "s"
         : "",
   );
-  set(
-    "pack",
-    journeyState ? "● " + state.ammo + (state.guard ? "  ⛨" : "") + (state.feather ? "  ↑↑" : "") : "",
-  );
+  set("pack", "● " + state.ammo + (state.guard ? "  ⛨" : "") + (state.feather ? "  ↑↑" : ""));
   set(
     "task",
     journeyState && state.trail.mission >= 0
@@ -936,14 +938,12 @@ function hud() {
     "jump",
     state.swing && !catchHeld && state.x > state.anchor + 2 ? "Let go" : state.swing ? "Hold" : "Jump",
   );
-  set(
-    "action",
-    { throw: "Throw", slide: "Slide", dive: "Dive", lever: "Lever" }[actionFor(state)] || "Action",
-  );
+  set("slide", state.swim ? "Dive" : "Slide");
+  set("action", actionFor(state) === "lever" ? "Lever" : "Action");
   const actionName = $("action").textContent;
   if ($("action").getAttribute("aria-label") !== actionName)
     $("action").setAttribute("aria-label", actionName);
-  $("up").hidden = !state.trail.props?.some((p) => p.kind === "ladder");
+  $("down").hidden = $("up").hidden = !state.trail.props?.some((p) => p.kind === "ladder");
   const ready = !!actionFor(state);
   $("action").disabled = !ready;
   $("pad").classList.toggle("ready", ready);
@@ -960,8 +960,17 @@ function loop(now) {
   const dir = Number(held("right")) - Number(held("left")),
     jump = held("jump") || catchHeld;
   while (acc >= STEP) {
-    tick(state, { dir, jump, press, action, up: upPressed || held("up") });
-    press = action = upPressed = false;
+    tick(state, {
+      dir,
+      jump,
+      press,
+      action,
+      shoot,
+      slide,
+      up: upPressed || held("up"),
+      down: downPressed || held("down"),
+    });
+    press = action = shoot = slide = downPressed = upPressed = false;
     acc -= STEP;
   }
   for (const e of state.events) {
@@ -1027,7 +1036,10 @@ function controller() {
     ["right", down(15) || gamepad?.axes[0] > 0.35],
     ["up", down(12) || gamepad?.axes[1] < -0.55],
     ["jump", down(0)],
-    ["action", down(2)],
+    ["shoot", down(2)],
+    ["slide", down(1)],
+    ["down", down(13) || gamepad?.axes[1] > 0.55],
+    ["action", down(3)],
   ]) {
     if (on) setKey("pad" + key, key);
     else if (active.has("pad" + key)) release("pad" + key);
@@ -1046,6 +1058,15 @@ function setKey(id, key) {
     catchHeld = false;
   }
   if (key === "up") upPressed = true;
+  if (key === "down") downPressed = true;
+  if (key === "shoot") {
+    shoot = true;
+    if (!state.ammo) {
+      notice = "Out of seeds · Collect three gold";
+      until = state.elapsed + 1.4;
+    }
+  }
+  if (key === "slide") slide = true;
   if (key === "action") action = true;
   pad.forEach((b) => b.classList.toggle("down", held(b.dataset.key)));
 }
@@ -1061,20 +1082,24 @@ for (const b of pad) {
     setKey(e.pointerId, b.dataset.key);
   };
   b.onpointermove = (e) => {
-    if (!active.has(e.pointerId) || !["left", "right", "up"].includes(b.dataset.key)) return;
+    if (!active.has(e.pointerId) || !["left", "right", "up", "down"].includes(b.dataset.key)) return;
     const key = document.elementFromPoint(e.clientX, e.clientY)?.dataset.key;
-    setKey(e.pointerId, key === "left" || key === "right" || key === "up" ? key : "neutral");
+    setKey(
+      e.pointerId,
+      key === "left" || key === "right" || key === "up" || key === "down" ? key : "neutral",
+    );
   };
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
     b.addEventListener(type, (e) => release(e.pointerId));
 }
 // Keyboard or assistive activation emits a click without a pointer press.
-$("up").onclick = (e) => {
-  if (!e.detail && screen === "play") upPressed = true;
-};
-$("action").onclick = (e) => {
-  if (!e.detail && screen === "play") action = true;
-};
+for (const b of pad)
+  b.onclick = (e) => {
+    if (!e.detail && screen === "play") {
+      setKey("assist", b.dataset.key);
+      release("assist");
+    }
+  };
 const keys = {
   ArrowLeft: "left",
   KeyA: "left",
@@ -1084,8 +1109,10 @@ const keys = {
   ArrowUp: "up",
   KeyW: "up",
   KeyE: "action",
-  KeyX: "action",
-  ArrowDown: "action",
+  KeyX: "shoot",
+  KeyC: "slide",
+  KeyS: "down",
+  ArrowDown: "down",
 };
 addEventListener("keydown", (e) => {
   if (rotateRequired.matches || e.altKey || e.metaKey || e.ctrlKey) return;
@@ -1101,9 +1128,11 @@ addEventListener("keydown", (e) => {
   }
   if (screen === "play" && keys[e.code]) {
     e.preventDefault();
-    // Keep the existing jump shortcuts away from ladder approaches.
     const key = keys[e.code];
-    if (!e.repeat) setKey(e.code, key === "up" && !state.climbing && !ladderAt(state, 6) ? "jump" : key);
+    if (!e.repeat) {
+      setKey(e.code, key);
+      if (e.code === "ArrowDown" && state.standing && !ladderAt(state, true)) slide = true;
+    }
   }
 });
 addEventListener("keyup", (e) => release(e.code));

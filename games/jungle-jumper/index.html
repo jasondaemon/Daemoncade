@@ -11,10 +11,10 @@
     <link rel="icon" href="icon.webp" />
     <title>Jungle Jumper · The Lost Kingdom</title>
     <link rel="stylesheet" href="../shared/play-input.css?v=1" />
-    <link rel="stylesheet" href="wilds.css?v=8" />
+    <link rel="stylesheet" href="wilds.css?v=12" />
     <script defer src="../shared/play-input.js?v=1"></script>
     <script src="../shared/scores.js"></script>
-    <script type="module" src="game.js?v=11"></script>
+    <script type="module" src="game.js?v=12"></script>
   </head>
   <body>
     <main id="world" data-play="world">
@@ -26,11 +26,14 @@
         <div id="hint" role="status"></div>
         <div id="pad">
           <div>
-            <button data-key="up" id="up" aria-label="Up to climb" hidden>▲</button>
+            <button data-key="up" id="up" aria-label="Climb up" hidden>▲</button>
+            <button data-key="down" id="down" aria-label="Climb down" hidden>▼</button>
             <button data-key="left" aria-label="Move left">◀</button
             ><button data-key="right" aria-label="Move right">▶</button>
           </div>
           <div>
+            <button data-key="slide" id="slide">Slide</button>
+            <button data-key="shoot" id="shoot">Shoot</button>
             <button data-key="action" id="action" aria-label="Action">Action</button><button data-key="jump" id="jump">Jump</button>
           </div>
         </div>

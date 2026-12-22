@@ -1,4 +1,4 @@
-import { populate } from "./encounters.js?v=11";
+import { populate } from "./encounters.js?v=12";
 // Each line is a journey between gates. Letters select traversal sequences,
 // not individual tiles. The exits are level so sections can also be remixed.
 export const worlds = [
@@ -12,7 +12,7 @@ export const worlds = [
 export const gear = [
   [1, "Explorer gloves", "Hold toward a ledge to pull up."],
   [3, "Ancient boots", "Jump against a striped wall, then jump again to kick off."],
-  [4, "River charm", "Swim through pools. Tap Action to dive and Jump to surface."],
+  [4, "River charm", "Swim through pools. Tap Dive to submerge and Jump to surface."],
   [12, "Feather mantle", "Hold Jump over wind currents to glide."],
   [16, "Golden grapple", "Hold Jump near a gold rope to swing across."],
 ];

@@ -42,17 +42,19 @@ There is no shared leaderboard or room service.
 
 ## Field guide
 
-Use Left/Right or A/D, Space to jump and E, X or Down for Action.
+Use Left/Right or A/D, Space to jump, X to shoot, C to slide or dive,
+and E to interact. Gamepad A jumps, X shoots, B slides and Y interacts.
 Touch controls and the gamepad use the same commands. Hold Jump for
 distance. Release on the upswing and hold again for the next vine.
-Use Action at flowers and levers or to slide under spikes and birds.
+Use Action at flowers and levers. Slide under spikes and birds.
 Face the danger and tap Slide once. Momentum carries you through the
 opening. Jump to cancel before reaching the spikes or after clearing them.
-Press Up (↑, W, gamepad Up or ▲ on touch) at a ladder to climb. Follow the gold
+Hold Up or Down (W/S, D-pad, stick or ▲/▼) to catch a ladder even in
+midair. Release to hang or jump away from any rung. Follow the gold
 arrow at the top. A left arrow means jump back to the higher ladder.
 Wait for the moving deck to approach, jump on, then stop running.
 Ride it right and leap to the other side. Amber landings crumble quickly.
-The river charm lets you swim automatically. Dive with Action and jump
+The river charm lets you swim automatically. Dive with C or the Dive button and jump
 to surface. Ride the blue lily without jumping, run across amber stone
 before it breaks and leap over the red barriers on a cart.
 
@@ -63,7 +65,7 @@ to find 500-point chests. Camp → Gear → Artifacts shows the idol.
 
 ## Optional challenges in Emerald Wilds
 
-Use Action to throw a seed at the nearest target ahead. Three gold replace
+Shoot fires forward and aims at the nearest target ahead if present. Three gold replace
 one shot, up to five. The cyan guard blocks one contact hit. A purple
 feather gives a second Jump in midair until the next arch. Press Jump again
 near the apex. Bounce on beetles to gain height without spending a shot.
@@ -109,8 +111,8 @@ three lives and 110 seconds. Practice tracks a separate best per trail.
 
 Move with A/D or the arrow keys. Hold Space to leap and grab the vine.
 Release near the far bank. At a pink flower, tap or click **Action** to grow
-the bridge. E, X and Down also work. Escape pauses. Touch uses landscape.
-Standard gamepads use the stick or D-pad, A, X and Start during play.
+the bridge. E also works. Escape pauses. Touch uses landscape.
+Standard gamepads use the stick or D-pad, A, B, X, Y and Start during play.
 
 The fixed-step simulation in wilds.js shares trail data with forest.js.
 Graphics use the repository's Three.js and require WebGL 2. Progress is

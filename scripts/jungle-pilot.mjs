@@ -3,7 +3,7 @@ export function steer(s) {
   const i = Math.floor(s.x / width),
     c = s.trail.pattern[i],
     x = s.x - i * width;
-  if (s.climbing) return { dir: 0 };
+  if (s.climbing) return { up: true };
   if (
     s.standing &&
     s.trail.props.some((p) => p.kind === "ladder" && p.base === s.y && Math.abs(p.x - s.x) < 1)
@@ -71,5 +71,20 @@ export function steer(s) {
   };
   const press = s.standing && jumps[c]?.some((n) => x >= n && x < n + 0.3);
   const jump = s.swing ? s.x < s.anchor + 3.15 : !!(press || (!s.standing && c !== "u" && c !== "E"));
-  return { dir: 1, press, jump, action: true };
+  const slide =
+    s.swim ||
+    (s.standing &&
+      !s.slide &&
+      s.y === 0 &&
+      s.trail.props.some(
+        (p) => (p.kind === "bar" || p.kind === "bird") && p.x >= s.x && p.x - s.x <= 6 && !s.out.has(p.x),
+      ));
+  const shoot =
+    !slide &&
+    !s.shot &&
+    s.trail.targets.some((p) => {
+      const d = (s.enemies.get(p.x)?.x ?? p.x) - s.x;
+      return d >= 0 && d < 9.8 && !s.out.has(p.x) && !s.stolen.has(p.x);
+    });
+  return { dir: 1, press, jump, action: true, slide, shoot };
 }
