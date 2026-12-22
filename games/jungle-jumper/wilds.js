@@ -1,5 +1,5 @@
-import { restore, update, protectedHit, collect } from "./encounters.js?v=8";
-import { interaction, prepare, collision, reset, climb, drift } from "./crossings.js?v=10";
+import { restore, moveWildlife, update, protectedHit, collect } from "./encounters.js?v=11";
+import { interaction, prepare, collision, reset, climb, drift } from "./crossings.js?v=11";
 // World units are metres. Rendering, controls and audio never advance the course.
 import { trails, floorAt } from "./trails.js?v=8";
 export { camps } from "./trails.js?v=8";
@@ -106,6 +106,8 @@ export function tick(s, keys) {
   s.t += dt;
   if (kingdom) {
     for (const k of ["slide", "dive", "boost", "kick", "landing"]) s[k] = Math.max(0, (s[k] || 0) - dt);
+    if (s.slide && ((s.x - s.slideEnd) * s.face >= 0 || !s.standing)) s.slide = 0;
+    moveWildlife(s, dt);
     if (climb(s, keys, dt)) return;
     if (!s.swing) prepare(s, keys);
     update(s, keys);
@@ -146,9 +148,11 @@ export function tick(s, keys) {
   }
   const dir = keys.dir || (s.launch > 0 ? s.face : 0);
   s.launch = Math.max(0, (s.launch || 0) - dt);
-  if (dir) s.face = dir;
+  if (dir && !s.slide) s.face = dir;
   const amount = (s.standing ? 50 : 30) * dt;
-  if (!s.kick && !(s.boost && dir === s.face))
+  // A tap carries the explorer through the opening even if the thumb lifts.
+  if (s.slide) s.vx = s.face * (s.cart ? 8.5 : Math.max(6.4, Math.abs(s.vx) - dt * 1.4));
+  else if (!s.kick && !(s.boost && dir === s.face))
     s.vx += Math.max(-amount, Math.min(amount, (s.cart ? 8.5 : 5.8) * dir - s.vx));
   if (!s.bouncing && !s.swim && !s.kick && !keys.jump && !s.launch && s.vy > 4.9) s.vy -= 28 * dt;
   const old = s.y;

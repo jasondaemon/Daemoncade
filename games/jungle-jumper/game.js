@@ -1,11 +1,11 @@
-import { ladderAt, piston } from "./crossings.js?v=10";
-import { missions, prizes, target } from "./encounters.js?v=8";
+import { ladderAt, piston } from "./crossings.js?v=11";
+import { missions, prizes, target } from "./encounters.js?v=11";
 function missionLine(i, mask) {
   if (!missions[i]) return "";
   const n = bits(mask);
   return missions[i] + " · " + n + "/5 · " + (n >= 3 ? "★ " + prizes[i] : prizes[i] + " at 3");
 }
-import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=10";
+import { gear, levels, worlds, region, routes, pieces, stageName, width } from "./kingdom.js?v=11";
 import {
   passport,
   seals,
@@ -17,12 +17,12 @@ import {
   goal,
   bits,
   outfits,
-} from "./adventure.js?v=10";
-import { arcadeResult, nextGoal, objective } from "./progress.js?v=10";
+} from "./adventure.js?v=11";
+import { arcadeResult, nextGoal, objective } from "./progress.js?v=11";
 import { trails } from "./trails.js?v=8";
-import { journal, checkpoint, complete, total } from "./journal.js?v=10";
-import { forest } from "./forest.js?v=10";
-import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=10";
+import { journal, checkpoint, complete, total } from "./journal.js?v=11";
+import { forest } from "./forest.js?v=11";
+import { actionFor, run, tick, score, countRelics, STEP, vineTip } from "./wilds.js?v=11";
 import { unlock, mute, chime, percussion } from "./music.js?v=8";
 const $ = (id) => document.getElementById(id);
 const touch = matchMedia("(pointer: coarse) and (hover: none)"),
@@ -209,8 +209,8 @@ function guide() {
     (touch.matches ? "Move with ◀ ▶. Hold Jump" : "Move with A/D or arrows. Hold Space or gamepad A") +
       " to leap and catch vines. Release past the middle, then hold again for the next vine. " +
       (touch.matches
-        ? "Tap ▲ to climb ladders. Tap Action to throw seeds, slide under logs, dive and activate bridges. "
-        : "Press ↑, W or gamepad Up to climb ladders. Use Action (E, ↓ or gamepad X) to throw seeds, slide under logs, dive and activate bridges. ") +
+        ? "Tap ▲ to climb ladders. Tap Action to throw seeds, slide under spikes, dive and activate bridges. "
+        : "Press ↑, W or gamepad Up to climb ladders. Use Action (E, ↓ or gamepad X) to throw seeds, slide under spikes, dive and activate bridges. ") +
       "Follow gold arrows. Ride moving platforms to the far end before jumping. Three gold refill one shot. A cyan shield absorbs one hit. With a feather, jump again in the air. Flags save Adventure. Collect a turquoise seal in each section for camp outfits. Each fourth trail awards an idol piece. Arcade allows 110s per trail. Find the seal for an extra life, up to five.",
     [["Back", title]],
   );
@@ -781,11 +781,23 @@ function hint() {
       return levels[journeyState.i][1];
 
     const a = actionFor(state);
-    if (a === "slide") return "Action · Slide under!";
+    if (a === "slide") {
+      const spikes = trail.props.some((p) => p.kind === "bar" && Math.abs(x - p.x) <= 6);
+      if (spikes) return touch.matches ? "Deadly spikes! Tap Slide" : "Deadly spikes! Slide · ↓ / E / X";
+      return touch.matches ? "Tap Slide under the bird" : "Slide under the bird · ↓ / E / X";
+    }
     if (state.cart) return "Jump the red barriers!";
     if (a === "lever") return "Action · Raise the gate";
     if (a === "dive") return "Action to dive · Jump to surface";
     if (escape) return trail.chase + "! Run right →";
+    if (
+      y < 1.2 &&
+      trail.walkers.some((p) => {
+        const enemy = state.enemies.get(p.x);
+        return enemy?.mode === "windup" && !state.out.has(p.x) && (enemy.x - x) * state.face < 0;
+      })
+    )
+      return "Boar behind you! Jump!";
     if (a === "throw") {
       const p = target(state),
         key = touch.matches ? "Throw" : "E / X";

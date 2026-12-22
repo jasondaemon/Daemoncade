@@ -1,5 +1,5 @@
-import { offset, shoot, target, subdue } from "./encounters.js?v=8";
-export { offset } from "./encounters.js?v=8";
+import { offset, shoot, target, subdue } from "./encounters.js?v=11";
+export { offset } from "./encounters.js?v=11";
 export function nearby(s, kind, range = 6) {
   return s.trail.props.find(
     (p) => p.kind === kind && !s.out.has(p.x) && p.x - s.x <= range && p.x - s.x >= -1.2,
@@ -32,6 +32,14 @@ export function climb(s, keys, dt) {
   }
   return true;
 }
+function slideTarget(s) {
+  if (!s.standing || s.y > 0.1 || s.slide) return;
+  return s.trail.props.find((p) => {
+    if ((p.kind !== "bar" && p.kind !== "bird") || s.out.has(p.x)) return false;
+    const ahead = (p.x - s.x) * s.face;
+    return ahead >= 0 && ahead <= 6;
+  });
+}
 export function interaction(s) {
   if (s.climbing) return null;
   const gate = s.trail.props.find(
@@ -39,13 +47,14 @@ export function interaction(s) {
   );
   if (gate) return gate.kind === "flower" ? "bridge" : "lever";
   if (s.swim) return "dive";
-  if (nearby(s, "bar") || nearby(s, "bird")) return "slide";
+  if (slideTarget(s)) return "slide";
   return s.ammo && !s.shot && !s.swing && target(s) ? "throw" : null;
 }
 export function reset(s) {
   s.slide = s.dive = s.boost = s.kick = s.landing = 0;
   s.swim = s.cart = s.cling = false;
   s.charges?.clear();
+  s.enemies?.clear();
   s.climbing = s.raft = s.shot = null;
   s.anchor = null;
 }
@@ -60,8 +69,14 @@ export function prepare(s, keys) {
     s.events.push("bloom");
   }
   if (action === "throw") shoot(s);
-  if (action === "slide" && !s.slide) s.slide = s.trail.slideDuration ?? 1.42;
-  if (keys.press && s.slide && !s.trail.props.some((p) => p.kind === "bar" && Math.abs(s.x - p.x) < 0.72))
+  if (action === "slide") {
+    const obstacle = slideTarget(s);
+    s.slide = s.trail.slideDuration;
+    s.slideEnd = obstacle.x + s.face * 1.4;
+    s.vx = s.face * (s.cart ? 8.5 : 7.3);
+    s.buffer = 0;
+  }
+  if (keys.press && s.slide && !s.trail.props.some((p) => p.kind === "bar" && Math.abs(s.x - p.x) < 1.25))
     s.slide = 0;
   if (action === "dive") s.dive = 1.4;
   const pool = props.find((p) => p.kind === "pool" && s.x > p.x && s.x < p.x + 17);
@@ -95,12 +110,12 @@ export function piston(p, t) {
 }
 export function collision(s) {
   for (const p of s.trail.props) {
-    if (s.out.has(p.x) || Math.abs(s.x - p.x) > 7) continue;
+    if (s.out.has(p.x) || (!p.bounds && Math.abs(s.x - p.x) > 7)) continue;
     const [dx, y] = offset(p, s),
       d = Math.abs(s.x - p.x - dx);
     if (p.kind === "sluice" && d < 0.77 && s.y > -1.95) return true;
     if (p.kind === "shutter" && d < 0.86 && s.y + (s.slide ? 0.85 : 1.65) > piston(p, s.t).lift) return true;
-    if (p.kind === "beetle" && d < 0.7 && s.y < y + 0.4) {
+    if (p.kind === "beetle" && d < 0.7 && s.y > y - 2 && s.y < y + 0.4) {
       if (s.vy < 0 && s.y > y - 0.18) {
         subdue(s, p);
         s.vy = 10;
@@ -111,7 +126,7 @@ export function collision(s) {
       }
       return true;
     }
-    if (p.kind === "bar" && d < 0.68 && !s.slide && s.y < 2.8) return true;
+    if (p.kind === "bar" && d < 0.78 && (!s.slide || s.y > 0.1) && s.y < 2.8) return true;
     if (p.kind === "bird" && d < 0.65 && !s.slide && s.y < y + 0.25 && s.y + 1.75 > y - 0.2) return true;
     if (p.kind === "monkey" && d < 0.55 && Math.abs(s.y + 0.9 - y) < 1 && !s.stolen.has(p.x)) {
       s.stolen.add(p.x);

@@ -1,6 +1,6 @@
-import { offset, drift, pursuit, piston } from "./crossings.js?v=10";
+import { offset, drift, pursuit, piston } from "./crossings.js?v=11";
 import * as T from "../vendor/three/three.module.min.js";
-import { snakeX } from "./wilds.js?v=10";
+import { snakeX } from "./wilds.js?v=11";
 import { floorAt } from "./trails.js?v=8";
 const box = new T.BoxGeometry(),
   rock = new T.DodecahedronGeometry(1),
@@ -104,15 +104,28 @@ function hero(scene, coat = 0xffad35) {
     }
   return (s, t) => {
     crest.visible = !!s.crowned;
-    root.scale.y = s.slide ? 0.46 : 1 - (s.landing || 0) * 1.13;
-    root.rotation.z = s.swim ? -0.77 * s.face : s.slide ? -0.57 * s.face : 0;
+    root.scale.y = s.slide ? 1 : 1 - (s.landing || 0) * 1.13;
+    root.rotation.z = s.swim ? -0.77 * s.face : 0;
     avatar.position.set(s.x, s.y, 0);
     root.rotation.y = s.climbing ? Math.PI / 2 : s.face === 1 ? -0.25 : Math.PI + 0.25;
     const speed = Math.abs(s.vx) / 5.8,
       phase = Math.sin(t * 16) * speed;
     body.position.y = 0.6 + (s.standing ? 0.045 * Math.abs(phase) : 0) + 0.013 * Math.sin(4 * t);
     body.rotation.z = -0.13 * speed;
-    for (const { limb, arm, side } of limbs)
+    const slide = s.slide
+      ? Math.min(
+          1,
+          (s.trail.slideDuration - s.slide + 0.016) * 8 + Math.max(0, 2.9 - Math.abs(s.slideEnd - s.x)),
+        )
+      : 0;
+    if (slide) {
+      // Recline around the hips. Keep the boots forward and brace one hand behind.
+      body.position.y += (0.39 - body.position.y) * slide;
+      body.rotation.z += (1.31 - body.rotation.z) * slide;
+    }
+    for (const { limb, arm, side } of limbs) {
+      limb.position.x = arm ? -0.35 * slide : 0;
+      limb.position.y = arm ? 0.987 - 0.487 * slide : 0.62 - 0.24 * slide;
       limb.rotation.z = s.climbing
         ? (arm ? 2.55 : 0.32) + side * Math.sin(s.y * 7) * (arm ? -0.48 : 0.55)
         : s.swing || s.gliding || s.cling
@@ -122,6 +135,9 @@ function hero(scene, coat = 0xffad35) {
           : s.standing
             ? phase * side * (arm ? -1 : 1) + 0.05
             : side * (arm ? -1.8 : 1.05) + 0.25;
+      const skid = arm ? (side > 0 ? -0.67 : 1.2) : 1.08 + side * 0.12;
+      limb.rotation.z += (skid - limb.rotation.z) * slide;
+    }
     avatar.visible = !s.wait || s.wait > 0.36;
   };
 }
@@ -1100,10 +1116,22 @@ function temple(scene, trail, face) {
         for (const side of [-1, 1]) fixed(box, bark, x + side * 0.54, y, -0.21, 0.12, 0.19, 0.09);
       }
     } else if (k === "bar") {
-      for (const z of [-0.92, 0.92]) fixed(box, bark, x, 1.8, z, 0.35, 3.6, 0.31);
-      fixed(box, 0x763c2f, x, 2, 0, 1, 1.65, 2.3);
-      for (let i = 0; i < 3; i++) fixed(box, 0xff9840, x, 1.45 + i * 0.48, 1.18, 1, 0.15, 0.1);
-      for (let i of [-1, 1]) fixed(box, white, x + i * 0.22, 0.86, 1.19, 0.56, 0.11, 0.08, i * 0.63);
+      // Support from behind the lane so the safe passage stays readable.
+      fixed(box, bark, x, 1.4, -1.18, 0.23, 2.8, 0.23);
+      fixed(box, 0x512633, x, 2.24, 0, 1.14, 1.07, 2.1);
+      fixed(box, 0xd02827, x, 2.24, 1.07, 1.13, 0.92, 0.08, 0, 0, false);
+      for (const side of [-1, 1]) {
+        fixed(box, gold, x, 2.24 + side * 0.49, 1.13, 1.2, 0.09, 0.1);
+        fixed(cone, 0xffe8b9, x + side * 0.58, 1.89, 0.89, 0.15, 0.44, 0.15, -side * 2.24);
+      }
+      for (let i = -1; i <= 1; i++)
+        fixed(cone, 0xfff5d9, x + i * 0.38, 1.48, 0.96, 0.195, 0.5, 0.195, Math.PI);
+      fixed(ball, white, x, 2.3, 1.14, 0.34, 0.29, 0.09, 0, 0, false);
+      fixed(box, white, x, 2.07, 1.14, 0.34, 0.21, 0.09, 0, 0, false);
+      for (const side of [-1, 1]) {
+        fixed(ball, 0x291427, x + side * 0.135, 2.28, 1.23, 0.092, 0.1, 0.04);
+        fixed(box, 0x291427, x + side * 0.056, 2, 1.2, 0.03, 0.1, 0.03);
+      }
     } else if (k === "falls") {
       for (let i = 0; i < 10; i++)
         fixed(box, i % 3 ? 0x3ca9cc : 0xabffff, x + i * 0.41, 3.4, -2.1, 0.45, 14, 0.34);
@@ -1360,10 +1388,13 @@ function temple(scene, trail, face) {
       }
       m.visible = !s.out.has(p.x);
       if (!m.visible) continue;
-      const age = s.t - (s.charges.get(p.x) ?? Infinity);
-      const running = age > 0.32 && age < 1.27;
-      if (p.kind === "boar") m.rotation.z = age >= 0 && age < 0.32 ? 0.25 : 0;
-      m.pose?.(p.kind === "boar" && !running ? 0 : t + p.x);
+      const actor = p.bounds && s.enemies.get(p.x);
+      if (p.bounds) {
+        m.rotation.y = actor?.dir > 0 ? Math.PI : 0;
+        m.rotation.z = actor?.mode === "windup" ? 0.26 : 0;
+      }
+      if (p.kind === "bird") m.rotation.y = s.x > p.x ? Math.PI : 0;
+      m.pose?.(actor && !reduce ? actor.stride : t + p.x);
       if (p.kind === "cage") {
         m.position.y = 0.77;
         continue;
@@ -1378,8 +1409,6 @@ function temple(scene, trail, face) {
         continue;
       }
       m.position.set(p.x + dx, y, 0.06);
-      if (p.kind === "monkey" || p.kind === "beetle")
-        m.rotation.y = Math.cos(s.t * (p.kind === "monkey" ? 2.2 : 2.9)) > 0 ? Math.PI : 0;
       if (p.kind === "stone") m.rotation.z = -dx / 0.79;
       if (p.kind === "monkey") m.visible = !s.stolen.has(p.x);
     }

@@ -1,4 +1,4 @@
-import { populate } from "./encounters.js?v=8";
+import { populate } from "./encounters.js?v=11";
 // Each line is a journey between gates. Letters select traversal sequences,
 // not individual tiles. The exits are level so sections can also be remixed.
 export const worlds = [
@@ -29,7 +29,7 @@ export const levels = [
   ],
   [
     "Treetop thieves",
-    "Slide under the logs, then throw seeds at the crowned thieves.",
+    "Slide under the spikes, then throw seeds at the crowned thieves.",
     "mCh vmtC Bmvy Ctfm dvCmt",
   ],
   ["Coils of jade", "Take the jade eye. When the serpent wakes, run.", "Dvs fytD hBdv zCmn yDtph"],
@@ -56,7 +56,7 @@ export const levels = [
   ],
   [
     "The last railway",
-    "Ride the ore carts. Slide under beams and jump the red barricades.",
+    "Ride the ore carts. Slide under spikes and jump the red barricades.",
     "JrIo kCJd yfrJk GzIvo rFkJt",
   ],
   ["Thunder below", "Jump both rockfalls and the fault between them.", "Koyk BJKdr rIzKo kyGoJ edKIt"],
@@ -193,7 +193,7 @@ export function course(
     const shutter = (x) =>
       props.push({ kind: "shutter", x: z + x, period: 3.6 - rank, open: 2.1 - rank * 0.85 });
     switch (c) {
-      case "A": // Shortcut over the log, or slide beneath and jump the stream
+      case "A": // Shortcut over the spikes, or slide beneath and jump the stream
         tile(0, 23);
         tile(26, 36);
         tile(9, 14, 1.65, "shelf");

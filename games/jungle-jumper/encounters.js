@@ -30,26 +30,93 @@ export function populate(t, story) {
     if (c === "m" || c === "t") pickup(z + 5, 1.15, "guard");
     if (i === 1 && mission !== 1) pickup(z + 5, 1, "feather");
   }
+  t.walkers = props.filter((p) => ["boar", "beetle", "monkey"].includes(p.kind));
+  for (const p of t.walkers) p.bounds = territory(t, p);
   t.targets = [
     ...props.filter((p) => ["beetle", "monkey", "boar", "bird", "cage"].includes(p.kind)),
     ...snakes.map((x) => ({ x, kind: "viper" })),
   ];
 }
+// Each ground encounter occupies one continuous floor. Shelves overhead
+// aren't routes, and a charge must leave room for the animal's front feet.
+function territory(t, p) {
+  const [start, end] = t.ground.find(([a, b, y]) => a <= p.x && p.x <= b && y === p.y);
+  const radius = p.kind === "boar" ? 10 : 4;
+  let left = Math.max(start + 0.6, p.x - radius);
+  let right = Math.min(end - 0.6, p.x + radius);
+  for (const q of t.props) {
+    if (!["bar", "wall", "fence", "shutter"].includes(q.kind)) continue;
+    if (q.x < p.x) left = Math.max(left, q.x + 1);
+    else right = Math.min(right, q.x - 1);
+  }
+  return { left, right };
+}
+
+export function moveWildlife(s, dt) {
+  for (const p of s.trail.walkers) {
+    if (s.out.has(p.x) || s.stolen.has(p.x)) continue;
+    let a = s.enemies.get(p.x);
+    if (!a) {
+      a = { x: p.x, dir: -1, mode: "patrol", until: 0, stride: 0 };
+      s.enemies.set(p.x, a);
+    }
+    const { left, right } = p.bounds;
+    const boar = p.kind === "boar";
+    const dx = s.x - a.x;
+    const sees =
+      s.x >= left - 0.6 && s.x <= right + 0.6 && Math.abs(dx) < (boar ? 8 : 3.5) && Math.abs(s.y - p.y) < 1.2;
+    let speed = 0;
+    if (a.mode === "recover" && s.t >= a.until) a.mode = "patrol";
+    if (a.mode === "windup" && s.t >= a.until) {
+      a.mode = "charge";
+      a.until = s.t + 1.4;
+    }
+    if (a.mode === "charge") {
+      // Commit to the original direction so jumping past is a real dodge.
+      speed = 6.6;
+    } else if (a.mode !== "windup" && a.mode !== "recover") {
+      if (sees) {
+        a.dir = Math.sign(dx) || a.dir;
+        if (boar) {
+          a.mode = "windup";
+          a.until = s.t + 0.32;
+        } else {
+          a.mode = "pursue";
+          speed = p.kind === "monkey" ? 2.8 : 2.1;
+        }
+      } else {
+        a.mode = "patrol";
+        if (a.x <= Math.max(left, p.x - 1.25)) a.dir = 1;
+        if (a.x >= Math.min(right, p.x + 1.25)) a.dir = -1;
+        speed = Math.abs(a.x - p.x) > 1.3 ? 2 : 1.05;
+      }
+    }
+    const next = a.x + a.dir * speed * dt;
+    a.x = Math.min(right, Math.max(left, next));
+    if (a.mode === "charge" && (a.x !== next || s.t >= a.until)) {
+      a.mode = "recover";
+      a.until = s.t + 0.55;
+    }
+    a.stride += dt * (a.mode === "windup" ? 0.82 : 0.13 + speed * 0.17);
+  }
+}
+
 // Shared world-space positions for animated obstacles and collisions.
 export function offset(p, s) {
-  const range = p.x - s.x;
+  const dx = p.bounds ? (s.enemies.get(p.x)?.x ?? p.x) - p.x : 0;
   switch (p.kind) {
     case "bird":
-      return [0, Math.min(4, 1.28 + Math.max(0, range - 2) * 0.6)];
+      return [0, Math.min(4, 1.28 + Math.max(0, Math.abs(p.x - s.x) - 2) * 0.6)];
     case "boar":
+      return [dx, p.y + 0.5];
     case "stone": {
       const age = s.t - (s.charges.get(p.x) ?? Infinity);
-      return [-Math.min(5.5, Math.max(0, age - 0.32) * 5.8), p.kind === "stone" ? 0.72 : 0.5];
+      return [-Math.min(5.5, Math.max(0, age - 0.32) * 5.8), 0.72];
     }
     case "monkey":
-      return [Math.sin(s.t * 2.2) * 0.62, (p.y || 0) + 0.55 + 1.55 * Math.abs(Math.sin(s.t * 2.55))];
+      return [dx, (p.y || 0) + 0.55 + 1.55 * Math.abs(Math.sin(s.t * 2.55))];
     case "beetle":
-      return [Math.sin(s.t * 2.9) * 1.22, p.y + 0.36];
+      return [dx, p.y + 0.36];
     default:
       return [0, 0];
   }
@@ -67,6 +134,7 @@ export function target(s) {
 }
 export function restore(s, data) {
   const t = s.trail;
+  s.enemies = new Map();
   s.charges = new Map();
   s.out = new Set(t.targets.filter((p) => data.out?.includes(p.x)).map((p) => p.x));
   s.guard = !!data.guard;
@@ -103,13 +171,18 @@ export function shoot(s) {
   const p = target(s);
   if (!p || !s.ammo || s.shot) return;
   s.ammo--;
-  s.shot = { p, x: s.x, y: s.y + 1, t: s.t, duration: Math.max(0.07, Math.abs(p.x - s.x) / 32) };
+  s.shot = {
+    p,
+    x: s.x,
+    y: s.y + 1,
+    t: s.t,
+    duration: Math.max(0.07, Math.abs(p.x + offset(p, s)[0] - s.x) / 32),
+  };
   s.events.push("throw");
 }
 export function update(s, keys) {
   for (const p of s.trail.props)
-    if ((p.kind === "boar" || p.kind === "stone") && p.x - s.x < 8 && p.x > s.x && !s.charges.has(p.x))
-      s.charges.set(p.x, s.t);
+    if (p.kind === "stone" && p.x - s.x < 8 && p.x > s.x && !s.charges.has(p.x)) s.charges.set(p.x, s.t);
   if (s.shot && s.t - s.shot.t >= s.shot.duration) {
     subdue(s, s.shot.p);
     s.shot = null;

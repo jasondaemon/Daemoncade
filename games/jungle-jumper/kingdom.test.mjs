@@ -258,3 +258,87 @@ test("The sluice requires a dive even on the later double barrier", () => {
   assert.equal(s.falls, 1);
   play(run("adventure", {}, 1, t));
 });
+
+test("Waterfall boar reaches a stationary player beyond its old stopping point and resets on death", () => {
+  const s = run("adventure", {}, 0, course(0, "f"));
+  s.x = 17.3;
+  for (let i = 0; i < 2 / STEP && !s.falls; i++) tick(s, {});
+  assert.equal(s.falls, 1);
+  assert.equal(s.enemies.size, 0);
+  while (s.wait) tick(s, {});
+  tick(s, {});
+  assert.equal(s.enemies.get(25).mode, "patrol");
+});
+
+test("Jumping past a charge buys time, then the boar turns and attacks from behind", () => {
+  const s = run("adventure", {}, 0, course(0, "f"));
+  s.x = 20;
+  for (let i = 0; i < 84; i++) tick(s, {});
+  for (let i = 0; i < 150; i++) tick(s, { press: i === 0, jump: true });
+  assert.equal(s.falls, 0);
+  const boar = s.enemies.get(25);
+  assert.ok(boar.x < s.x);
+  assert.equal(boar.mode, "recover");
+  for (let i = 0; i < 70; i++) tick(s, {});
+  assert.equal(boar.dir, 1);
+  assert.equal(boar.mode, "windup");
+  for (let i = 0; i < 120 && !s.falls; i++) tick(s, {});
+  assert.equal(s.falls, 1);
+});
+
+test("Wildlife stays on its own platform and ignores the player across a pit", () => {
+  const s = run("adventure", {}, 0, course(0, "t"));
+  s.x = 23;
+  tick(s, {});
+  s.x = 28;
+  let reachedEdge = false;
+  for (let i = 0; i < 600; i++) {
+    tick(s, {});
+    const boar = s.enemies.get(21);
+    assert.ok(boar.x <= 23.4);
+    if (boar.x === 23.4) reachedEdge = true;
+  }
+  assert.ok(reachedEdge);
+  assert.equal(s.enemies.get(21).mode, "patrol");
+});
+
+test("Beetles and monkeys follow a nearby explorer in either direction", () => {
+  for (const pattern of ["p", "m"]) {
+    const s = run("adventure", {}, 0, course(0, pattern));
+    const [enemy] = s.trail.walkers;
+    s.x = enemy.x + 2;
+    for (let i = 0; i < 30; i++) tick(s, {});
+    assert.ok(offset(enemy, s)[0] > 0.4);
+    s.x = enemy.x - 2;
+    for (let i = 0; i < 45; i++) tick(s, {});
+    assert.ok(offset(enemy, s)[0] < 0);
+  }
+});
+
+test("One tap slides through the spikes from either side without holding a direction", () => {
+  for (const dir of [-1, 1]) {
+    const s = run("adventure", {}, 0, course(0, "m"));
+    s.x = 13 - dir * 5;
+    s.face = dir;
+    assert.equal(interaction(s), "slide");
+    tick(s, { action: true });
+    assert.ok(s.vx * dir > 5.8);
+    for (let i = 0; i < 180 && s.slide; i++) tick(s, {});
+    assert.equal(s.falls, 0);
+    assert.ok((s.x - 13) * dir >= 1.4);
+    assert.equal(s.slide, 0);
+    tick(s, { press: true, jump: true });
+    assert.ok(s.vy > 0);
+  }
+});
+test("Spikes catch a standing runner but leave the canopy route safe", () => {
+  const s = run("adventure", {}, 0, course(0, "A"));
+  s.x = 18;
+  s.y = 3.3;
+  tick(s, {});
+  assert.equal(s.falls, 0);
+  assert.notEqual(interaction(s), "slide");
+  s.y = 0;
+  tick(s, {});
+  assert.equal(s.falls, 1);
+});

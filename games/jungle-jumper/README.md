@@ -45,7 +45,9 @@ There is no shared leaderboard or room service.
 Use Left/Right or A/D, Space to jump and E, X or Down for Action.
 Touch controls and the gamepad use the same commands. Hold Jump for
 distance. Release on the upswing and hold again for the next vine.
-Use Action at flowers and levers or to slide under logs and birds.
+Use Action at flowers and levers or to slide under spikes and birds.
+Face the danger and tap Slide once. Momentum carries you through the
+opening. Jump to cancel before reaching the spikes or after clearing them.
 Press Up (↑, W, gamepad Up or ▲ on touch) at a ladder to climb. Follow the gold
 arrow at the top. A left arrow means jump back to the higher ladder.
 Wait for the moving deck to approach, jump on, then stop running.
@@ -65,6 +67,10 @@ Use Action to throw a seed at the nearest target ahead. Three gold replace
 one shot, up to five. The cyan guard blocks one contact hit. A purple
 feather gives a second Jump in midair until the next arch. Press Jump again
 near the apex. Bounce on beetles to gain height without spending a shot.
+
+Boars lower their heads before charging. Jump as they approach and keep
+moving. If you linger, they can turn and charge again. Climb to a higher
+ledge to lose them. Beetles and monkeys give chase at close range.
 
 Each of the first three Adventure trails offers a task in each of its five
 sections. Complete three distinct sections of a task and finish the trail
